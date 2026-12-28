@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
 
 /** Offline stereo WAV export for one playlist rendered through the selected sampler instrument. */
 public final class DawAudioExporter {
+    public enum WavFormat { FLOAT32, PCM16, PCM24 }
+
     public static final int DEFAULT_SAMPLE_RATE = 44100;
     private static final int DEFAULT_MAX_VOICES = 64;
 
@@ -28,11 +30,17 @@ public final class DawAudioExporter {
 
     public static Path exportPlaylist(DawDocument document, UUID playlistId, UUID instrumentId,
                                       Path projectDirectory, Path destination) throws IOException {
+        return exportPlaylist(document, playlistId, instrumentId, projectDirectory, destination, WavFormat.FLOAT32);
+    }
+
+    public static Path exportPlaylist(DawDocument document, UUID playlistId, UUID instrumentId,
+                                      Path projectDirectory, Path destination, WavFormat format) throws IOException {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(playlistId, "playlistId");
         Objects.requireNonNull(instrumentId, "instrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(format, "format");
 
         SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
         Map<UUID, SamplePcmData> decoded = new HashMap<>();
@@ -62,7 +70,11 @@ public final class DawAudioExporter {
             throw new IOException("Playlist contains no audible MIDI notes to export.");
 
         Path output = destination.toAbsolutePath().normalize();
-        WavFileWriter.writeFloat32(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+        switch (format) {
+            case FLOAT32 -> WavFileWriter.writeFloat32(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+            case PCM16 -> WavFileWriter.writePcm16(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+            case PCM24 -> WavFileWriter.writePcm24(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+        }
         return output;
     }
 
@@ -73,10 +85,17 @@ public final class DawAudioExporter {
     public static java.util.List<Path> exportStems(DawDocument document, UUID instrumentId,
                                                    Path projectDirectory, Path destinationDirectory)
             throws IOException {
+        return exportStems(document, instrumentId, projectDirectory, destinationDirectory, WavFormat.FLOAT32);
+    }
+
+    public static java.util.List<Path> exportStems(DawDocument document, UUID instrumentId,
+                                                   Path projectDirectory, Path destinationDirectory,
+                                                   WavFormat format) throws IOException {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(instrumentId, "instrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(destinationDirectory, "destinationDirectory");
+        Objects.requireNonNull(format, "format");
         if (document.playlists().isEmpty())
             throw new IOException("Project has no arrangement lanes to export.");
 
@@ -110,7 +129,7 @@ public final class DawAudioExporter {
             Path destination = outputRoot.resolve(filename + ".wav").normalize();
             if (!destination.startsWith(outputRoot))
                 throw new IOException("Invalid stem filename for lane: " + playlist.name());
-            exported.add(exportPlaylist(document, playlist.id(), instrumentId, projectDirectory, destination));
+            exported.add(exportPlaylist(document, playlist.id(), instrumentId, projectDirectory, destination, format));
         }
         if (exported.isEmpty())
             throw new IOException("No audible MIDI clips found in arrangement lanes.");
