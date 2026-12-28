@@ -1,0 +1,14 @@
+.gradle/
+build/
+out/
+run/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+*.tmp
+*.wav
+*.mp3
+*.flac
+*.mcrap
