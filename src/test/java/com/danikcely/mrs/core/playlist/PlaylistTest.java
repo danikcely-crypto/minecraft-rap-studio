@@ -531,4 +531,33 @@ class PlaylistTest {
     }
 
 
+
+    @Test void duplicateSelectionAsCopiesOnlySelectedClipsAndKeepsRouting() {
+        UUID instrument = UUID.randomUUID(), mixer = UUID.randomUUID();
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 800,
+                0.7, true, 20, 80, 120);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1200, 400, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Original", List.of(first, second))
+                .withInstrument(instrument).withMixerChannel(mixer);
+        UUID duplicateId = UUID.randomUUID();
+        var copy = lane.duplicateSelectionAs(duplicateId, "Selected copy", java.util.Set.of(first.id()));
+        assertEquals(duplicateId, copy.id());
+        assertEquals("Selected copy", copy.name());
+        assertEquals(instrument, copy.instrumentId());
+        assertEquals(mixer, copy.mixerChannelId());
+        assertEquals(1, copy.clips().size());
+        var copied = copy.clips().getFirst();
+        assertNotEquals(first.id(), copied.id());
+        assertEquals(first.sourceId(), copied.sourceId());
+        assertEquals(first.startTick(), copied.startTick());
+        assertEquals(first.lengthTicks(), copied.lengthTicks());
+        assertEquals(first.sourceOffsetTicks(), copied.sourceOffsetTicks());
+        assertEquals(first.fadeInTicks(), copied.fadeInTicks());
+        assertEquals(first.fadeOutTicks(), copied.fadeOutTicks());
+        assertEquals(2, lane.clips().size());
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.duplicateSelectionAs(UUID.randomUUID(), "Empty", java.util.Set.of()));
+    }
+
+
 }
