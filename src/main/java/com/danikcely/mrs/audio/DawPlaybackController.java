@@ -48,6 +48,7 @@ public final class DawPlaybackController implements AutoCloseable {
     private final Executor callbackExecutor;
     private final Consumer<State> stateListener;
     private final AtomicBoolean closeRequested = new AtomicBoolean();
+    private final AtomicBoolean metricsRefreshQueued = new AtomicBoolean();
     private volatile State state = State.IDLE;
     private volatile Metrics metrics = Metrics.empty();
     private Session session;
@@ -146,7 +147,14 @@ public final class DawPlaybackController implements AutoCloseable {
 
     /** Requests a fresh transport/meter snapshot without touching the audio render thread. */
     public void refreshMetrics() {
-        enqueue(this::captureMetrics);
+        if (!metricsRefreshQueued.compareAndSet(false, true)) return;
+        enqueue(() -> {
+            try {
+                captureMetrics();
+            } finally {
+                metricsRefreshQueued.set(false);
+            }
+        });
     }
 
     private void captureMetrics() {
