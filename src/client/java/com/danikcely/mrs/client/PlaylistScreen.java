@@ -508,8 +508,10 @@ public final class PlaylistScreen extends Screen {
                 status = "Selected " + selectedClips.size() + " clip(s) — Ctrl+←/→ move, Ctrl+B mute, Ctrl+Delete remove";
                 return true;
             }
-            selectedClips.clear();
-            selectedClips.add(hit.id());
+            if (!selectedClips.contains(hit.id())) {
+                selectedClips.clear();
+                selectedClips.add(hit.id());
+            }
             activeClip = hit.id();
             originalStart = hit.startTick();
             dragOriginTick = tick;
