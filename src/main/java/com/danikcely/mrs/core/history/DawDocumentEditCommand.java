@@ -4,6 +4,7 @@ import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.sampler.SampleLibrary;
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.VocalComping;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sequencer.StepPattern;
 import java.util.Objects;
@@ -136,6 +137,14 @@ public final class DawDocumentEditCommand implements UndoableCommand {
             UUID playlistId, UUID clipId, long newStartTick) {
         return editPlaylist("Duplicate playlist clip", state, playlistId,
                 playlist -> playlist.duplicate(clipId, newStartTick));
+    }
+
+    public static DawDocumentEditCommand addVocalComp(DawDocumentState state, UUID compId,
+            String name, java.util.List<VocalComping.Region> regions) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Assemble vocal comp", state, before,
+                before.addVocalComp(compId, name, regions));
     }
 
     private static DawDocumentEditCommand editPlaylist(String description, DawDocumentState state,
