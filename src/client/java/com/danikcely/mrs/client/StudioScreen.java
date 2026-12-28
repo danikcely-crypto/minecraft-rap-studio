@@ -38,6 +38,10 @@ public final class StudioScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("OPEN LATEST PROJECT"), button -> loadLatestProject())
                 .bounds(left, 80, 160, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("OPEN PLAYLIST"), button ->
+                this.minecraft.gui.setScreen(new PlaylistScreen(this, document, updated -> document = updated)))
+                .bounds(left + 170, 80, 132, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
