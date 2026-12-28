@@ -203,6 +203,34 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes, mixerState, sampleLibrary);
     }
 
+    /** Moves a playlist lane by a relative list position, preserving every lane and its data. */
+    public DawDocument movePlaylist(java.util.UUID playlistId, int delta) {
+        Objects.requireNonNull(playlistId, "playlistId");
+        int current = -1;
+        for (int index = 0; index < playlists.size(); index++) {
+            if (playlists.get(index).id().equals(playlistId)) { current = index; break; }
+        }
+        if (current < 0) throw new IllegalArgumentException("Playlist not found: " + playlistId);
+        if (delta == 0) return this;
+        int target = Math.max(0, Math.min(playlists.size() - 1, Math.addExact(current, delta)));
+        if (target == current) return this;
+        var updated = new java.util.ArrayList<>(playlists);
+        Playlist moving = updated.remove(current);
+        updated.add(target, moving);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated,
+                automationLanes, mixerState, sampleLibrary);
+    }
+
+    /** Removes one arrangement lane without deleting its source assets or patterns. */
+    public DawDocument removePlaylist(java.util.UUID playlistId) {
+        Objects.requireNonNull(playlistId, "playlistId");
+        if (playlists.stream().noneMatch(item -> item.id().equals(playlistId)))
+            throw new IllegalArgumentException("Playlist not found: " + playlistId);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns,
+                playlists.stream().filter(item -> !item.id().equals(playlistId)).toList(),
+                automationLanes, mixerState, sampleLibrary);
+    }
+
     public Playlist playlist(java.util.UUID playlistId) {
         Objects.requireNonNull(playlistId, "playlistId");
         return playlists.stream().filter(item -> item.id().equals(playlistId)).findFirst()
