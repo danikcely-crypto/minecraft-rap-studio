@@ -115,6 +115,19 @@ class DawAudioExporterTest {
         DawAudioExporter.exportMasterMix(routed, instrumentId, projectDirectory, routedMix);
         assertEquals(peakFloat32(output) * 0.25f, peakFloat32(routedMix), 0.001f,
                 "Master mix must apply the assigned insert channel gain");
+
+        UUID returnId = UUID.randomUUID();
+        MixerChannel returnChannel = new MixerChannel(returnId, "Delay Return", 1, 0,
+                false, false, List.of());
+        MixerChannel sendingInsert = new MixerChannel(insertId, "Send Insert", 0.25, 0,
+                false, false, List.of(new com.danikcely.mrs.core.mixer.MixerSend(returnId, 0.5, true)));
+        DawDocument withSend = document.withMixerState(document.mixerState()
+                .addChannel(returnChannel).addChannel(sendingInsert))
+                .replacePlaylist(playlist.withMixerChannel(insertId));
+        Path sentMix = directory.resolve("exports/sent-mix.wav");
+        DawAudioExporter.exportMasterMix(withSend, instrumentId, projectDirectory, sentMix);
+        assertEquals(peakFloat32(output) * 0.75f, peakFloat32(sentMix), 0.002f,
+                "Pre-fader send should add a parallel return to the insert's dry Master output");
     }
 
 
