@@ -14,9 +14,11 @@ class DawPlaybackControllerTest {
     @Test void serializesOpenPlaybackAndCloseCommands() throws Exception {
         var events = new java.util.concurrent.CopyOnWriteArrayList<String>();
         var states = new java.util.concurrent.CopyOnWriteArrayList<DawPlaybackController.State>();
+        var ready = new CountDownLatch(1);
         var closed = new CountDownLatch(1);
         var controller = new DawPlaybackController(Runnable::run, state -> {
             states.add(state);
+            if (state == DawPlaybackController.State.READY) ready.countDown();
             if (state == DawPlaybackController.State.CLOSED) closed.countDown();
         });
         controller.open(() -> new DawPlaybackController.Session() {
@@ -26,6 +28,7 @@ class DawPlaybackControllerTest {
             @Override public void seek(long frame) { events.add("seek:" + frame); }
             @Override public void close() { events.add("close"); }
         });
+        assertTrue(ready.await(2, TimeUnit.SECONDS));
         controller.play();
         controller.pause();
         controller.stop();
