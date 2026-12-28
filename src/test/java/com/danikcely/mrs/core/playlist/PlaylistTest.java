@@ -370,4 +370,41 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.region(200, 200));
     }
 
+    @Test void groupedTrimsKeepEveryClipValidAndPreserveUnrelatedProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000,
+                0.8, true, 40, 200, 300);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1400, 700,
+                1.0, false, 10, 100, 100);
+        var lane = new Playlist(UUID.randomUUID(), "Group trim", List.of(first, second));
+        var ids = java.util.Set.of(first.id(), second.id());
+
+        var left = lane.trimLeft(ids, 120);
+        var a = left.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var b = left.clips().stream().filter(c -> c.id().equals(second.id())).findFirst().orElseThrow();
+        assertEquals(220, a.startTick());
+        assertEquals(880, a.lengthTicks());
+        assertEquals(160, a.sourceOffsetTicks());
+        assertEquals(80, a.fadeInTicks());
+        assertEquals(300, a.fadeOutTicks());
+        assertEquals(1520, b.startTick());
+        assertEquals(580, b.lengthTicks());
+        assertEquals(130, b.sourceOffsetTicks());
+        assertEquals(first.gain(), a.gain());
+        assertTrue(a.muted());
+
+        var right = lane.trimRight(ids, 200);
+        var rightA = right.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        assertEquals(100, rightA.startTick());
+        assertEquals(800, rightA.lengthTicks());
+        assertEquals(40, rightA.sourceOffsetTicks());
+        assertEquals(200, rightA.fadeInTicks());
+        assertEquals(100, rightA.fadeOutTicks());
+
+        assertThrows(IllegalArgumentException.class, () -> lane.trimLeft(ids, 700));
+        assertThrows(IllegalArgumentException.class, () -> lane.trimRight(ids, 700));
+        assertThrows(IllegalArgumentException.class, () -> lane.trimLeft(
+                java.util.Set.of(UUID.randomUUID()), 120));
+        assertEquals(1000, first.lengthTicks(), "Original clip remains immutable");
+    }
+
 }
