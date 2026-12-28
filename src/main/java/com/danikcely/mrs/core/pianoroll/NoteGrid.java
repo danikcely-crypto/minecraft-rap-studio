@@ -35,12 +35,10 @@ public final class NoteGrid {
         long remainder = tick % gridInterval;
         return switch (mode) {
             case FLOOR -> quotient * gridInterval;
-            case CEIL -> remainder == 0 ? tick : Math.addExact(quotient, 1) * gridInterval;
-            case NEAREST -> (remainder * 2L < gridInterval
-                    ? quotient
-                    : remainder * 2L > gridInterval
-                        ? Math.addExact(quotient, 1)
-                        : Math.addExact(quotient, 1)) * gridInterval;
+            case CEIL -> remainder == 0 ? tick : Math.multiplyExact(Math.addExact(quotient, 1), gridInterval);
+            case NEAREST -> Math.multiplyExact(
+                    remainder < gridInterval - remainder ? quotient : Math.addExact(quotient, 1),
+                    gridInterval);
         };
     }
 
