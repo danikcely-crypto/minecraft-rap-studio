@@ -4,17 +4,29 @@ import com.danikcely.mrs.core.history.CommandHistory;
 import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.SampleImporter;
+import com.danikcely.mrs.core.sampler.SampleWaveformAnalyzer;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.playlist.PlaylistClip;
 import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.UUID;
+import java.awt.FileDialog;
+import java.awt.Frame;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /** First interactive arrangement editor for MIDI-backed Playlist clips. */
@@ -36,6 +48,7 @@ public final class PlaylistScreen extends Screen {
     private long dragOriginTick;
     private long originalStart;
     private Playlist dragPreview;
+    private final Map<UUID, float[]> audioWaveforms = new HashMap<>();
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
 
     public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
@@ -54,8 +67,71 @@ public final class PlaylistScreen extends Screen {
         this.onClose = onClose;
     }
 
+    @Override
+    protected void init() {
+        addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
+                .bounds(width - 142, 10, 130, 22).build());
+    }
+
     private Playlist playlist() {
         return dragPreview != null ? dragPreview : state.get().playlist(playlistId);
+    }
+
+    private void importAudio() {
+        try {
+            FileDialog dialog = new FileDialog((Frame) null, "Import audio clip into Playlist", FileDialog.LOAD);
+            dialog.setFilenameFilter((directory, name) -> {
+                String lower = name.toLowerCase(java.util.Locale.ROOT);
+                return lower.endsWith(".wav") || lower.endsWith(".wave") || lower.endsWith(".flac")
+                        || lower.endsWith(".mp3") || lower.endsWith(".ogg") || lower.endsWith(".aiff")
+                        || lower.endsWith(".aif") || lower.endsWith(".m4a") || lower.endsWith(".aac")
+                        || lower.endsWith(".opus") || lower.endsWith(".wma");
+            });
+            dialog.setVisible(true);
+            String filename = dialog.getFile();
+            if (filename == null) return;
+            File directory = dialog.getDirectory() == null ? new File(".") : new File(dialog.getDirectory());
+            Path source = new File(directory, filename).toPath();
+            Path projectDirectory = minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
+            SampleAsset asset = SampleImporter.importFile(source, projectDirectory,
+                    source.getFileName().toString().replaceFirst("\\.[^.]+$", ""));
+            DawDocument before = state.get();
+            DawDocument after = before.addSampleAsset(asset);
+            long lengthTicks = ticksForDuration(after, asset.durationSeconds());
+            after = after.addAudioClip(playlistId, asset.id(), snap(viewStartTick), 0, lengthTicks);
+            history.execute(new DawDocumentEditCommand("Import audio clip", state, before, after));
+            activeClip = state.get().playlist(playlistId).clips().stream()
+                    .filter(clip -> clip.sourceId().equals(asset.id())).reduce((a, b) -> b).orElseThrow().id();
+            status = "Imported audio clip: " + asset.name() + " — analyzing waveform...";
+            Path imported = projectDirectory.resolve(asset.relativePath()).normalize();
+            CompletableFuture.supplyAsync(() -> {
+                try { return SampleWaveformAnalyzer.analyze(imported, 256).peaks(); }
+                catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
+            }).whenComplete((peaks, failure) -> minecraft.execute(() -> {
+                if (failure == null) {
+                    audioWaveforms.put(asset.id(), peaks);
+                    status = "Audio clip ready: " + asset.name();
+                } else {
+                    status = "Audio imported; waveform unavailable: " + failure.getCause().getMessage();
+                }
+            }));
+        } catch (IOException | RuntimeException exception) {
+            status = "Audio import failed: " + exception.getMessage();
+        }
+    }
+
+    private long ticksForDuration(DawDocument document, double seconds) {
+        long low = 1;
+        long high = 10_000_000;
+        if (document.tempoMap().secondsBetween(0, high) < seconds)
+            throw new IllegalArgumentException("Audio file is too long for the current arrangement renderer.");
+        while (low < high) {
+            long middle = low + (high - low + 1) / 2;
+            if (document.tempoMap().secondsBetween(0, middle) <= seconds) low = middle;
+            else high = middle - 1;
+        }
+        if (low < 1) throw new IllegalArgumentException("Audio file is too short to place on the current tick grid.");
+        return low;
     }
 
     @Override
@@ -113,8 +189,22 @@ public final class PlaylistScreen extends Screen {
             int color = clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
             g.fill(left, y, r, y + 30, color);
             g.fill(left, y, r, y + 3, 0xFFFFD1A0);
-            g.text(font, "MIDI  •  " + (clip.lengthTicks() / 960) + " beats",
-                    left + 6, y + 11, 0xFFFFFFFF, true);
+            boolean audioClip = state.get().sampleLibrary().assets().stream()
+                    .anyMatch(asset -> asset.id().equals(clip.sourceId()));
+            float[] peaks = audioClip ? audioWaveforms.get(clip.sourceId()) : null;
+            if (audioClip && peaks != null) {
+                int availableWidth = Math.max(1, r - left - 8);
+                for (int px = 0; px < availableWidth; px++) {
+                    int bucket = Math.min(peaks.length - 1, px * peaks.length / availableWidth);
+                    int amplitude = Math.max(1, Math.round(peaks[bucket] * 10));
+                    int center = y + 16;
+                    g.fill(left + 4 + px, center - amplitude, left + 5 + px, center + amplitude,
+                            0xFFFFD6B0);
+                }
+            } else {
+                g.text(font, (audioClip ? "AUDIO" : "MIDI") + "  •  " + (clip.lengthTicks() / 960) + " beats",
+                        left + 6, y + 11, 0xFFFFFFFF, true);
+            }
         }
         g.text(font, status, 12, height - 18, 0xFFB8BBC5, false);
     }
