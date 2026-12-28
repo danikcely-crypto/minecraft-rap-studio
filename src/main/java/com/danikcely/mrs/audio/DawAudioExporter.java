@@ -133,7 +133,8 @@ public final class DawAudioExporter {
             Path destination = outputRoot.resolve(filename + ".wav").normalize();
             if (!destination.startsWith(outputRoot))
                 throw new IOException("Invalid stem filename for lane: " + playlist.name());
-            exported.add(exportPlaylist(document, playlist.id(), instrumentId, projectDirectory, destination, format));
+            UUID laneInstrumentId = playlist.instrumentId() == null ? instrumentId : playlist.instrumentId();
+            exported.add(exportPlaylist(document, playlist.id(), laneInstrumentId, projectDirectory, destination, format));
         }
         if (exported.isEmpty())
             throw new IOException("No audible MIDI clips found in arrangement lanes.");
