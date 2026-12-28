@@ -47,15 +47,17 @@ class PolyphonicSamplerTest {
                 Map.of(quietAsset, pcm(0.2f), loudAsset, pcm(0.8f)),
                 48000, 8, new AdsrEnvelope(0, 0, 1, 0));
 
-        assertTrue(sampler.noteOn(UUID.randomUUID(), 60, 32));
+        UUID quietNote = UUID.randomUUID();
+        assertTrue(sampler.noteOn(quietNote, 60, 32));
         float[] output = new float[4];
         sampler.render(output, 0, 1);
         assertTrue(output[0] > 0.049f && output[0] < 0.052f);
 
+        sampler.noteOff(quietNote);
         assertTrue(sampler.noteOn(UUID.randomUUID(), 60, 100));
         sampler.render(output, 1, 1);
         assertTrue(output[2] > 0.62f && output[2] < 0.64f);
-        assertEquals(2, sampler.activeVoiceCount());
+        assertEquals(1, sampler.activeVoiceCount());
     }
 
     @Test void ignoresNotesOutsideAllZonesAndEnforcesVoiceLimit() {
