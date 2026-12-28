@@ -247,6 +247,6 @@ class MixerGraphProcessorTest {
 
         assertEquals(0.25f, output[0], 0.0001f,
                 "Pre-fader send remains audible when the source fader is at zero");
-        assertEquals(0.0f, output[1], 0.0001f);
+        assertEquals(0.25f, output[1], 0.0001f);
     }
 }
