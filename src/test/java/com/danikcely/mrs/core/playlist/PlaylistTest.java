@@ -452,7 +452,9 @@ class PlaylistTest {
         var lane = new Playlist(UUID.randomUUID(), "Group split", List.of(first, second, outside));
         var split = lane.splitSelectedAt(java.util.Set.of(first.id(), second.id()), 600);
         assertEquals(4, split.clips().size());
-        assertTrue(split.clips().stream().noneMatch(c -> c.id().equals(first.id()) || c.id().equals(second.id())));
+        assertTrue(split.clips().stream().noneMatch(c -> c.id().equals(first.id())));
+        assertTrue(split.clips().stream().anyMatch(c -> c.id().equals(second.id())),
+                "Selected clips outside the cursor remain unchanged");
         var left = split.clips().stream().filter(c -> c.startTick() == 100).findFirst().orElseThrow();
         var right = split.clips().stream().filter(c -> c.startTick() == 600).findFirst().orElseThrow();
         assertEquals(500, left.lengthTicks());
