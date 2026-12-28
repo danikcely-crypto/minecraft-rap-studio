@@ -48,4 +48,34 @@ class VocalCompingTest {
         assertThrows(IllegalArgumentException.class, () -> VocalComping.assemble(UUID.randomUUID(), "Comp",
                 List.of(take), List.of(new VocalComping.Region(UUID.randomUUID(), UUID.randomUUID(), 0, 100))));
     }
+
+    @Test void sortsUnorderedAdjacentRegionsAndKeepsSourceOffsets() {
+        UUID assetA = UUID.randomUUID(), assetB = UUID.randomUUID();
+        PlaylistClip first = new PlaylistClip(UUID.randomUUID(), assetA, 0, 960, 0.75, false, 120);
+        PlaylistClip second = new PlaylistClip(UUID.randomUUID(), assetB, 0, 960, 1.0, false, 300);
+        Playlist takeA = new Playlist(UUID.randomUUID(), "Take A", List.of(first));
+        Playlist takeB = new Playlist(UUID.randomUUID(), "Take B", List.of(second));
+
+        Playlist comp = VocalComping.assemble(UUID.randomUUID(), "Comp", List.of(takeA, takeB), List.of(
+                new VocalComping.Region(takeB.id(), second.id(), 480, 960),
+                new VocalComping.Region(takeA.id(), first.id(), 0, 480)));
+
+        assertEquals(2, comp.clips().size());
+        assertEquals(0, comp.clips().get(0).startTick());
+        assertEquals(480, comp.clips().get(0).lengthTicks());
+        assertEquals(assetA, comp.clips().get(0).sourceId());
+        assertEquals(120, comp.clips().get(0).sourceOffsetTicks());
+        assertEquals(480, comp.clips().get(1).startTick());
+        assertEquals(480, comp.clips().get(1).lengthTicks());
+        assertEquals(assetB, comp.clips().get(1).sourceId());
+        assertEquals(780, comp.clips().get(1).sourceOffsetTicks());
+        assertEquals(0.75, comp.clips().get(0).gain());
+    }
+
+    @Test void rejectsDuplicateTakePlaylistIds() {
+        Playlist take = new Playlist(UUID.randomUUID(), "Take", List.of());
+        assertThrows(IllegalArgumentException.class, () -> VocalComping.assemble(UUID.randomUUID(), "Comp",
+                List.of(take, take), List.of(new VocalComping.Region(take.id(), UUID.randomUUID(), 0, 100))));
+    }
+
 }
