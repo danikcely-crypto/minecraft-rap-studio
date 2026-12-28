@@ -140,7 +140,7 @@ class DawAudioExporterTest {
                 new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480)));
         var first = new Playlist(UUID.randomUUID(), "Lead lane", List.of(
                 new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, false)));
-        var second = new Playlist(UUID.randomUUID(), "Bass, \\"lane\\"", List.of(
+        var second = new Playlist(UUID.randomUUID(), "Bass, \"lane\"", List.of(
                 new PlaylistClip(UUID.randomUUID(), patternId, 960, 960, 1.0, false)))
                 .withInstrument(bassInstrumentId);
         var silent = new Playlist(UUID.randomUUID(), "Muted lane", List.of(
@@ -156,11 +156,11 @@ class DawAudioExporterTest {
         assertTrue(Files.isRegularFile(directory.resolve("stems/Bass___lane_.wav")));
         String manifest = Files.readString(directory.resolve("stems/stems_manifest.csv"));
         assertTrue(manifest.contains("Bass___lane_.wav"));
-        assertTrue(manifest.contains("\\\"Bass, \\"\\"lane\\"\\"\\""), "CSV must quote commas and escape embedded quotes");
+        assertTrue(manifest.contains("\"Bass, \"\"lane\"\"\""), "CSV must quote commas and escape embedded quotes");
         assertTrue(manifest.contains("FLOAT32"));
         assertFalse(Files.exists(directory.resolve("stems/Muted_lane.wav")));
         float leadPeak = peakFloat32(directory.resolve("stems/Lead_lane.wav"));
-        float bassPeak = peakFloat32(directory.resolve("stems/Bass_lane.wav"));
+        float bassPeak = peakFloat32(directory.resolve("stems/Bass___lane_.wav"));
         assertTrue(bassPeak > 0.0f && bassPeak < leadPeak * 0.4f,
                 "Bass stem must use its assigned lower-gain instrument");
     }
