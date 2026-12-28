@@ -122,9 +122,13 @@ public final class DawAudioExporter {
             String base = playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_");
             if (base.isBlank() || base.equals(".") || base.equals("..")) base = "track";
             String filename = base;
-            if (!usedNames.add(filename.toLowerCase(java.util.Locale.ROOT))) {
-                filename = base + "_" + playlist.id().toString().substring(0, 8);
-                usedNames.add(filename.toLowerCase(java.util.Locale.ROOT));
+            String key = filename.toLowerCase(java.util.Locale.ROOT);
+            int suffix = 2;
+            while (!usedNames.add(key)) {
+                filename = base + "_" + playlist.id().toString().substring(0, 8)
+                        + (suffix == 2 ? "" : "_" + suffix);
+                key = filename.toLowerCase(java.util.Locale.ROOT);
+                suffix++;
             }
             Path destination = outputRoot.resolve(filename + ".wav").normalize();
             if (!destination.startsWith(outputRoot))
