@@ -20,7 +20,13 @@ public final class MixerGraphProcessor {
     private MixerGraphProcessor() {}
 
     public static float[] mix(MixerState state, Map<UUID, float[]> laneInputs) {
+        return mix(state, laneInputs, 44100.0);
+    }
+
+    public static float[] mix(MixerState state, Map<UUID, float[]> laneInputs, double sampleRate) {
         Objects.requireNonNull(state, "state");
+        if (!Double.isFinite(sampleRate) || sampleRate < 8000.0 || sampleRate > 192000.0)
+            throw new IllegalArgumentException("Sample rate must be between 8000 and 192000 Hz.");
         Objects.requireNonNull(laneInputs, "laneInputs");
         int length = -1;
         for (var entry : laneInputs.entrySet()) {
@@ -58,6 +64,7 @@ public final class MixerGraphProcessor {
                 continue;
             }
 
+            MixerEffectProcessor.processStereo(incoming, channel.effects(), sampleRate);
             float[] post = incoming.clone();
             applyFaderAndPan(post, channel);
             add(masterInput, post);
@@ -76,6 +83,7 @@ public final class MixerGraphProcessor {
             }
         }
         if (master.muted()) return new float[bufferLength];
+        MixerEffectProcessor.processStereo(masterInput, master.effects(), sampleRate);
         float gain = (float) master.volume();
         for (int i = 0; i < masterInput.length; i++)
             masterInput[i] = clampFinite(masterInput[i] * gain);
