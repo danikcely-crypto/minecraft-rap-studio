@@ -42,6 +42,27 @@ class MixerAudioProcessorTest {
         assertArrayEquals(new float[]{0, 0}, audio);
     }
 
+    @Test void masterBusAppliesGainMuteAndSoloState() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 0.25, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        MixerState state = new MixerState(List.of(master, insert), masterId);
+        float[] audio = {0.8f, -0.8f};
+        MixerAudioProcessor.processMasterStereo(audio, state);
+        assertArrayEquals(new float[]{0.2f, -0.2f}, audio, 0.0001f);
+
+        MixerState muted = state.replaceChannel(master.withMute(true));
+        float[] silence = {0.8f, -0.8f};
+        MixerAudioProcessor.processMasterStereo(silence, muted);
+        assertArrayEquals(new float[]{0, 0}, silence);
+
+        MixerState insertSolo = state.replaceChannel(insert.withSolo(true));
+        float[] soloSilence = {0.8f, -0.8f};
+        MixerAudioProcessor.processMasterStereo(soloSilence, insertSolo);
+        assertArrayEquals(new float[]{0, 0}, soloSilence);
+    }
+
     @Test void clampsOutputAndRejectsOddBufferLength() {
         UUID masterId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
