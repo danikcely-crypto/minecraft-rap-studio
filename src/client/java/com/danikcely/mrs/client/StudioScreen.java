@@ -186,7 +186,7 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((files, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "Exported " + files.size() + " WAV stems to " + destination.getFileName();
+                status = "Exported " + files.size() + " WAV stems + manifest to " + destination.getFileName();
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "Stem export failed: " + cause.getMessage();
