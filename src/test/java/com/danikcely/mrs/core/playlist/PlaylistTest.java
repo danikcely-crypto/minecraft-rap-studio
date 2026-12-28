@@ -67,6 +67,17 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> playlist.trimRight(clip.id(), 0));
     }
 
+
+    @Test void instrumentAssignmentSurvivesImmutableClipEdits() {
+        UUID instrumentId = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Bass", List.of(clip)).withInstrument(instrumentId);
+        var moved = lane.move(clip.id(), 960).setGain(clip.id(), 0.8).setMuted(clip.id(), true);
+        assertEquals(instrumentId, moved.instrumentId());
+        assertEquals(instrumentId, lane.instrumentId());
+        assertNull(new Playlist(UUID.randomUUID(), "Legacy", List.of()).instrumentId());
+    }
+
     @Test void rejectsDuplicateClipIdsAndInvalidEdits() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         assertThrows(IllegalArgumentException.class,
