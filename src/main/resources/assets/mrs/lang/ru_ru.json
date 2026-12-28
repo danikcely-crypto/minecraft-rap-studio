@@ -205,5 +205,22 @@
   "ui.mrs.playlist.status.duplicated": "Клип продублирован",
   "ui.mrs.playlist.status.gain": "Усиление клипа: %s%%",
   "ui.mrs.playlist.status.trim_start": "Начало клипа обрезано",
-  "ui.mrs.playlist.status.trim_end": "Конец клипа обрезан"
+  "ui.mrs.playlist.status.trim_end": "Конец клипа обрезан",
+  "ui.mrs.playlist.status.normalize_noop": "Клип без звука или уже достиг целевого пика",
+  "ui.mrs.playlist.status.normalize_done": "Пик нормализован до -1 dBFS",
+  "ui.mrs.playlist.status.normalize_done_limited": "Пик нормализован до -1 dBFS (усиление ограничено +12 dB)",
+  "ui.mrs.playlist.status.drag_trim_start": "Потяни левый край, чтобы обрезать начало клипа",
+  "ui.mrs.playlist.status.drag_trim_end": "Потяни правый край, чтобы обрезать конец клипа",
+  "ui.mrs.playlist.status.drag_move": "Перетащи клип, чтобы переместить",
+  "ui.mrs.playlist.status.clip_moved": "Клип перемещён",
+  "ui.mrs.playlist.status.clip_start_trimmed": "Начало клипа обрезано",
+  "ui.mrs.playlist.status.clip_end_trimmed": "Конец клипа обрезан",
+  "ui.mrs.playlist.status.default_instrument": "Используется первый инструмент проекта",
+  "ui.mrs.playlist.status.instrument_assigned": "Назначен инструмент: %s",
+  "ui.mrs.playlist.status.clip_unmuted": "Звук клипа включён",
+  "ui.mrs.playlist.status.clip_muted": "Клип заглушён",
+  "ui.mrs.playlist.status.route_master": "Дорожка направлена напрямую в Master",
+  "ui.mrs.playlist.status.route_channel": "Дорожка направлена в %s",
+  "ui.mrs.playlist.status.fade_in": "Плавное появление: %s тиков",
+  "ui.mrs.playlist.status.fade_out": "Плавное затухание: %s тиков"
 }
