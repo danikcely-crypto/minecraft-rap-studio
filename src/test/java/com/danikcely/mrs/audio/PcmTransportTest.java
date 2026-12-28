@@ -47,6 +47,16 @@ class PcmTransportTest {
         assertThrows(IllegalArgumentException.class, () -> transport.render(new float[1], 1));
     }
 
+    @Test void publishesStereoMeterLevelsForRenderedAudio() {
+        PcmTransport transport = new PcmTransport(new float[]{0.5f, -0.25f, 1.25f, 0.75f}, 8000);
+        transport.play();
+        transport.render(new float[4], 2);
+        var levels = transport.levels();
+        assertEquals(1.25, levels.leftPeak(), 0.00001);
+        assertEquals(0.75, levels.rightPeak(), 0.00001);
+        assertTrue(levels.clipping());
+        assertEquals(2, levels.framesAnalyzed());
+    }
     @Test void restartAfterEndStartsFromBeginning() {
         PcmTransport transport = new PcmTransport(new float[]{0.75f, -0.75f});
         transport.play();
