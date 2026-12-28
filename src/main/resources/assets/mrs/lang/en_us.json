@@ -193,5 +193,17 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Selected clip deleted",
   "ui.mrs.playlist.status.fit_view": "Arrangement fitted to view",
   "ui.mrs.playlist.help.edit": "CLICK EMPTY SPACE: ADD PATTERN    DRAG: MOVE    DRAG EDGE: TRIM    RIGHT CLICK: DELETE",
-  "ui.mrs.playlist.help.shortcuts": "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+Z/Y UNDO/REDO"
+  "ui.mrs.playlist.help.shortcuts": "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+Z/Y UNDO/REDO",
+  "ui.mrs.playlist.status.comp_start": "Comp region start: %s",
+  "ui.mrs.playlist.status.comp_end": "Comp region end: %s",
+  "ui.mrs.playlist.status.comp_region_added": "Added %s region to comp (%s)",
+  "ui.mrs.playlist.status.comp_built": "Built %s — source takes remain untouched",
+  "ui.mrs.playlist.status.snap": "Snap grid: %s ticks per step",
+  "ui.mrs.playlist.status.cursor": "Edit cursor: %s ticks",
+  "ui.mrs.playlist.status.cursor_start": "Edit cursor moved to arrangement start",
+  "ui.mrs.playlist.status.split_at": "Clip split at %s ticks",
+  "ui.mrs.playlist.status.duplicated": "Clip duplicated",
+  "ui.mrs.playlist.status.gain": "Clip gain: %s%%",
+  "ui.mrs.playlist.status.trim_start": "Trimmed clip start",
+  "ui.mrs.playlist.status.trim_end": "Trimmed clip end"
 }
