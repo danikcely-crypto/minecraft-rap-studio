@@ -80,7 +80,13 @@ public final class StudioScreen extends Screen {
                 .bounds(left, 80, 160, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("OPEN PLAYLIST"), button ->
-                this.minecraft.gui.setScreen(new PlaylistScreen(this, document, updated -> document = updated)))
+                this.minecraft.gui.setScreen(new PlaylistScreen(this, document, updated -> document = updated,
+                        () -> {
+                            if (playbackController == null) return -1L;
+                            playbackController.refreshMetrics();
+                            long frames = playbackController.metrics().positionFrames();
+                            return document.tempoMap().tickAtSeconds(frames / (double) DawAudioSession.DEFAULT_SAMPLE_RATE);
+                        })))
                 .bounds(left + 170, 80, 132, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("STEP SEQUENCER"), button ->
