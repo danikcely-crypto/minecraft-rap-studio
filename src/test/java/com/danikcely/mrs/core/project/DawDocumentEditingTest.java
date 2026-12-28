@@ -6,6 +6,7 @@ import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.sequencer.StepPattern;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
@@ -54,6 +55,23 @@ class DawDocumentEditingTest {
         assertEquals(72, state.get().midiPattern(pattern.id()).notes().getFirst().velocity());
         history.undo();
         assertEquals(110, state.get().midiPattern(pattern.id()).notes().getFirst().velocity());
+    }
+
+    @Test void supportsStepPatternEditingAndUndoRedo() {
+        var pattern = new StepPattern(UUID.randomUUID(), "Drums", 16, List.of());
+        var initial = DawDocument.empty("Project").addStepPattern(pattern);
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+
+        var edited = pattern.toggleStep(0).setStep(4, 115);
+        history.execute(DawDocumentEditCommand.replaceStepPattern(state, edited));
+        assertTrue(state.get().stepPattern(pattern.id()).isActive(0));
+        assertEquals(115, state.get().stepPattern(pattern.id()).events().get(1).velocity());
+
+        history.undo();
+        assertTrue(state.get().stepPattern(pattern.id()).events().isEmpty());
+        history.redo();
+        assertEquals(2, state.get().stepPattern(pattern.id()).events().size());
     }
 
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
