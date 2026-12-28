@@ -126,13 +126,18 @@ public final class StudioScreen extends Screen {
             status = "Add arrangement lanes before playback";
             return;
         }
-        if (document.sampleLibrary().instruments().isEmpty()) {
-            status = "Add a sampler instrument and sample first";
+        DawDocument snapshot = document;
+        var midiPatternIds = snapshot.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
+        boolean hasMidiClips = snapshot.playlists().stream().flatMap(lane -> lane.clips().stream())
+                .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        if (hasMidiClips && snapshot.sampleLibrary().instruments().isEmpty()) {
+            status = "MIDI clips need a sampler instrument; audio-only clips can play without one";
             return;
         }
         if (playbackController == null) createPlaybackController();
-        DawDocument snapshot = document;
-        var fallbackInstrumentId = snapshot.sampleLibrary().instruments().getFirst().id();
+        var fallbackInstrumentId = snapshot.sampleLibrary().instruments().isEmpty()
+                ? null : snapshot.sampleLibrary().instruments().getFirst().id();
         var projectDirectory = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
         if (playbackController.state() == DawPlaybackController.State.IDLE
                 || playbackController.state() == DawPlaybackController.State.FAILED) {
