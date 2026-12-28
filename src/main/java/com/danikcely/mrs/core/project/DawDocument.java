@@ -179,6 +179,22 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         return replacePlaylist(target.add(clip));
     }
 
+    /** Adds a clip that plays an imported audio asset at its original speed. */
+    public DawDocument addAudioClip(java.util.UUID playlistId, java.util.UUID assetId,
+                                    long startTick, long sourceOffsetTicks, long lengthTicks) {
+        SampleAsset asset = sampleLibrary.asset(assetId);
+        if (sourceOffsetTicks < 0 || lengthTicks <= 0)
+            throw new IllegalArgumentException("Audio clip source range must be positive.");
+        long sourceEndTick = Math.addExact(sourceOffsetTicks, lengthTicks);
+        double sourceEndSeconds = tempoMap.secondsBetween(0, sourceEndTick);
+        if (sourceEndSeconds > asset.durationSeconds() + (1.0 / asset.sampleRate()))
+            throw new IllegalArgumentException("Audio clip range extends beyond its source asset.");
+        Playlist target = playlist(playlistId);
+        var clip = new com.danikcely.mrs.core.playlist.PlaylistClip(
+                java.util.UUID.randomUUID(), assetId, startTick, lengthTicks, 1.0, false, sourceOffsetTicks);
+        return replacePlaylist(target.add(clip));
+    }
+
     /** Removes a MIDI pattern only when no arrangement clip references it. */
     public DawDocument removeMidiPattern(java.util.UUID patternId) {
         midiPattern(patternId);
