@@ -630,6 +630,24 @@ public final class PlaylistScreen extends Screen {
         }
         int key = event.key();
         int modifiers = event.modifiers();
+        if ((modifiers & 3) == 3 && key == 68) {
+            DawDocument before = state.get();
+            Playlist sourceLane = before.playlist(playlistId);
+            String baseName = sourceLane.name() + " Copy";
+            String duplicateName = baseName;
+            int suffix = 2;
+            Set<String> existingNames = before.playlists().stream().map(Playlist::name)
+                    .collect(java.util.stream.Collectors.toSet());
+            while (existingNames.contains(duplicateName)) duplicateName = baseName + " " + suffix++;
+            Playlist duplicate = sourceLane.duplicateAs(UUID.randomUUID(), duplicateName);
+            DawDocument after = before.addPlaylist(duplicate);
+            history.execute(new DawDocumentEditCommand("Duplicate Playlist lane", state, before, after));
+            playlistId = duplicate.id();
+            selectedClips.clear();
+            activeClip = null;
+            status = "Duplicated lane: " + duplicateName;
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 67 && !selectedClips.isEmpty()) {
             Playlist lane = state.get().playlist(playlistId);
             clipClipboard = lane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
