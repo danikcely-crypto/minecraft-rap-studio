@@ -88,8 +88,11 @@ public final class PlaylistSamplerRenderer {
             for (int frame = 0; frame < availableFrames; frame++) {
                 int sourceIndex = frame * 2;
                 int destinationIndex = Math.toIntExact((destinationFrame + frame) * 2);
-                output[destinationIndex] += rendered[sourceIndex] * (float) clip.gain();
-                output[destinationIndex + 1] += rendered[sourceIndex + 1] * (float) clip.gain();
+                long clipFrames = framesAt(clip.endTick(), tempoMap, sampleRate) - destinationFrame;
+                float envelope = fadeGain(clip, frame, clipFrames, tempoMap, sampleRate);
+                float gain = (float) clip.gain() * envelope;
+                output[destinationIndex] += rendered[sourceIndex] * gain;
+                output[destinationIndex + 1] += rendered[sourceIndex + 1] * gain;
             }
         }
         return output;
@@ -115,9 +118,32 @@ public final class PlaylistSamplerRenderer {
             float right = sourceChannels == 1 ? left
                     : interpolate(source[first * sourceChannels + 1], source[second * sourceChannels + 1], fraction);
             int destination = Math.toIntExact((destinationFrame + frame) * 2);
-            output[destination] += left * (float) clip.gain();
-            output[destination + 1] += right * (float) clip.gain();
+            float envelope = fadeGain(clip, frame, clipFrames, tempoMap, outputRate);
+            float gain = (float) clip.gain() * envelope;
+            output[destination] += left * gain;
+            output[destination + 1] += right * gain;
         }
+    }
+
+    private static float fadeGain(PlaylistClip clip, long frame, long clipFrames,
+                                   TempoMap tempoMap, double sampleRate) {
+        float gain = 1.0f;
+        if (clip.fadeInTicks() > 0) {
+            long fadeInEnd = Math.addExact(clip.startTick(), clip.fadeInTicks());
+            long fadeInFrames = framesAt(fadeInEnd, tempoMap, sampleRate)
+                    - framesAt(clip.startTick(), tempoMap, sampleRate);
+            if (fadeInFrames > 0 && frame < fadeInFrames)
+                gain = Math.min(gain, frame / (float) fadeInFrames);
+        }
+        if (clip.fadeOutTicks() > 0) {
+            long fadeOutStart = clip.endTick() - clip.fadeOutTicks();
+            long fadeOutFrames = framesAt(clip.endTick(), tempoMap, sampleRate)
+                    - framesAt(fadeOutStart, tempoMap, sampleRate);
+            long fadeOutFrame = clipFrames - fadeOutFrames;
+            if (fadeOutFrames > 0 && frame >= fadeOutFrame)
+                gain = Math.min(gain, Math.max(0.0f, (clipFrames - frame) / (float) fadeOutFrames));
+        }
+        return gain;
     }
 
     private static float interpolate(float first, float second, float fraction) {

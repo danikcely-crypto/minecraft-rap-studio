@@ -81,6 +81,25 @@ class PlaylistSamplerRendererTest {
         assertEquals(0.2f, output[5999 * 2], 1.0e-5f);
     }
 
+    @Test void appliesLinearFadeInAndFadeOutToAudioClips() {
+        UUID audioId = UUID.randomUUID();
+        float[] pcm = new float[8000];
+        java.util.Arrays.fill(pcm, 0.4f);
+        var audio = new SamplePcmData(8000, 1, pcm);
+        var clip = new PlaylistClip(UUID.randomUUID(), audioId, 0, 960, 0.5, false, 0, 240, 240);
+        float[] output = PlaylistSamplerRenderer.render(
+                new Playlist(UUID.randomUUID(), "Faded vocal", List.of(clip)),
+                Map.of(), null, Map.of(audioId, audio), java.util.Set.of(audioId),
+                TempoMap.constant(120), 8000, 8);
+
+        assertEquals(4000 * 2, output.length);
+        assertEquals(0.0f, output[0], 1.0e-6f);
+        assertEquals(0.1f, output[500 * 2], 1.0e-5f);
+        assertEquals(0.2f, output[1000 * 2], 1.0e-5f);
+        assertEquals(0.1f, output[3500 * 2], 1.0e-5f);
+        assertEquals(0.0f, output[3999 * 2], 1.0e-5f);
+    }
+
     @Test void audioClipStopsAtEndOfSourceEvenWhenTimelineClipIsLonger() {
         UUID audioId = UUID.randomUUID();
         var instrument = new SamplerInstrument(UUID.randomUUID(), "No MIDI regions", List.of());

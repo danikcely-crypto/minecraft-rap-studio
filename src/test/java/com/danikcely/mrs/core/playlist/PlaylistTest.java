@@ -68,6 +68,26 @@ class PlaylistTest {
     }
 
 
+    @Test void fadeEditsAreImmutableAndSurviveClipOperations() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000, 1.0, false, 40);
+        var lane = new Playlist(UUID.randomUUID(), "Fades", List.of(clip));
+        var faded = lane.setFadeIn(clip.id(), 200).setFadeOut(clip.id(), 300);
+        var changed = faded.move(clip.id(), 500).setGain(clip.id(), 0.8);
+        var result = changed.clips().getFirst();
+        assertEquals(200, result.fadeInTicks());
+        assertEquals(300, result.fadeOutTicks());
+        assertEquals(0, clip.fadeInTicks());
+        assertEquals(0, clip.fadeOutTicks());
+
+        var leftTrimmed = faded.trimLeft(clip.id(), 120).clips().getFirst();
+        assertEquals(80, leftTrimmed.fadeInTicks());
+        assertEquals(300, leftTrimmed.fadeOutTicks());
+        var rightTrimmed = faded.trimRight(clip.id(), 250).clips().getFirst();
+        assertEquals(200, rightTrimmed.fadeInTicks());
+        assertEquals(50, rightTrimmed.fadeOutTicks());
+        assertThrows(IllegalArgumentException.class, () -> lane.setFadeIn(clip.id(), 1001));
+    }
+
     @Test void instrumentAssignmentSurvivesImmutableClipEdits() {
         UUID instrumentId = UUID.randomUUID();
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);

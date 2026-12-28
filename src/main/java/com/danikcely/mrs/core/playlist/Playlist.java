@@ -45,14 +45,17 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     public Playlist move(UUID clipId, long newStartTick) {
         if (newStartTick < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), newStartTick,
-                clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks()));
+                clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
     /** Changes the arrangement duration without changing the source reference. */
     public Playlist resize(UUID clipId, long newLengthTicks) {
         if (newLengthTicks <= 0) throw new IllegalArgumentException("Clip length must be positive.");
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                newLengthTicks, clip.gain(), clip.muted(), clip.sourceOffsetTicks()));
+                newLengthTicks, clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                Math.min(clip.fadeInTicks(), newLengthTicks),
+                Math.min(clip.fadeOutTicks(), newLengthTicks - Math.min(clip.fadeInTicks(), newLengthTicks))));
     }
 
     /** Trims the left edge, moving the clip right and advancing its source offset. */
@@ -63,7 +66,10 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
                 throw new IllegalArgumentException("Trim must leave a positive clip length.");
             return new PlaylistClip(clip.id(), clip.sourceId(), Math.addExact(clip.startTick(), ticks),
                     clip.lengthTicks() - ticks, clip.gain(), clip.muted(),
-                    Math.addExact(clip.sourceOffsetTicks(), ticks));
+                    Math.addExact(clip.sourceOffsetTicks(), ticks),
+                    Math.max(0, clip.fadeInTicks() - ticks),
+                    Math.min(clip.fadeOutTicks(), clip.lengthTicks() - ticks
+                            - Math.max(0, clip.fadeInTicks() - ticks)));
         });
     }
 
@@ -78,14 +84,30 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         });
     }
 
+    /** Sets a linear fade-in duration in arrangement ticks. */
+    public Playlist setFadeIn(UUID clipId, long ticks) {
+        return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                ticks, clip.fadeOutTicks()));
+    }
+
+    /** Sets a linear fade-out duration in arrangement ticks. */
+    public Playlist setFadeOut(UUID clipId, long ticks) {
+        return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), ticks));
+    }
+
     public Playlist setGain(UUID clipId, double gain) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                clip.lengthTicks(), gain, clip.muted(), clip.sourceOffsetTicks()));
+                clip.lengthTicks(), gain, clip.muted(), clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
     public Playlist setMuted(UUID clipId, boolean muted) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                clip.lengthTicks(), clip.gain(), muted, clip.sourceOffsetTicks()));
+                clip.lengthTicks(), clip.gain(), muted, clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
     /** Creates an independent arrangement instance with a fresh stable ID. */
@@ -93,7 +115,8 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         if (newStartTick < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
         PlaylistClip source = find(clipId);
         PlaylistClip copy = new PlaylistClip(UUID.randomUUID(), source.sourceId(), newStartTick,
-                source.lengthTicks(), source.gain(), source.muted(), source.sourceOffsetTicks());
+                source.lengthTicks(), source.gain(), source.muted(), source.sourceOffsetTicks(),
+                source.fadeInTicks(), source.fadeOutTicks());
         return add(copy);
     }
 

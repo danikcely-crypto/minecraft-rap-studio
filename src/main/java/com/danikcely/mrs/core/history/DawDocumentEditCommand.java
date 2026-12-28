@@ -108,6 +108,18 @@ public final class DawDocumentEditCommand implements UndoableCommand {
                 playlist -> playlist.setGain(clipId, gain));
     }
 
+    public static DawDocumentEditCommand setPlaylistClipFadeIn(DawDocumentState state,
+            UUID playlistId, UUID clipId, long ticks) {
+        return editPlaylist("Set playlist clip fade-in", state, playlistId,
+                playlist -> playlist.setFadeIn(clipId, ticks));
+    }
+
+    public static DawDocumentEditCommand setPlaylistClipFadeOut(DawDocumentState state,
+            UUID playlistId, UUID clipId, long ticks) {
+        return editPlaylist("Set playlist clip fade-out", state, playlistId,
+                playlist -> playlist.setFadeOut(clipId, ticks));
+    }
+
     public static DawDocumentEditCommand setPlaylistClipMuted(DawDocumentState state,
             UUID playlistId, UUID clipId, boolean muted) {
         return editPlaylist("Set playlist clip mute", state, playlistId,

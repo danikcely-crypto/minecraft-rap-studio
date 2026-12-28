@@ -185,7 +185,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -231,6 +231,24 @@ public final class PlaylistScreen extends Screen {
             boolean audioClip = state.get().sampleLibrary().assets().stream()
                     .anyMatch(asset -> asset.id().equals(clip.sourceId()));
             float[] peaks = audioClip ? audioWaveforms.get(clip.sourceId()) : null;
+            if (clip.fadeInTicks() > 0) {
+                int fadeWidth = Math.min(r - left - 2, Math.max(1, (int) Math.round(clip.fadeInTicks() * pixelsPerTick)));
+                for (int step = 0; step < 6; step++) {
+                    int x1 = left + 1 + fadeWidth * step / 6;
+                    int x2 = left + 1 + fadeWidth * (step + 1) / 6;
+                    int height = 3 + step * 4;
+                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, x2), y + 15 + height / 2, 0xFFFFE0C8);
+                }
+            }
+            if (clip.fadeOutTicks() > 0) {
+                int fadeWidth = Math.min(r - left - 2, Math.max(1, (int) Math.round(clip.fadeOutTicks() * pixelsPerTick)));
+                for (int step = 0; step < 6; step++) {
+                    int x1 = r - 1 - fadeWidth + fadeWidth * step / 6;
+                    int x2 = r - 1 - fadeWidth + fadeWidth * (step + 1) / 6;
+                    int height = 23 - step * 4;
+                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, x2), y + 15 + height / 2, 0xFFFFE0C8);
+                }
+            }
             if (audioClip && peaks != null) {
                 int availableWidth = Math.max(1, r - left - 8);
                 for (int px = 0; px < availableWidth; px++) {
@@ -426,6 +444,25 @@ public final class PlaylistScreen extends Screen {
                         history.execute(DawDocumentEditCommand.trimPlaylistClipRight(state, playlistId, activeClip, SNAP_TICKS));
                         status = "Trimmed clip end";
                     }
+                } catch (IllegalArgumentException exception) {
+                    status = exception.getMessage();
+                }
+            }
+            return true;
+        }
+        if ((key == 70 || key == 71) && activeClip != null) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                boolean fadeIn = key == 70;
+                long current = fadeIn ? selected.fadeInTicks() : selected.fadeOutTicks();
+                long next = (modifiers & 1) != 0 ? Math.max(0, current - SNAP_TICKS)
+                        : Math.min(selected.lengthTicks(), current + SNAP_TICKS);
+                try {
+                    history.execute(fadeIn
+                            ? DawDocumentEditCommand.setPlaylistClipFadeIn(state, playlistId, activeClip, next)
+                            : DawDocumentEditCommand.setPlaylistClipFadeOut(state, playlistId, activeClip, next));
+                    status = (fadeIn ? "Fade-in: " : "Fade-out: ") + next + " ticks";
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
                 }
