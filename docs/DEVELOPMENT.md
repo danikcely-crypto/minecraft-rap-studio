@@ -24,7 +24,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - Stem export writes one WAV per audible Playlist lane plus `stems_manifest.csv` with lane, instrument, filename, sample rate and format metadata; muted and silent lanes are skipped.
 - Each Playlist can store a sampler instrument UUID and an optional mixer insert UUID; the Playlist editor cycles instrument assignment with `I` and mixer routing with `M` (null routes directly to Master). Mixer references are validated and saved in `.mcrap` archives. The Playlist editor cycles assignments with the `I` key; assignments survive immutable clip edits and `.mcrap` save/load.
 - Playback, single-lane WAV export and stem export use the assigned lane instrument, falling back to the first project instrument when no assignment is set.
-- Export runs asynchronously from the Studio screen for lane WAV and stems. `DawAudioExporter.exportMasterMix` now renders each lane with its assigned instrument, applies its insert processing, sums the arrangement and applies the Master bus once; the service is available to callers but does not yet have a dedicated Studio button. Audio clips and live mixer DSP remain future work.
+- Export runs asynchronously from the Studio screen for lane WAV and stems. `DawAudioExporter.exportMasterMix` now renders each lane with its assigned instrument, applies its insert processing, sums the arrangement and applies the Master bus once; the Studio exposes an asynchronous `EXPORT MIX` action. Audio clips and live mixer DSP remain future work.
 
 ## Known incomplete areas
 - Native audio backend, actual playback, recording and VST3 host are not implemented.
