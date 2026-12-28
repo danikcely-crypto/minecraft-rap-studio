@@ -79,3 +79,12 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Defensive immutable waveform data and generated-WAV tests
 - [ ] Cached waveform thumbnails and stereo-channel display modes
 - [ ] Sample preview playback, scrubbing and audition controls
+
+
+### Portable project archives
+
+- [x] Embed referenced sample files into .mcrap archives
+- [x] Verify sample checksums on save and load
+- [x] Restore validated sample files safely on project load
+- [ ] Streaming archive I/O for very large projects and progress/cancellation
+- [ ] Project archive migration/version upgrade tooling

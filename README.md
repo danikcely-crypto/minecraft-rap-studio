@@ -84,3 +84,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Streaming peak-envelope analysis decodes supported audio through Java Sound providers and produces normalized waveform buckets without loading the complete decoded sample into memory.
 - Waveform data is immutable and exposes defensive copies of its peak array.
 - Analysis is limited to 512 MiB source files and 65,536 buckets; codec support depends on installed providers.
+
+
+### Self-contained .mcrap sample assets
+
+- Saving a project embeds every referenced sample under its safe relative `samples/` path.
+- Sample bytes are checked against the stored SHA-256 before saving and after loading.
+- Loading restores validated assets next to the project archive using temporary files and atomic replacement where supported.
+- Archive limits cap total uncompressed content at 512 MiB and individual entries at 512 MiB.
