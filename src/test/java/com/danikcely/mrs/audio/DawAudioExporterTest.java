@@ -94,6 +94,20 @@ class DawAudioExporterTest {
         assertEquals(24, Short.toUnsignedInt(ByteBuffer.wrap(integerWave)
                 .order(ByteOrder.LITTLE_ENDIAN).getShort(34)));
 
+        Path dithered16 = directory.resolve("exports/beat-dithered-16.wav");
+        DawAudioExporter.exportPlaylist(document, playlistId, instrumentId, projectDirectory,
+                dithered16, DawAudioExporter.WavFormat.PCM16_DITHERED);
+        byte[] dithered16Wave = Files.readAllBytes(dithered16);
+        assertEquals(16, Short.toUnsignedInt(ByteBuffer.wrap(dithered16Wave)
+                .order(ByteOrder.LITTLE_ENDIAN).getShort(34)));
+
+        Path dithered24 = directory.resolve("exports/beat-dithered-24.wav");
+        DawAudioExporter.exportPlaylist(document, playlistId, instrumentId, projectDirectory,
+                dithered24, DawAudioExporter.WavFormat.PCM24_DITHERED);
+        byte[] dithered24Wave = Files.readAllBytes(dithered24);
+        assertEquals(24, Short.toUnsignedInt(ByteBuffer.wrap(dithered24Wave)
+                .order(ByteOrder.LITTLE_ENDIAN).getShort(34)));
+
         Path masterMix = directory.resolve("exports/master-mix.wav");
         DawAudioExporter.exportMasterMix(document, instrumentId, projectDirectory, masterMix);
         assertEquals(peakFloat32(output), peakFloat32(masterMix), 0.0001f,
