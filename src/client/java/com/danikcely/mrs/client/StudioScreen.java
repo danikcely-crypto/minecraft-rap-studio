@@ -44,7 +44,7 @@ public final class StudioScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("STEP SEQUENCER"), button ->
                 this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated)))
-                .bounds(left, 108, 132, 20).build());
+                .bounds(left + 310, 80, 132, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
@@ -84,11 +84,10 @@ public final class StudioScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        super.extractRenderState(graphics);
-
         graphics.fill(0, 0, this.width, this.height, 0xFF101116);
         graphics.fill(0, 0, this.width, 42, 0xFF1A1C22);
         graphics.fill(0, 41, this.width, 43, 0xFFFF7A18);
+        super.extractRenderState(graphics);
 
         graphics.text(this.font, "MRS  /  MINECRAFT RAP STUDIO", 18, 15, 0xFFFF8A2A, true);
         graphics.text(this.font, "STUDIO", 18, 88, 0xFFFFFFFF, true);
