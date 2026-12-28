@@ -57,7 +57,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("MIDI pattern not found: " + replacement.id());
         var updated = midiPatterns.stream()
                 .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
-        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes);
+        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes, mixerState);
     }
 
     public MidiPattern midiPattern(java.util.UUID patternId) {
@@ -82,7 +82,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("Step pattern not found: " + replacement.id());
         var updated = stepPatterns.stream()
                 .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
-        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes);
+        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes, mixerState);
     }
 
     public StepPattern stepPattern(java.util.UUID patternId) {
@@ -112,7 +112,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("Playlist not found: " + replacement.id());
         var updated = playlists.stream()
                 .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
-        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes, mixerState);
     }
 
     public Playlist playlist(java.util.UUID playlistId) {
