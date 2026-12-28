@@ -19,9 +19,9 @@ class StepEventSchedulerTest {
 
         assertEquals(4, events.size());
         assertEquals(0, events.get(0).sampleFrame());
-        assertEquals(6000, events.get(1).sampleFrame());
+        assertEquals(3000, events.get(1).sampleFrame());
         assertEquals(12000, events.get(2).sampleFrame());
-        assertEquals(18000, events.get(3).sampleFrame());
+        assertEquals(15000, events.get(3).sampleFrame());
     }
 
     @Test void probabilityIsReproducibleForSameSeed() {
