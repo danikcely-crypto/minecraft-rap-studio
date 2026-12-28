@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class PcmTransport implements AudioRenderSource {
     private final float[] pcm;
     private final AtomicLong cursor = new AtomicLong();
+    private final StereoLevelMeter levelMeter = new StereoLevelMeter(44100, 0.75, 18.0);
     private volatile boolean playing;
 
     public PcmTransport(float[] interleavedStereoPcm) {
@@ -47,6 +48,7 @@ public final class PcmTransport implements AudioRenderSource {
     public long positionFrames() { return cursor.get(); }
     public long frameCount() { return pcm.length / 2L; }
     public boolean isPlaying() { return playing; }
+    public StereoLevelMeter.Snapshot levels() { return levelMeter.snapshot(); }
     @Override public boolean isFinished() { return cursor.get() >= frameCount(); }
 
     @Override
@@ -71,5 +73,6 @@ public final class PcmTransport implements AudioRenderSource {
             // The snapshot was still current and already at EOF.
             playing = false;
         }
+        levelMeter.process(output, frameCount);
     }
 }
