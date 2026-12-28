@@ -18,6 +18,11 @@ public final class PolyphonicSampler {
     private final List<SamplerVoice> voices = new ArrayList<>();
 
     public PolyphonicSampler(SamplerInstrument instrument, Map<UUID, SamplePcmData> samples,
+                             double outputRate, int maxVoices) {
+        this(instrument, samples, outputRate, maxVoices, instrument.envelope());
+    }
+
+    public PolyphonicSampler(SamplerInstrument instrument, Map<UUID, SamplePcmData> samples,
                              double outputRate, int maxVoices, AdsrEnvelope envelope) {
         this.instrument = Objects.requireNonNull(instrument);
         this.samples = Map.copyOf(Objects.requireNonNull(samples));
@@ -56,7 +61,7 @@ public final class PolyphonicSampler {
 
     public synchronized void render(float[] stereoOutput, int frameCount) {
         Objects.requireNonNull(stereoOutput);
-        if (frameCount < 0 || stereoOutput.length < frameCount * 2)
+        if (frameCount < 0 || (long) stereoOutput.length < (long) frameCount * 2)
             throw new IllegalArgumentException("Output buffer is too small for requested stereo frames.");
         for (SamplerVoice voice : voices) voice.render(stereoOutput, 0, frameCount);
         for (Iterator<SamplerVoice> iterator = voices.iterator(); iterator.hasNext();)

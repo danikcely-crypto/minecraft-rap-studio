@@ -5,15 +5,24 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** Multi-region sampler instrument definition. */
-public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions) {
+public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions, AdsrEnvelope envelope) {
     public SamplerInstrument {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(regions, "regions");
+        Objects.requireNonNull(envelope, "envelope");
         if (name.isBlank()) throw new IllegalArgumentException("Instrument name cannot be blank.");
         regions = List.copyOf(regions);
         if (regions.stream().map(SampleRegion::id).distinct().count() != regions.size())
             throw new IllegalArgumentException("Sample region IDs must be unique within an instrument.");
+    }
+
+    public SamplerInstrument(UUID id, String name, List<SampleRegion> regions) {
+        this(id, name, regions, AdsrEnvelope.DEFAULT);
+    }
+
+    public SamplerInstrument withEnvelope(AdsrEnvelope replacement) {
+        return new SamplerInstrument(id, name, regions, Objects.requireNonNull(replacement));
     }
 
     public SamplerInstrument withRegion(SampleRegion region) {
@@ -22,7 +31,7 @@ public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions
             throw new IllegalArgumentException("Sample region already exists: " + region.id());
         var updated = new java.util.ArrayList<>(regions);
         updated.add(region);
-        return new SamplerInstrument(id, name, updated);
+        return new SamplerInstrument(id, name, updated, envelope);
     }
 
     public SamplerInstrument replaceRegion(SampleRegion replacement) {
@@ -30,7 +39,7 @@ public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions
         if (regions.stream().noneMatch(region -> region.id().equals(replacement.id())))
             throw new IllegalArgumentException("Sample region not found: " + replacement.id());
         return new SamplerInstrument(id, name, regions.stream()
-                .map(region -> region.id().equals(replacement.id()) ? replacement : region).toList());
+                .map(region -> region.id().equals(replacement.id()) ? replacement : region).toList(), envelope);
     }
 
     public SamplerInstrument withoutRegion(UUID regionId) {
@@ -38,6 +47,6 @@ public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions
         if (regions.stream().noneMatch(region -> region.id().equals(regionId)))
             throw new IllegalArgumentException("Sample region not found: " + regionId);
         return new SamplerInstrument(id, name,
-                regions.stream().filter(region -> !region.id().equals(regionId)).toList());
+                regions.stream().filter(region -> !region.id().equals(regionId)).toList(), envelope);
     }
 }

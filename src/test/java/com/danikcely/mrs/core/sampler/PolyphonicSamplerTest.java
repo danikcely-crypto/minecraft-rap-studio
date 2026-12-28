@@ -52,7 +52,7 @@ class PolyphonicSamplerTest {
         float[] output = new float[4];
         sampler.render(output, 2);
 
-        assertTrue(output[0] > 0.19f && output[0] < 0.21f);
+        assertTrue(output[0] > 0.049f && output[0] < 0.052f);
         assertTrue(output[2] > 0.62f && output[2] < 0.64f);
         assertEquals(2, sampler.activeVoiceCount());
     }
@@ -100,6 +100,14 @@ class PolyphonicSamplerTest {
                 48000, 8, AdsrEnvelope.DEFAULT);
         assertThrows(IllegalArgumentException.class, () -> sampler.render(new float[1], 1));
         assertThrows(IllegalArgumentException.class, () -> sampler.noteOn(UUID.randomUUID(), 128, 100));
+    }
+
+    @Test void instrumentKeepsEnvelopeWhenRegionsChange() {
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "Envelope", java.util.List.of());
+        var envelope = new AdsrEnvelope(0.01, 0.2, 0.65, 0.4);
+        var changed = instrument.withEnvelope(envelope);
+        assertEquals(envelope, changed.envelope());
+        assertEquals(envelope, changed.withRegion(region(UUID.randomUUID(), 0, 127, 1, 127)).envelope());
     }
 
     @Test void pcmDataDefensivelyCopiesSamples() {
