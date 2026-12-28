@@ -6,6 +6,9 @@ import com.danikcely.mrs.audio.DawAudioExporter;
 import com.danikcely.mrs.audio.DawPlaybackController;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.SampleImporter;
 import com.danikcely.mrs.core.midi.MidiFileIO;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -353,8 +356,38 @@ public final class StudioScreen extends Screen {
                 microphoneOperationPending = false;
                 microphoneRecorder = null;
                 if (failure == null) {
-                    status = "Recorded " + recording.file().getFileName() + " (" + recording.frames()
-                            + " frames, " + recording.sampleRate() + " Hz)";
+                    status = "Recorded " + recording.file().getFileName() + " — importing take into Playlist...";
+                    Path projectDirectory = client.gameDirectory.toPath().resolve("mrs").resolve("projects");
+                    CompletableFuture.supplyAsync(() -> {
+                        try {
+                            return SampleImporter.importFile(recording.file(), projectDirectory,
+                                    "Vocal Take " + System.currentTimeMillis());
+                        } catch (IOException exception) {
+                            throw new java.util.concurrent.CompletionException(exception);
+                        }
+                    }).whenComplete((asset, importFailure) -> client.execute(() -> {
+                        if (importFailure != null) {
+                            Throwable cause = importFailure.getCause() == null ? importFailure : importFailure.getCause();
+                            status = "Take recorded, but Playlist import failed: " + cause.getMessage()
+                                    + " — original WAV remains in mrs/recordings";
+                            return;
+                        }
+                        try {
+                            long durationSecondsFrames = recording.frames();
+                            double durationSeconds = durationSecondsFrames / (double) recording.sampleRate();
+                            long lengthTicks = ticksForDuration(document, durationSeconds);
+                            int takeNumber = (int) document.playlists().stream()
+                                    .filter(lane -> lane.name().startsWith("Vocal Take ")).count() + 1;
+                            Playlist lane = new Playlist(UUID.randomUUID(), "Vocal Take " + takeNumber,
+                                    java.util.List.of());
+                            document = document.addSampleAsset(asset).addPlaylist(lane)
+                                    .addAudioClip(lane.id(), asset.id(), 0, 0, lengthTicks);
+                            status = "Vocal take imported as Playlist lane: " + lane.name();
+                        } catch (RuntimeException exception) {
+                            status = "Take recorded, but arrangement insertion failed: " + exception.getMessage()
+                                    + " — WAV remains in mrs/recordings";
+                        }
+                    }));
                 } else {
                     Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                     status = "Microphone recording failed: " + cause.getMessage();
@@ -382,6 +415,20 @@ public final class StudioScreen extends Screen {
                 status = "Microphone unavailable: " + cause.getMessage();
             }
         }));
+    }
+
+    private long ticksForDuration(DawDocument source, double seconds) {
+        long low = 1;
+        long high = 10_000_000;
+        if (source.tempoMap().secondsBetween(0, high) < seconds)
+            throw new IllegalArgumentException("Recording is too long for the current arrangement renderer.");
+        while (low < high) {
+            long middle = low + (high - low + 1) / 2;
+            if (source.tempoMap().secondsBetween(0, middle) <= seconds) low = middle;
+            else high = middle - 1;
+        }
+        if (low < 1) throw new IllegalArgumentException("Recording is too short to place on the timeline.");
+        return low;
     }
 
     private void drawTransportMetrics(GuiGraphicsExtractor graphics) {
