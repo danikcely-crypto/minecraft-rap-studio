@@ -152,15 +152,19 @@ public final class StudioScreen extends Screen {
             status = "Add a playlist before exporting";
             return;
         }
-        if (document.sampleLibrary().instruments().isEmpty()) {
-            status = "Add a sampler instrument and sample first";
-            return;
-        }
         DawDocument snapshot = document;
         var playlist = snapshot.playlists().getFirst();
-        var instrument = snapshot.playlist(playlist.id()).instrumentId() == null
-                ? snapshot.sampleLibrary().instruments().getFirst()
-                : snapshot.sampleLibrary().instrument(snapshot.playlist(playlist.id()).instrumentId());
+        var selectedLane = snapshot.playlist(playlist.id());
+        var midiPatternIds = snapshot.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
+        boolean hasMidiClips = selectedLane.clips().stream().anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        UUID instrumentId = selectedLane.instrumentId() != null ? selectedLane.instrumentId()
+                : snapshot.sampleLibrary().instruments().isEmpty() ? null
+                : snapshot.sampleLibrary().instruments().getFirst().id();
+        if (hasMidiClips && instrumentId == null) {
+            status = "Selected lane has MIDI clips but no sampler instrument";
+            return;
+        }
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
         Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
         String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -171,7 +175,7 @@ public final class StudioScreen extends Screen {
         status = "Exporting WAV...";
         CompletableFuture.supplyAsync(() -> {
             try {
-                return DawAudioExporter.exportPlaylist(snapshot, playlist.id(), instrument.id(),
+                return DawAudioExporter.exportPlaylist(snapshot, playlist.id(), instrumentId,
                         projectDirectory, destination);
             } catch (IOException exception) {
                 throw new java.util.concurrent.CompletionException(exception);
@@ -192,12 +196,19 @@ public final class StudioScreen extends Screen {
             status = "Add arrangement lanes before exporting stems";
             return;
         }
-        if (document.sampleLibrary().instruments().isEmpty()) {
-            status = "Add a sampler instrument and sample first";
+        DawDocument snapshot = document;
+        UUID instrumentId = snapshot.sampleLibrary().instruments().isEmpty()
+                ? null : snapshot.sampleLibrary().instruments().getFirst().id();
+        var midiPatternIds = snapshot.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
+        boolean needsFallback = snapshot.playlists().stream()
+                .filter(lane -> lane.instrumentId() == null)
+                .flatMap(lane -> lane.clips().stream())
+                .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        if (needsFallback && instrumentId == null) {
+            status = "MIDI lanes need a sampler instrument before stem export";
             return;
         }
-        DawDocument snapshot = document;
-        var instrument = snapshot.sampleLibrary().instruments().getFirst();
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
         Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
         String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -207,7 +218,7 @@ public final class StudioScreen extends Screen {
         status = "Exporting arrangement stems...";
         CompletableFuture.supplyAsync(() -> {
             try {
-                return DawAudioExporter.exportStems(snapshot, instrument.id(), projectDirectory, destination);
+                return DawAudioExporter.exportStems(snapshot, instrumentId, projectDirectory, destination);
             } catch (IOException exception) {
                 throw new java.util.concurrent.CompletionException(exception);
             }
@@ -226,12 +237,19 @@ public final class StudioScreen extends Screen {
             status = "Add arrangement lanes before exporting the master mix";
             return;
         }
-        if (document.sampleLibrary().instruments().isEmpty()) {
-            status = "Add a sampler instrument and sample first";
+        DawDocument snapshot = document;
+        UUID fallbackInstrumentId = snapshot.sampleLibrary().instruments().isEmpty()
+                ? null : snapshot.sampleLibrary().instruments().getFirst().id();
+        var midiPatternIds = snapshot.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
+        boolean needsFallback = snapshot.playlists().stream()
+                .filter(lane -> lane.instrumentId() == null)
+                .flatMap(lane -> lane.clips().stream())
+                .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        if (needsFallback && fallbackInstrumentId == null) {
+            status = "Unassigned MIDI lanes need a sampler instrument before master export";
             return;
         }
-        DawDocument snapshot = document;
-        var fallbackInstrument = snapshot.sampleLibrary().instruments().getFirst();
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
         Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
         String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -241,7 +259,7 @@ public final class StudioScreen extends Screen {
         status = "Rendering summed master mix...";
         CompletableFuture.supplyAsync(() -> {
             try {
-                return DawAudioExporter.exportMasterMix(snapshot, fallbackInstrument.id(),
+                return DawAudioExporter.exportMasterMix(snapshot, fallbackInstrumentId,
                         projectDirectory, destination);
             } catch (IOException exception) {
                 throw new java.util.concurrent.CompletionException(exception);
