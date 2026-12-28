@@ -560,4 +560,44 @@ class PlaylistTest {
     }
 
 
+
+    @Test void joinAdjacentMergesContinuousClipsAndPreservesOuterFades() {
+        UUID source = UUID.randomUUID();
+        var first = new PlaylistClip(UUID.randomUUID(), source, 100, 500,
+                0.8, true, 20, 80, 0);
+        var second = new PlaylistClip(UUID.randomUUID(), source, 600, 400,
+                0.8, true, 520, 0, 60);
+        var other = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1200, 300, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Join", List.of(first, second, other));
+        var joined = lane.joinAdjacent(java.util.Set.of(first.id(), second.id()));
+        assertEquals(2, joined.clips().size());
+        var result = joined.clips().stream().filter(c -> c.sourceId().equals(source)).findFirst().orElseThrow();
+        assertEquals(100, result.startTick());
+        assertEquals(900, result.lengthTicks());
+        assertEquals(20, result.sourceOffsetTicks());
+        assertEquals(80, result.fadeInTicks());
+        assertEquals(60, result.fadeOutTicks());
+        assertEquals(0.8, result.gain());
+        assertTrue(result.muted());
+        assertTrue(joined.clips().contains(other));
+        assertEquals(3, lane.clips().size());
+    }
+
+    @Test void joinAdjacentRejectsGapsDiscontinuousSourcesAndMismatchedPlayback() {
+        UUID source = UUID.randomUUID();
+        var first = new PlaylistClip(UUID.randomUUID(), source, 0, 500, 1, false, 0);
+        var gap = new PlaylistClip(UUID.randomUUID(), source, 600, 500, 1, false, 500);
+        var lane = new Playlist(UUID.randomUUID(), "Invalid join", List.of(first, gap));
+        assertThrows(IllegalArgumentException.class, () -> lane.joinAdjacent(java.util.Set.of(first.id())));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.joinAdjacent(java.util.Set.of(first.id(), UUID.randomUUID())));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.joinAdjacent(java.util.Set.of(first.id(), gap.id())));
+        var continuous = new Playlist(UUID.randomUUID(), "Continuous", List.of(first,
+                new PlaylistClip(UUID.randomUUID(), source, 500, 500, 1, false, 501)));
+        assertThrows(IllegalArgumentException.class, () -> continuous.joinAdjacent(
+                continuous.clips().stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet())));
+    }
+
+
 }
