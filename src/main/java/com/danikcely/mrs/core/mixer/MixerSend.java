@@ -10,4 +10,12 @@ public record MixerSend(UUID targetChannelId, double level, boolean preFader) {
         if (!Double.isFinite(level) || level < 0.0 || level > 1.0)
             throw new IllegalArgumentException("Send level must be between 0 and 1.");
     }
+
+    public MixerSend withLevel(double value) {
+        return new MixerSend(targetChannelId, value, preFader);
+    }
+
+    public MixerSend withPreFader(boolean value) {
+        return new MixerSend(targetChannelId, level, value);
+    }
 }
