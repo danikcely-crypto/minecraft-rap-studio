@@ -54,6 +54,25 @@ class SampleLibraryTest {
         assertTrue(withoutRegion.removeAsset(assetId).assets().isEmpty());
     }
 
+    @Test void supportsImmutableRegionParameterEdits() {
+        UUID assetId = UUID.randomUUID();
+        var original = new SampleRegion(UUID.randomUUID(), assetId, 60, 48, 72,
+                1, 127, 1, 0, false, 0, 0, false);
+        var changed = original.withKeyRange(50, 70).withVelocityRange(20, 110)
+                .withGain(0.75).withTuningCents(25).withReverse(true).withRootKey(60);
+        assertEquals(50, changed.lowKey());
+        assertEquals(70, changed.highKey());
+        assertEquals(20, changed.lowVelocity());
+        assertEquals(110, changed.highVelocity());
+        assertEquals(0.75, changed.gain());
+        assertEquals(25, changed.tuningCents());
+        assertTrue(changed.reverse());
+        assertEquals(48, original.lowKey());
+        assertFalse(original.reverse());
+        assertThrows(IllegalArgumentException.class, () -> original.withKeyRange(70, 50));
+        assertThrows(IllegalArgumentException.class, () -> original.withGain(5));
+    }
+
     @Test void rejectsDuplicateAssetAndInstrumentIds() {
         var sample = asset(UUID.randomUUID(), "samples/hihat.wav");
         var library = SampleLibrary.empty().addAsset(sample);

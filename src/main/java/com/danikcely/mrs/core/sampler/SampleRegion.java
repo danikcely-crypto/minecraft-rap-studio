@@ -25,6 +25,36 @@ public record SampleRegion(UUID id, UUID assetId, int rootKey, int lowKey, int h
             throw new IllegalArgumentException("Enabled sample loop must have positive length.");
     }
 
+    public SampleRegion withKeyRange(int low, int high) {
+        return new SampleRegion(id, assetId, rootKey, low, high, lowVelocity, highVelocity,
+                gain, tuningCents, loopEnabled, loopStartFrame, loopEndFrame, reverse);
+    }
+
+    public SampleRegion withVelocityRange(int low, int high) {
+        return new SampleRegion(id, assetId, rootKey, lowKey, highKey, low, high,
+                gain, tuningCents, loopEnabled, loopStartFrame, loopEndFrame, reverse);
+    }
+
+    public SampleRegion withGain(double value) {
+        return new SampleRegion(id, assetId, rootKey, lowKey, highKey, lowVelocity, highVelocity,
+                value, tuningCents, loopEnabled, loopStartFrame, loopEndFrame, reverse);
+    }
+
+    public SampleRegion withTuningCents(int value) {
+        return new SampleRegion(id, assetId, rootKey, lowKey, highKey, lowVelocity, highVelocity,
+                gain, value, loopEnabled, loopStartFrame, loopEndFrame, reverse);
+    }
+
+    public SampleRegion withReverse(boolean enabled) {
+        return new SampleRegion(id, assetId, rootKey, lowKey, highKey, lowVelocity, highVelocity,
+                gain, tuningCents, loopEnabled, loopStartFrame, loopEndFrame, enabled);
+    }
+
+    public SampleRegion withRootKey(int value) {
+        return new SampleRegion(id, assetId, value, lowKey, highKey, lowVelocity, highVelocity,
+                gain, tuningCents, loopEnabled, loopStartFrame, loopEndFrame, reverse);
+    }
+
     public SampleRegion withLoop(boolean enabled, long startFrame, long endFrame) {
         return new SampleRegion(id, assetId, rootKey, lowKey, highKey, lowVelocity, highVelocity,
                 gain, tuningCents, enabled, startFrame, endFrame, reverse);
