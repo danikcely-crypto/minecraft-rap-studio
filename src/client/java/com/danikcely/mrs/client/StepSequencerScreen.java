@@ -29,7 +29,7 @@ public final class StepSequencerScreen extends Screen {
     private final Consumer<DawDocument> onClose;
     private final CommandHistory history = new CommandHistory();
     private int selectedStep = -1;
-    private String status = "Click a step to toggle it  •  Right click clears  •  Wheel changes velocity";
+    private String status = Component.translatable("ui.mrs.sequencer.status_hint").getString();
 
     public StepSequencerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.translatable("ui.mrs.sequencer.title"));
