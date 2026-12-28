@@ -5,8 +5,10 @@ import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.sequencer.StepPattern;
+import com.danikcely.mrs.core.mixer.MixerState;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
@@ -72,6 +74,28 @@ class DawDocumentEditingTest {
         assertTrue(state.get().stepPattern(pattern.id()).events().isEmpty());
         history.redo();
         assertEquals(2, state.get().stepPattern(pattern.id()).events().size());
+    }
+
+    @Test void persistsMixerStateAcrossDocumentEditsAndSupportsUndoRedo() {
+        var initial = DawDocument.empty("Project");
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+        var masterId = initial.mixerState().masterChannelId();
+        var insert = new MixerChannel(UUID.randomUUID(), "Beat", 0.8, -0.25,
+                false, false, List.of());
+        var changed = initial.mixerState().addChannel(insert);
+        history.execute(DawDocumentEditCommand.replaceMixerState(state, changed));
+
+        assertEquals(2, state.get().mixerState().channels().size());
+        var withPattern = state.get().addStepPattern(new StepPattern(UUID.randomUUID(), "Drums", 16, List.of()));
+        assertEquals(2, withPattern.mixerState().channels().size());
+        assertEquals(masterId, withPattern.mixerState().masterChannelId());
+
+        history.undo();
+        assertEquals(1, state.get().mixerState().channels().size());
+        history.redo();
+        assertEquals(2, state.get().mixerState().channels().size());
+        assertEquals(0.8, state.get().mixerState().channel(insert.id()).volume());
     }
 
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
