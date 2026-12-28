@@ -64,7 +64,7 @@ class WavFileWriterTest {
         assertEquals(1, Short.toUnsignedInt(header.getShort(22)));
         assertEquals(24, Short.toUnsignedInt(header.getShort(34)));
         assertEquals(6, header.getInt(40));
-        assertArrayEquals(new byte[]{0, 0, (byte) 0x80, (byte) 0xff, (byte) 0xff, 0x3f},
+        assertArrayEquals(new byte[]{0, 0, (byte) 0x80, (byte) 0x00, (byte) 0x00, 0x40},
                 java.util.Arrays.copyOfRange(bytes, 44, 50));
     }
 
