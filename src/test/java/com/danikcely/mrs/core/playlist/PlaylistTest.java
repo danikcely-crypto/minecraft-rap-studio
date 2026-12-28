@@ -139,6 +139,32 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.splitAt(clip.id(), 1100));
     }
 
+    @Test void duplicateLaneCreatesIndependentClipsAndPreservesRouting() {
+        UUID instrument = UUID.randomUUID(), mixer = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960,
+                0.7, true, 120, 80, 160);
+        var lane = new Playlist(UUID.randomUUID(), "Lead", List.of(clip))
+                .withInstrument(instrument).withMixerChannel(mixer);
+        UUID duplicateId = UUID.randomUUID();
+        var copy = lane.duplicateAs(duplicateId, "Lead Copy");
+        assertEquals(duplicateId, copy.id());
+        assertEquals("Lead Copy", copy.name());
+        assertEquals(instrument, copy.instrumentId());
+        assertEquals(mixer, copy.mixerChannelId());
+        assertEquals(1, copy.clips().size());
+        var copiedClip = copy.clips().getFirst();
+        assertNotEquals(clip.id(), copiedClip.id());
+        assertEquals(clip.sourceId(), copiedClip.sourceId());
+        assertEquals(clip.startTick(), copiedClip.startTick());
+        assertEquals(clip.lengthTicks(), copiedClip.lengthTicks());
+        assertEquals(clip.gain(), copiedClip.gain());
+        assertEquals(clip.muted(), copiedClip.muted());
+        assertEquals(clip.sourceOffsetTicks(), copiedClip.sourceOffsetTicks());
+        assertEquals(clip.fadeInTicks(), copiedClip.fadeInTicks());
+        assertEquals(clip.fadeOutTicks(), copiedClip.fadeOutTicks());
+        assertEquals("Lead", lane.name());
+    }
+
     @Test void instrumentAssignmentSurvivesImmutableClipEdits() {
         UUID instrumentId = UUID.randomUUID();
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
