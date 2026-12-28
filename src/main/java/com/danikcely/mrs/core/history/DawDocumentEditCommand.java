@@ -1,7 +1,11 @@
 package com.danikcely.mrs.core.history;
 
+import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.project.DawDocument;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** Reversible atomic replacement of an immutable DAW document snapshot. */
 public final class DawDocumentEditCommand implements UndoableCommand {
@@ -21,25 +25,86 @@ public final class DawDocumentEditCommand implements UndoableCommand {
     }
 
     @Override public String description() { return description; }
-
     @Override public void execute() { state.replace(before, after); }
-
     @Override public void undo() { state.replace(after, before); }
 
     public static DawDocumentEditCommand addMidiClip(DawDocumentState state,
-            java.util.UUID playlistId, java.util.UUID patternId,
-            long startTick, long sourceOffsetTicks, long lengthTicks) {
+            UUID playlistId, UUID patternId, long startTick, long sourceOffsetTicks, long lengthTicks) {
         Objects.requireNonNull(state, "state");
         DawDocument before = state.get();
-        DawDocument after = before.addMidiClip(playlistId, patternId, startTick, sourceOffsetTicks, lengthTicks);
-        return new DawDocumentEditCommand("Add MIDI clip", state, before, after);
+        return new DawDocumentEditCommand("Add MIDI clip", state, before,
+                before.addMidiClip(playlistId, patternId, startTick, sourceOffsetTicks, lengthTicks));
     }
 
-    public static DawDocumentEditCommand replaceMidiPattern(DawDocumentState state,
-            com.danikcely.mrs.core.midi.MidiPattern replacement) {
+    public static DawDocumentEditCommand replaceMidiPattern(DawDocumentState state, MidiPattern replacement) {
         Objects.requireNonNull(state, "state");
         DawDocument before = state.get();
-        DawDocument after = before.replaceMidiPattern(replacement);
-        return new DawDocumentEditCommand("Edit MIDI pattern", state, before, after);
+        return new DawDocumentEditCommand("Edit MIDI pattern", state, before,
+                before.replaceMidiPattern(replacement));
+    }
+
+    public static DawDocumentEditCommand removeMidiPattern(DawDocumentState state, UUID patternId) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Remove MIDI pattern", state, before,
+                before.removeMidiPattern(patternId));
+    }
+
+    public static DawDocumentEditCommand removePlaylistClip(DawDocumentState state,
+            UUID playlistId, UUID clipId) {
+        return editPlaylist("Remove playlist clip", state, playlistId, playlist -> playlist.remove(clipId));
+    }
+
+    public static DawDocumentEditCommand movePlaylistClip(DawDocumentState state,
+            UUID playlistId, UUID clipId, long newStartTick) {
+        return editPlaylist("Move playlist clip", state, playlistId,
+                playlist -> playlist.move(clipId, newStartTick));
+    }
+
+    public static DawDocumentEditCommand resizePlaylistClip(DawDocumentState state,
+            UUID playlistId, UUID clipId, long newLengthTicks) {
+        return editPlaylist("Resize playlist clip", state, playlistId,
+                playlist -> playlist.resize(clipId, newLengthTicks));
+    }
+
+    public static DawDocumentEditCommand trimPlaylistClipLeft(DawDocumentState state,
+            UUID playlistId, UUID clipId, long ticks) {
+        return editPlaylist("Trim playlist clip left", state, playlistId,
+                playlist -> playlist.trimLeft(clipId, ticks));
+    }
+
+    public static DawDocumentEditCommand trimPlaylistClipRight(DawDocumentState state,
+            UUID playlistId, UUID clipId, long ticks) {
+        return editPlaylist("Trim playlist clip right", state, playlistId,
+                playlist -> playlist.trimRight(clipId, ticks));
+    }
+
+    public static DawDocumentEditCommand setPlaylistClipGain(DawDocumentState state,
+            UUID playlistId, UUID clipId, double gain) {
+        return editPlaylist("Set playlist clip gain", state, playlistId,
+                playlist -> playlist.setGain(clipId, gain));
+    }
+
+    public static DawDocumentEditCommand setPlaylistClipMuted(DawDocumentState state,
+            UUID playlistId, UUID clipId, boolean muted) {
+        return editPlaylist("Set playlist clip mute", state, playlistId,
+                playlist -> playlist.setMuted(clipId, muted));
+    }
+
+    public static DawDocumentEditCommand duplicatePlaylistClip(DawDocumentState state,
+            UUID playlistId, UUID clipId, long newStartTick) {
+        return editPlaylist("Duplicate playlist clip", state, playlistId,
+                playlist -> playlist.duplicate(clipId, newStartTick));
+    }
+
+    private static DawDocumentEditCommand editPlaylist(String description, DawDocumentState state,
+            UUID playlistId, UnaryOperator<Playlist> edit) {
+        Objects.requireNonNull(state, "state");
+        Objects.requireNonNull(playlistId, "playlistId");
+        Objects.requireNonNull(edit, "edit");
+        DawDocument before = state.get();
+        Playlist current = before.playlist(playlistId);
+        DawDocument after = before.replacePlaylist(edit.apply(current));
+        return new DawDocumentEditCommand(description, state, before, after);
     }
 }
