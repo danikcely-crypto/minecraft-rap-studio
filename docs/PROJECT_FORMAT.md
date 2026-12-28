@@ -1,20 +1,29 @@
-# MRS Project Format (draft 0)
+# MRS Project Format — Version 1
 
-The project extension is `.mcrap`. It is a versioned ZIP container, not a raw audio file.
+The .mcrap extension is a ZIP container with two required UTF-8 JSON entries:
 
-## Planned entries
-- `manifest.json`: format version, project UUID, application version and entrypoint.
-- `project.json`: tempo, meter, tracks, playlists, patterns, mixer graph and automation.
-- `assets/<uuid>.<ext>`: imported audio and generated media.
-- `plugins/<uuid>/state.bin`: optional plugin state blobs.
-- `previews/`: optional waveforms and thumbnails.
+- manifest.json: format version, project UUID, project name and creation timestamp.
+- project.json: the complete DAW document (project, tempo map, MIDI patterns, step patterns, playlists and automation lanes).
+
+The current ProjectArchive implementation writes to a temporary file and atomically replaces the destination where the filesystem supports it. Loading validates the format version and manifest identity before returning a document.
+
+## Safety limits
+
+- At most 16 archive entries.
+- At most 64 MiB per entry.
+- At most 128 MiB total uncompressed data.
+- Duplicate entry names are rejected.
+- Absolute paths, backslashes and parent-directory traversal are rejected.
+- Unknown entries are rejected until asset support is implemented.
 
 ## Compatibility rules
-1. Every serialized document declares a schema version.
-2. Entity IDs are stable UUIDs; display names are not identifiers.
-3. Unknown optional fields are ignored; unknown required features stop loading with a useful error.
-4. Migrations write to a new temporary file and preserve the original until validation succeeds.
-5. The loader enforces entry count, uncompressed size, path and compression-ratio limits to defend against ZIP bombs and path traversal.
-6. A project never executes scripts or native plugin binaries while opening.
 
-This document is a format proposal. The archive serializer and migration engine are not implemented yet.
+1. Every archive declares a schema version.
+2. Entity IDs are stable UUIDs; display names are not identifiers.
+3. Unknown required format versions fail with a useful error.
+4. Future migrations must write to a new temporary file and preserve the original until validation succeeds.
+5. The loader never executes scripts or native plugin binaries while opening.
+
+## Current limitations
+
+Version 1 does not yet embed audio assets, plugin state, waveform previews or backups. The current reader accepts only manifest.json and project.json. Future versions must add assets through explicit allowlisted paths and content hashes.
