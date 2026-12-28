@@ -1,7 +1,7 @@
 # Development Notes
 
 ## Current state
-The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. MIDI/Piano Roll editing and quantization, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, tempo-map, command-history, event scheduling, mixer routing validation, version 1 project persistence and an initial Studio screen are present.
+The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. MIDI/Piano Roll editing and quantization, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, mixer graph editing and feedback-cycle validation, tempo-map, command-history, event scheduling, version 1 project persistence and an initial Studio screen are present.
 
 ## Local setup
 - JDK 25
@@ -12,7 +12,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 
 ## Known incomplete areas
 - Native audio backend, actual playback, recording and VST3 host are not implemented.
-- Mixer routing is a validated domain model; DSP, effect chains and audio routing execution are not implemented.
+- Mixer graph is a validated immutable domain model; DSP, effect chains and audio routing execution are not implemented.
 - Automation currently supports STEP, LINEAR, EXPONENTIAL and LOGARITHMIC curves plus immutable point insertion/replacement/removal/movement. Bezier handles, automation recording and lane UI remain future work.
 - Version 1 .mcrap ZIP/JSON save/load exists with SHA-256 validation; embedded assets and schema migrations remain future work.
 - Studio screen is only a shell; Playlist, Piano Roll, Mixer and editor interactions are not implemented yet.
