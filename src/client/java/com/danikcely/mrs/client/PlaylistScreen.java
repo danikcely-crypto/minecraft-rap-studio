@@ -15,6 +15,7 @@ import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -56,6 +57,8 @@ public final class PlaylistScreen extends Screen {
     private Playlist dragPreview;
     private DragMode dragMode = DragMode.MOVE;
     private final Map<UUID, float[]> audioWaveforms = new HashMap<>();
+    private EditBox renameField;
+    private boolean renameDialogOpen;
 
     private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
@@ -84,11 +87,42 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     protected void init() {
+        addRenderableWidget(Button.builder(Component.literal("RENAME TRACK"), button -> openRenameDialog())
+                .bounds(width - 414, 10, 132, 22).build());
         addRenderableWidget(Button.builder(Component.literal("ADD TRACK"), button -> addTrack())
                 .bounds(width - 278, 10, 126, 22).build());
         addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
                 .bounds(width - 142, 10, 130, 22).build());
         loadExistingWaveforms();
+    }
+
+    private void openRenameDialog() {
+        if (renameDialogOpen) return;
+        renameDialogOpen = true;
+        renameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Track name"));
+        renameField.setMaxLength(48);
+        renameField.setValue(state.get().playlist(playlistId).name());
+        addRenderableWidget(renameField);
+        setInitialFocus(renameField);
+        addRenderableWidget(Button.builder(Component.literal("SAVE"), button -> commitRename()).bounds(width / 2 - 110, height / 2 + 14, 104, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("CANCEL"), button -> closeRenameDialog()).bounds(width / 2 + 2, height / 2 + 14, 108, 20).build());
+        status = "Enter a new lane name";
+    }
+
+    private void commitRename() {
+        if (!renameDialogOpen || renameField == null) return;
+        String replacement = renameField.getValue().trim();
+        if (replacement.isEmpty()) { status = "Track name cannot be empty"; return; }
+        history.execute(DawDocumentEditCommand.renamePlaylist(state, playlistId, replacement));
+        closeRenameDialog();
+        status = "Renamed lane to " + replacement;
+    }
+
+    private void closeRenameDialog() {
+        renameDialogOpen = false;
+        renameField = null;
+        rebuildWidgets();
+        setInitialFocus(null);
     }
 
     private void addTrack() {
@@ -453,8 +487,14 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (renameDialogOpen) {
+            if (event.key() == 256) { closeRenameDialog(); return true; }
+            if (event.key() == 257) { commitRename(); return true; }
+            return super.keyPressed(event);
+        }
         int key = event.key();
         int modifiers = event.modifiers();
+        if (key == 82) { openRenameDialog(); return true; }
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
         if (key == 44 || key == 46) {
             long[] snapValues = {15, 30, 60, 120, 240, 480, 960};
