@@ -71,10 +71,27 @@ public final class PlaylistScreen extends Screen {
     protected void init() {
         addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
                 .bounds(width - 142, 10, 130, 22).build());
+        loadExistingWaveforms();
     }
 
     private Playlist playlist() {
         return dragPreview != null ? dragPreview : state.get().playlist(playlistId);
+    }
+
+    private void loadExistingWaveforms() {
+        Path projectDirectory = minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
+        var usedAssets = state.get().playlists().stream().flatMap(lane -> lane.clips().stream())
+                .map(PlaylistClip::sourceId).collect(java.util.stream.Collectors.toSet());
+        for (SampleAsset asset : state.get().sampleLibrary().assets()) {
+            if (!usedAssets.contains(asset.id()) || audioWaveforms.containsKey(asset.id())) continue;
+            Path file = projectDirectory.resolve(asset.relativePath()).normalize();
+            CompletableFuture.supplyAsync(() -> {
+                try { return SampleWaveformAnalyzer.analyze(file, 256).peaks(); }
+                catch (IOException exception) { return null; }
+            }).thenAccept(peaks -> minecraft.execute(() -> {
+                if (peaks != null) audioWaveforms.put(asset.id(), peaks);
+            }));
+        }
     }
 
     private void importAudio() {
@@ -153,7 +170,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO   SNAP 1/32", width - 260, 52, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -315,6 +332,44 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Route Playlist mixer channel", state, before, after));
             status = next == null ? "Lane routed directly to Master"
                     : "Lane routed to " + after.mixerState().channel(next).name();
+            return true;
+        }
+        if (activeClip != null && (key == 61 || key == 45)) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                double nextGain = Math.max(0.0, Math.min(4.0, selected.gain() + (key == 61 ? 0.1 : -0.1)));
+                history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, playlistId, activeClip, nextGain));
+                status = "Clip gain: " + Math.round(nextGain * 100) + "%";
+            }
+            return true;
+        }
+        if (activeClip != null && (key == 91 || key == 93)) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                try {
+                    if (key == 91) {
+                        history.execute(DawDocumentEditCommand.trimPlaylistClipLeft(state, playlistId, activeClip, SNAP_TICKS));
+                        status = "Trimmed clip start";
+                    } else {
+                        history.execute(DawDocumentEditCommand.trimPlaylistClipRight(state, playlistId, activeClip, SNAP_TICKS));
+                        status = "Trimmed clip end";
+                    }
+                } catch (IllegalArgumentException exception) {
+                    status = exception.getMessage();
+                }
+            }
+            return true;
+        }
+        if (key == 66 && activeClip != null) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                history.execute(DawDocumentEditCommand.setPlaylistClipMuted(
+                        state, playlistId, activeClip, !selected.muted()));
+                status = selected.muted() ? "Clip unmuted" : "Clip muted";
+            }
             return true;
         }
         if (key == 261 && activeClip != null) {
