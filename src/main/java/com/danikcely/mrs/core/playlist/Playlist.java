@@ -95,6 +95,45 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         });
     }
 
+    /** Trims the left edge of every selected clip by the same amount. */
+    public Playlist trimLeft(Set<UUID> clipIds, long ticks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (ticks <= 0) throw new IllegalArgumentException("Trim amount must be positive.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            if (ticks >= clip.lengthTicks())
+                throw new IllegalArgumentException("Group trim must leave every selected clip with positive length.");
+            long nextFadeIn = Math.max(0, clip.fadeInTicks() - ticks);
+            long nextLength = clip.lengthTicks() - ticks;
+            long nextFadeOut = Math.min(clip.fadeOutTicks(), nextLength - nextFadeIn);
+            return new PlaylistClip(clip.id(), clip.sourceId(), Math.addExact(clip.startTick(), ticks),
+                    nextLength, clip.gain(), clip.muted(), Math.addExact(clip.sourceOffsetTicks(), ticks),
+                    nextFadeIn, nextFadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Trims the right edge of every selected clip by the same amount. */
+    public Playlist trimRight(Set<UUID> clipIds, long ticks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (ticks <= 0) throw new IllegalArgumentException("Trim amount must be positive.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            if (ticks >= clip.lengthTicks())
+                throw new IllegalArgumentException("Group trim must leave every selected clip with positive length.");
+            long nextLength = clip.lengthTicks() - ticks;
+            long nextFadeIn = Math.min(clip.fadeInTicks(), nextLength);
+            long nextFadeOut = Math.max(0, Math.min(clip.fadeOutTicks() - ticks, nextLength - nextFadeIn));
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), nextLength,
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), nextFadeIn, nextFadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Sets a linear fade-in duration in arrangement ticks. */
     public Playlist setFadeIn(UUID clipId, long ticks) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
