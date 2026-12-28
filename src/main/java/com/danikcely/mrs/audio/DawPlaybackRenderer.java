@@ -50,13 +50,13 @@ public final class DawPlaybackRenderer {
             }
             for (int i = 0; i < lane.length; i++) current[i] += lane[i];
         }
-        if (laneInputs.isEmpty()) return new PcmTransport(new float[0]);
+        if (laneInputs.isEmpty()) return new PcmTransport(new float[0], (int) Math.round(sampleRate));
         int frameBufferLength = laneInputs.values().stream().mapToInt(samples -> samples.length).max().orElse(0);
         for (var entry : new java.util.ArrayList<>(laneInputs.entrySet())) {
             if (entry.getValue().length != frameBufferLength)
                 laneInputs.put(entry.getKey(), java.util.Arrays.copyOf(entry.getValue(), frameBufferLength));
         }
-        return new PcmTransport(MixerGraphProcessor.mix(document.mixerState(), laneInputs, sampleRate));
+        return new PcmTransport(MixerGraphProcessor.mix(document.mixerState(), laneInputs, sampleRate), (int) Math.round(sampleRate));
     }
 
     public static PcmTransport renderPlaylist(DawDocument document, UUID playlistId,
@@ -73,10 +73,10 @@ public final class DawPlaybackRenderer {
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         float[] rendered = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
                 decodedSamples, document.tempoMap(), sampleRate, maxVoices);
-        if (rendered.length == 0) return new PcmTransport(rendered);
+        if (rendered.length == 0) return new PcmTransport(rendered, (int) Math.round(sampleRate));
         UUID channelId = playlist.mixerChannelId() == null
                 ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
         float[] mixed = MixerGraphProcessor.mix(document.mixerState(), Map.of(channelId, rendered), sampleRate);
-        return new PcmTransport(mixed);
+        return new PcmTransport(mixed, (int) Math.round(sampleRate));
     }
 }
