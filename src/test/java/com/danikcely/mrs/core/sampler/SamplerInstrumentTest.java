@@ -22,7 +22,8 @@ class SamplerInstrumentTest {
         var instrument = new SamplerInstrument(UUID.randomUUID(), "Test", List.of(), envelope);
         var region = new SampleRegion(UUID.randomUUID(), UUID.randomUUID(), 60, 48, 72,
                 1, 127, 1, 0, false, 0, 0, false);
-        assertEquals(envelope, instrument.withRegion(region).envelope());
-        assertEquals(envelope, instrument.withoutRegion(region.id()).envelope());
+        var withRegion = instrument.withRegion(region);
+        assertEquals(envelope, withRegion.envelope());
+        assertEquals(envelope, withRegion.withoutRegion(region.id()).envelope());
     }
 }
