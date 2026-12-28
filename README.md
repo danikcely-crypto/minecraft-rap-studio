@@ -28,7 +28,7 @@ Implemented:
 - Initial in-game Studio screen shell, opened with the configurable O key.
 - Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
 - Studio can save projects locally as `.mcrap` and reopen the most recently modified saved project.
-- Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
+- Interactive Playlist arrangement screen: create MIDI-backed clips, import audio files directly as arrangement clips, display asynchronously analyzed waveforms, move/duplicate/delete clips, trim either edge, adjust gain, mute, zoom and undo/redo. Audio clips play at source speed through the offline arrangement renderer.
 - Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
 - Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, send target cycling, send level and pre/post-fader controls, EQ/Delay/Reverb effect selection and keyboard parameter editing (wet, EQ frequency/gain, Delay time/feedback, Reverb room size), bypass/removal and chain reordering, plus undo/redo. Playlist lanes can be routed to insert channels with `M`; routing and mixer state are saved inside `.mcrap` archives.
 - WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24, with optional deterministic TPDF dither for integer formats; stems include per-lane instruments and mixer processing plus a CSV manifest. `EXPORT MIX` renders a summed stereo master WAV with lane routing and one final Master-bus stage.
@@ -139,11 +139,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 
 ### Playlist sampler rendering
 
-- MIDI-backed arrangement clips can be rendered into one stereo float mix through a sampler instrument.
+- MIDI-backed arrangement clips and imported audio-asset clips can be rendered together into one stereo float mix; audio clips preserve source speed with sample-rate conversion.
 - Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
-- Missing patterns, invalid source ranges and excessive render durations are rejected.
-- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument and mixer insert assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. `EXPORT MIX` sums the rendered lanes and applies Master gain/mute once at the end. Pre/post-fader insert sends and ordered EQ/Delay/Reverb chains are executed in master-mix, lane WAV and stem renders; audio clips, live callback-safe mixer DSP and live MIDI scheduling are not yet part of the render path.
+- Missing sources, invalid source ranges and excessive render durations are rejected.
+- Playlist lanes can be exported individually as WAV stems, including audio-only lanes, using per-lane sampler instrument and mixer insert assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. `EXPORT MIX` sums MIDI and audio clips and applies Master gain/mute once at the end. Pre/post-fader insert sends and ordered EQ/Delay/Reverb chains are executed in master-mix, lane WAV and stem renders; live callback-safe mixer DSP and live MIDI scheduling remain future work.
 
 
 ### Desktop audio output
@@ -151,5 +151,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Initial Java Sound output backend enumerates desktop output devices and streams interleaved PCM from a dedicated worker thread.
 - Supports requested mono/stereo 16/24/32-bit signed PCM and 44.1/48/96 kHz formats when the selected device driver accepts them.
 - Audio output is a first compatibility backend, not a final low-latency or ASIO engine; see [Audio backends](docs/AUDIO_BACKENDS.md).
-- Studio's `RECORD MIC` captures the default Java Sound input as streaming mono 44.1 kHz / 16-bit PCM WAV files under `mrs/recordings`; capture is written incrementally and the WAV header is finalized on stop. Importing takes as Playlist audio clips, input monitoring and real-time lock-free command delivery remain future work.
+- Studio's `RECORD MIC` captures the default Java Sound input as streaming mono 44.1 kHz / 16-bit PCM WAV files under `mrs/recordings`; use Playlist `IMPORT AUDIO` to bring a take into the arrangement. Audio clips are rendered in PLAY MIX and WAV/stem exports. Direct record-to-Playlist, input monitoring and real-time lock-free command delivery remain future work.
 - Offline WAV output supports IEEE float32, signed PCM16 and packed PCM24. Integer output currently does not add dither.

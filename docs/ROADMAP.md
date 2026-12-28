@@ -41,7 +41,8 @@
 - [x] Basic interactive 16-step sequencer with velocity editing and undo/redo
 - [x] Project-backed Mixer UI with channel volume/pan, mute/solo, channel add/remove, Master send toggle and persistent `.mcrap` state
 - [ ] Resizable panels and window docking
-- [ ] Playlist advanced editing: trim edges, resize, clip gain/mute, multiple lanes and audio clips
+- [x] Import managed audio assets as Playlist clips with waveform display, move/duplicate/delete, edge trim, gain and mute
+- [ ] Playlist advanced editing: clip resize handles, multiple independent lanes and direct recording into the arrangement
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer advanced editing: configurable step count, multiple drum lanes, probability/microtiming controls and pattern chaining
 - [x] Offline mixer effect chains: parametric EQ, feedback Delay and algorithmic Reverb on inserts and Master
@@ -73,7 +74,8 @@
 - [x] PCM16 and packed PCM24 integer WAV writer formats
 - [x] Optional deterministic TPDF dither for PCM16 and packed PCM24 WAV export
 - [x] Microphone capture to streaming PCM16 WAV files
-- [ ] Import recorded takes as Playlist audio clips; input monitoring and live mixer DSP execution
+- [x] Import recorded WAV takes as managed audio clips and play them in the arrangement
+- [ ] Direct record-to-Playlist, microphone input monitoring and live mixer DSP execution
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
@@ -183,7 +185,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Independent sampler voice pool per clip instance
 - [x] Missing source and out-of-range clip validation with tests
 - [x] Per-Playlist sampler instrument assignment used by playback and stem export
-- [ ] Audio clips and real-time mixer DSP/routing; current PLAY MIX uses bounded offline pre-render
+- [x] Render audio-asset clips with MIDI clips in Playlist playback, WAV export, master mix and stems
+- [ ] Real-time mixer DSP/routing; current PLAY MIX uses bounded offline pre-render
 
 
 ### Desktop audio output
