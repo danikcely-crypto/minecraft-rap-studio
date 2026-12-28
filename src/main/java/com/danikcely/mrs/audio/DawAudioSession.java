@@ -45,7 +45,6 @@ public final class DawAudioSession implements DawPlaybackController.Session {
                                 Path projectDirectory, JavaSoundAudioEngine engine) throws IOException {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(playlistId, "playlistId");
-        Objects.requireNonNull(instrumentId, "instrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(engine, "engine");
 
@@ -53,6 +52,8 @@ public final class DawAudioSession implements DawPlaybackController.Session {
         Set<UUID> midiPatternIds = document.midiPatterns().stream()
                 .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
         boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        if (hasMidiClips && instrumentId == null)
+            throw new IllegalArgumentException("MIDI clips require a sampler instrument.");
         SamplerInstrument instrument = hasMidiClips ? document.sampleLibrary().instrument(instrumentId) : null;
         Map<UUID, SamplePcmData> decoded = loadSamples(document,
                 hasMidiClips ? Set.of(instrumentId) : Set.of(), projectDirectory);
