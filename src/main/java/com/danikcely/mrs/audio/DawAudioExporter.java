@@ -103,7 +103,7 @@ public final class DawAudioExporter {
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         java.util.Set<String> usedNames = new java.util.HashSet<>();
         java.util.List<Path> exported = new java.util.ArrayList<>();
-        StringBuilder manifest = new StringBuilder("lane,instrument,file,sample_rate,undefined");
+        StringBuilder manifest = new StringBuilder("lane,instrument,file,sample_rate,format\\n");
         Path outputRoot = destinationDirectory.toAbsolutePath().normalize();
         Files.createDirectories(outputRoot);
 
