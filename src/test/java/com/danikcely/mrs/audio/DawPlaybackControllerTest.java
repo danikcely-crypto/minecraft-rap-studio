@@ -23,15 +23,17 @@ class DawPlaybackControllerTest {
             @Override public void play() { events.add("play"); }
             @Override public void pause() { events.add("pause"); }
             @Override public void stop() { events.add("stop"); }
+            @Override public void seek(long frame) { events.add("seek:" + frame); }
             @Override public void close() { events.add("close"); }
         });
         controller.play();
         controller.pause();
         controller.stop();
+        controller.seek(512);
         controller.close();
 
         assertTrue(closed.await(2, TimeUnit.SECONDS));
-        assertEquals(List.of("play", "pause", "stop", "close"), events);
+        assertEquals(List.of("play", "pause", "stop", "seek:512", "close"), events);
         assertEquals(DawPlaybackController.State.CLOSED, states.getLast());
     }
 
@@ -62,6 +64,7 @@ class DawPlaybackControllerTest {
                 @Override public void play() {}
                 @Override public void pause() {}
                 @Override public void stop() {}
+                @Override public void seek(long frame) {}
                 @Override public void close() { sessionClosed.countDown(); }
             };
         });
