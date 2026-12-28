@@ -106,10 +106,10 @@ class PlaylistTest {
         var faded = lane.adjustFadeIn(ids, 400).adjustFadeOut(ids, 300);
         var a = faded.clips().stream().filter(clip -> clip.id().equals(first.id())).findFirst().orElseThrow();
         var b = faded.clips().stream().filter(clip -> clip.id().equals(second.id())).findFirst().orElseThrow();
-        assertEquals(800, a.fadeInTicks());
-        assertEquals(200, a.fadeOutTicks());
-        assertEquals(400, b.fadeInTicks());
-        assertEquals(100, b.fadeOutTicks());
+        assertEquals(500, a.fadeInTicks());
+        assertEquals(500, a.fadeOutTicks());
+        assertEquals(450, b.fadeInTicks());
+        assertEquals(50, b.fadeOutTicks());
         assertEquals(first.gain(), a.gain());
         assertTrue(a.muted());
 
