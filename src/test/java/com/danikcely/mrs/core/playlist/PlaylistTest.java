@@ -119,6 +119,32 @@ class PlaylistTest {
         assertEquals(100, first.fadeInTicks(), "Original clips remain immutable");
     }
 
+    @Test void groupedSourceSlipPreservesArrangementAndClipProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 800,
+                0.7, true, 20, 80, 120);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1200, 400,
+                1.0, false, 300, 0, 0);
+        var lane = new Playlist(UUID.randomUUID(), "Slip group", List.of(first, second));
+        var ids = java.util.Set.of(first.id(), second.id());
+
+        var slipped = lane.slipSources(ids, 240);
+        var a = slipped.clips().stream().filter(clip -> clip.id().equals(first.id())).findFirst().orElseThrow();
+        var b = slipped.clips().stream().filter(clip -> clip.id().equals(second.id())).findFirst().orElseThrow();
+        assertEquals(260, a.sourceOffsetTicks());
+        assertEquals(540, b.sourceOffsetTicks());
+        assertEquals(first.startTick(), a.startTick());
+        assertEquals(first.lengthTicks(), a.lengthTicks());
+        assertEquals(first.fadeInTicks(), a.fadeInTicks());
+        assertEquals(first.fadeOutTicks(), a.fadeOutTicks());
+        assertEquals(first.gain(), a.gain());
+        assertTrue(a.muted());
+
+        assertThrows(IllegalArgumentException.class, () -> lane.slipSources(ids, -21));
+        assertThrows(IllegalArgumentException.class, () -> lane.slipSources(
+                java.util.Set.of(UUID.randomUUID()), 120));
+        assertEquals(20, first.sourceOffsetTicks(), "Original clip remains unchanged");
+    }
+
     @Test void splitPreservesSourceContinuityGainMuteAndFadeSegments() {
         UUID sourceId = UUID.randomUUID();
         var clip = new PlaylistClip(UUID.randomUUID(), sourceId, 100, 1000,
