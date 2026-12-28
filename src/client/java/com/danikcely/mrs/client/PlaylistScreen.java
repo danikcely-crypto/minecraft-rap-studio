@@ -36,9 +36,9 @@ import java.util.function.LongSupplier;
 
 /** Multi-track arrangement editor for MIDI patterns and imported audio clips. */
 public final class PlaylistScreen extends Screen {
-    private static final int HEADER = 158;
-    private static final int LABEL_WIDTH = 112;
-    private static final int LANE_HEIGHT = 48;
+    private static final int HEADER = 126;
+    private static final int LABEL_WIDTH = 160;
+    private static final int LANE_HEIGHT = 58;
     private long snapTicks = 120;
 
     private final DawDocumentState state;
@@ -91,12 +91,14 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("RENAME TRACK"), button -> openRenameDialog())
-                .bounds(width - 414, 10, 132, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("ADD TRACK"), button -> addTrack())
-                .bounds(width - 278, 10, 126, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("FIT"), button -> fitArrangement())
+                .bounds(width - 486, 8, 58, 24).build());
+        addRenderableWidget(Button.builder(Component.literal("RENAME"), button -> openRenameDialog())
+                .bounds(width - 422, 8, 92, 24).build());
+        addRenderableWidget(Button.builder(Component.literal("+ TRACK"), button -> addTrack())
+                .bounds(width - 326, 8, 92, 24).build());
         addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
-                .bounds(width - 142, 10, 130, 22).build());
+                .bounds(width - 230, 8, 126, 24).build());
         loadExistingWaveforms();
     }
 
@@ -261,24 +263,69 @@ public final class PlaylistScreen extends Screen {
         long liveTick = transportTickSupplier.getAsLong();
         if (liveTick >= 0) transportPlayheadTick = liveTick;
         g.fill(0, 0, width, height, 0xFF101116);
-        g.fill(0, 0, width, 42, 0xFF1A1C22);
-        g.fill(0, 41, width, 43, 0xFFFF7A18);
-        g.text(font, "MRS  /  PLAYLIST", 16, 15, 0xFFFF963F, true);
-        g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM",
-                16, 54, 0xFFE0E2E8, true);
-        String instrumentLabel = playlist().instrumentId() == null ? "FIRST PROJECT INSTRUMENT"
-                : state.get().sampleLibrary().instruments().stream()
-                    .filter(item -> item.id().equals(playlist().instrumentId()))
-                    .map(item -> item.name()).findFirst().orElse("MISSING INSTRUMENT");
-        g.text(font, "INSTRUMENT: " + instrumentLabel + "  [I] CHANGE", 16, 72, 0xFFFFA45C, false);
-        String mixerLabel = playlist().mixerChannelId() == null ? "MASTER"
-                : state.get().mixerState().channels().stream()
-                    .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
-                    .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
-        g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
-        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE  •  ,/. SNAP", 16, 106, 0xFF9297A3, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  DEL DELETE  •  D DUPLICATE", 16, 118, 0xFF9297A3, false);
-        g.text(font, "1/2: SET COMP RANGE  •  A: ADD REGION  •  C: BUILD COMP (" + compRegions.size() + ")", 16, 132, 0xFF75C9A8, false);
+        g.fill(0, 0, width, 38, 0xFF20232B);
+        g.fill(0, 37, width, 39, 0xFFFF7A18);
+        g.text(font, "MRS", 14, 13, 0xFFFF963F, true);
+        g.text(font, "PLAYLIST", 54, 13, 0xFFE6E8ED, true);
+        g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM"
+                + "   •   SNAP " + snapTicks + "   •   " + String.format("%.3f", pixelsPerTick) + " px/tick",
+                16, 52, 0xFFE0E2E8, true);
+        String selectedClipInfo = "No clip selected";
+        if (activeClip != null) {
+            PlaylistClip selected = state.get().playlists().stream().flatMap(lane -> lane.clips().stream())
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) selectedClipInfo = "CLIP  •  " + clipDisplayName(selected)
+                    + "  •  " + (selected.lengthTicks() / 960.0) + " beats"
+                    + (selected.muted() ? "  •  MUTED" : "");
+        }
+        g.text(font, "CLICK EMPTY SPACE: ADD PATTERN    DRAG: MOVE    DRAG EDGE: TRIM    RIGHT CLICK: DELETE",
+                16, 72, 0xFF9DA5B3, false);
+        g.text(font, "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+Z/Y UNDO/REDO",
+                16, 88, 0xFF9DA5B3, false);
+        g.text(font, selectedClipInfo + "    •    " + status, 16, 105, 0xFFFFB66C, false);
+
+        int bottom = height - 34;
+        if (renameDialogOpen) {
+            g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 + 48, 0xFF252832);
+            g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 - 40, 0xFFFF7A18);
+            g.text(font, "RENAME PLAYLIST TRACK", width / 2 - 116, height / 2 - 31, 0xFFFFA45C, true);
+        }
+        g.fill(0, HEADER - 18, LABEL_WIDTH, bottom, 0xFF20232B);
+        g.fill(LABEL_WIDTH, HEADER - 18, width - 18, bottom, 0xFF171920);
+        g.fill(0, HEADER - 18, width - 18, HEADER - 17, 0xFF3B404A);
+        List<Playlist> lanes = state.get().playlists();
+        for (int lane = 0; lane < 8; lane++) {
+            int y = HEADER + lane * LANE_HEIGHT;
+            if (y + LANE_HEIGHT > bottom) break;
+            Playlist laneData = lane < lanes.size() ? lanes.get(lane) : null;
+            boolean selectedLane = laneData != null && laneData.id().equals(playlistId);
+            int laneColor = selectedLane ? 0xFF34303A : (lane % 2 == 0 ? 0xFF242730 : 0xFF20232B);
+            g.fill(0, y, LABEL_WIDTH - 2, y + LANE_HEIGHT - 1, laneColor);
+            g.fill(0, y, 4, y + LANE_HEIGHT - 1, selectedLane ? 0xFFFF963F : 0xFF454A56);
+            if (laneData == null) {
+                g.text(font, "+ ADD TRACK", 14, y + 22, 0xFFFFA45C, true);
+            } else {
+                g.text(font, String.format("%02d", lane + 1), 12, y + 8, 0xFF777F8D, false);
+                g.text(font, laneData.name(), 38, y + 8, selectedLane ? 0xFFFFB36B : 0xFFE0E2E8, true);
+                String kind = laneData.clips().isEmpty() ? "EMPTY" : laneData.clips().stream()
+                        .anyMatch(clip -> state.get().sampleLibrary().assets().stream()
+                                .anyMatch(asset -> asset.id().equals(clip.sourceId()))) ? "AUDIO" : "MIDI";
+                g.text(font, kind + "  •  " + laneData.clips().size() + " CLIPS", 38, y + 28,
+                        0xFF929AA8, false);
+            }
+            g.fill(LABEL_WIDTH, y + LANE_HEIGHT - 1, width - 18, y + LANE_HEIGHT, 0xFF343843);
+        }
+
+        long visibleTicks = Math.max(1, (long)((width - 18 - LABEL_WIDTH) / pixelsPerTick));
+        long firstBar = viewStartTick / 3840;
+        long lastBar = (viewStartTick + visibleTicks) / 3840 + 1;
+        for (long bar = firstBar; bar <= lastBar; bar++) {
+            long tick = bar * 3840;
+            int x = LABEL_WIDTH + (int)Math.round((tick - viewStartTick) * pixelsPerTick);
+            if (x < LABEL_WIDTH || x > width - 18) continue;
+            g.fill(x, HEADER - 18, x + 2, bottom, 0xFF454A56);
+            g.text(font, String.format("%02d", bar + 1), x + 5, HEADER - 14, 0xFFB4BAC5, true);
+        }
 
         int right = width - 18;
         int bottom = height - 34;
@@ -346,7 +393,7 @@ public final class PlaylistScreen extends Screen {
             if (x2 < LABEL_WIDTH || x > right) continue;
             int left = Math.max(LABEL_WIDTH + 1, x);
             int r = Math.max(left + 5, Math.min(right - 1, x2));
-            int y = HEADER + laneIndex * LANE_HEIGHT + 8;
+            int y = HEADER + laneIndex * LANE_HEIGHT + 6;
             boolean queuedForComp = compRegions.stream().anyMatch(region -> region.takePlaylistId().equals(laneData.id()) && region.sourceClipId().equals(clip.id()));
             int color = queuedForComp ? 0xFF4D9B83 : clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
             g.fill(left, y, r, y + 30, color);
@@ -360,7 +407,7 @@ public final class PlaylistScreen extends Screen {
                     int x1 = left + 1 + fadeWidth * step / 6;
                     int fadeSegmentRight = left + 1 + fadeWidth * (step + 1) / 6;
                     int height = 3 + step * 4;
-                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 15 + height / 2, 0xFFFFE0C8);
+                    g.fill(x1, y + 28 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 28 + height / 2, 0xFFFFE0C8);
                 }
             }
             if (clip.fadeOutTicks() > 0) {
@@ -369,21 +416,21 @@ public final class PlaylistScreen extends Screen {
                     int x1 = r - 1 - fadeWidth + fadeWidth * step / 6;
                     int fadeSegmentRight = r - 1 - fadeWidth + fadeWidth * (step + 1) / 6;
                     int height = 23 - step * 4;
-                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 15 + height / 2, 0xFFFFE0C8);
+                    g.fill(x1, y + 28 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 28 + height / 2, 0xFFFFE0C8);
                 }
             }
             if (audioClip && peaks != null) {
                 int availableWidth = Math.max(1, r - left - 8);
                 for (int px = 0; px < availableWidth; px++) {
                     int bucket = Math.min(peaks.length - 1, px * peaks.length / availableWidth);
-                    int amplitude = Math.max(1, Math.round(peaks[bucket] * 10));
-                    int center = y + 16;
+                    int amplitude = Math.max(1, Math.round(peaks[bucket] * 13));
+                    int center = y + 27;
                     g.fill(left + 4 + px, center - amplitude, left + 5 + px, center + amplitude,
                             0xFFFFD6B0);
                 }
             } else {
                 g.text(font, (audioClip ? "AUDIO" : "MIDI") + "  •  " + (clip.lengthTicks() / 960) + " beats",
-                        left + 6, y + 11, 0xFFFFFFFF, true);
+                        left + 7, y + 24, 0xFFFFFFFF, true);
             }
           }
         }
@@ -750,6 +797,25 @@ public final class PlaylistScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    private String clipDisplayName(PlaylistClip clip) {
+        String audioName = state.get().sampleLibrary().assets().stream()
+                .filter(asset -> asset.id().equals(clip.sourceId()))
+                .map(SampleAsset::name).findFirst().orElse(null);
+        if (audioName != null) return audioName;
+        return state.get().midiPatterns().stream()
+                .filter(pattern -> pattern.id().equals(clip.sourceId()))
+                .map(com.danikcely.mrs.core.midi.MidiPattern::name)
+                .findFirst().orElse("MIDI PATTERN");
+    }
+
+    private void fitArrangement() {
+        long end = state.get().playlists().stream().flatMap(lane -> lane.clips().stream())
+                .mapToLong(PlaylistClip::endTick).max().orElse(3840);
+        viewStartTick = 0;
+        pixelsPerTick = Math.max(0.012, Math.min(0.12, (width - LABEL_WIDTH - 36.0) / Math.max(3840.0, end * 1.08)));
+        status = "Arrangement fitted to view";
     }
 
     private PlaylistClip clipAt(double x, double y) {
