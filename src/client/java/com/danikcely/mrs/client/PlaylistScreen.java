@@ -677,6 +677,18 @@ public final class PlaylistScreen extends Screen {
             status = "Removed Playlist lane; source assets and patterns were kept";
             return true;
         }
+        if ((modifiers & 6) == 6 && (key == 266 || key == 267)) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            double multiplier = key == 266 ? 1.1 : 1.0 / 1.1;
+            Playlist updatedLane = lane.adjustAllGain(multiplier);
+            if (!lane.equals(updatedLane)) {
+                DawDocument after = before.replacePlaylist(updatedLane);
+                history.execute(new DawDocumentEditCommand("Adjust Playlist lane gain", state, before, after));
+            }
+            status = (key == 266 ? "Raised" : "Lowered") + " gain for lane: " + lane.name();
+            return true;
+        }
         if ((modifiers & 6) == 6 && key == 77) {
             DawDocument before = state.get();
             Playlist lane = before.playlist(playlistId);
