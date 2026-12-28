@@ -95,6 +95,30 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.setFadeIn(clip.id(), 1001));
     }
 
+    @Test void groupedFadeAdjustmentsClampPerClipAndPreserveOtherProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000,
+                0.8, true, 30, 100, 200);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1200, 500,
+                1.0, false, 0, 50, 50);
+        var lane = new Playlist(UUID.randomUUID(), "Group fades", List.of(first, second));
+        var ids = java.util.Set.of(first.id(), second.id());
+
+        var faded = lane.adjustFadeIn(ids, 400).adjustFadeOut(ids, 300);
+        var a = faded.clips().stream().filter(clip -> clip.id().equals(first.id())).findFirst().orElseThrow();
+        var b = faded.clips().stream().filter(clip -> clip.id().equals(second.id())).findFirst().orElseThrow();
+        assertEquals(800, a.fadeInTicks());
+        assertEquals(200, a.fadeOutTicks());
+        assertEquals(400, b.fadeInTicks());
+        assertEquals(100, b.fadeOutTicks());
+        assertEquals(first.gain(), a.gain());
+        assertTrue(a.muted());
+
+        var reduced = faded.adjustFadeIn(ids, -900).adjustFadeOut(ids, -900);
+        assertTrue(reduced.clips().stream().allMatch(clip -> clip.fadeInTicks() == 0 && clip.fadeOutTicks() == 0));
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustFadeIn(java.util.Set.of(UUID.randomUUID()), 120));
+        assertEquals(100, first.fadeInTicks(), "Original clips remain immutable");
+    }
+
     @Test void splitPreservesSourceContinuityGainMuteAndFadeSegments() {
         UUID sourceId = UUID.randomUUID();
         var clip = new PlaylistClip(UUID.randomUUID(), sourceId, 100, 1000,
