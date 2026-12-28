@@ -482,4 +482,18 @@ class PlaylistTest {
     }
 
 
+
+    @Test void splitAllAtCursorOnlySplitsClipsCrossingTheCursor() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1, false);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960, 0.8, false);
+        var before = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1200, 300, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Split all", List.of(first, second, before));
+        var split = lane.splitAllAt(720);
+        assertEquals(5, split.clips().size());
+        assertTrue(split.clips().stream().noneMatch(c -> c.id().equals(first.id()) || c.id().equals(second.id())));
+        assertTrue(split.clips().stream().anyMatch(c -> c.id().equals(before.id())));
+        assertEquals(3, lane.clips().size());
+    }
+
+
 }
