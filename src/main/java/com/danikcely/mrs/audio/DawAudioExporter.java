@@ -2,6 +2,7 @@ package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.mixer.MixerAudioProcessor;
+import com.danikcely.mrs.core.mixer.MixerGraphProcessor;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sampler.PlaylistSamplerRenderer;
 import com.danikcely.mrs.core.sampler.SampleAsset;
@@ -71,26 +72,37 @@ public final class DawAudioExporter {
         if (document.playlists().isEmpty())
             throw new IOException("Project has no arrangement lanes to mix.");
 
-        float[] mix = new float[0];
+        Map<UUID, float[]> laneInputs = new HashMap<>();
+        UUID masterId = document.mixerState().masterChannelId();
         int renderedLanes = 0;
         for (var playlist : document.playlists()) {
             UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
             float[] lane = renderPlaylist(document, playlist, instrumentId, projectDirectory);
             if (lane.length == 0) continue;
-            if (playlist.mixerChannelId() == null) {
-                if (!document.mixerState().isAudible(document.mixerState().masterChannelId()))
-                    java.util.Arrays.fill(lane, 0.0f);
-            } else {
-                MixerAudioProcessor.processChannelForMix(lane, document.mixerState(),
-                        document.mixerState().channel(playlist.mixerChannelId()));
+            UUID channelId = playlist.mixerChannelId() == null ? masterId : playlist.mixerChannelId();
+            float[] channelInput = laneInputs.get(channelId);
+            if (channelInput == null || channelInput.length < lane.length) {
+                float[] expanded = new float[lane.length];
+                if (channelInput != null) System.arraycopy(channelInput, 0, expanded, 0, channelInput.length);
+                channelInput = expanded;
+                laneInputs.put(channelId, channelInput);
             }
-            if (lane.length > mix.length) mix = java.util.Arrays.copyOf(mix, lane.length);
-            for (int i = 0; i < lane.length; i++) mix[i] += lane[i];
+            for (int i = 0; i < lane.length; i++) channelInput[i] += lane[i];
             renderedLanes++;
         }
         if (renderedLanes == 0)
             throw new IOException("No audible MIDI lanes found in the arrangement.");
-        MixerAudioProcessor.processMasterStereo(mix, document.mixerState());
+        int maxLength = laneInputs.values().stream().mapToInt(samples -> samples.length).max().orElse(0);
+        for (var entry : new java.util.ArrayList<>(laneInputs.entrySet())) {
+            if (entry.getValue().length == maxLength) continue;
+            laneInputs.put(entry.getKey(), java.util.Arrays.copyOf(entry.getValue(), maxLength));
+        }
+        float[] mix;
+        try {
+            mix = MixerGraphProcessor.mix(document.mixerState(), laneInputs);
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Could not process mixer routing: " + exception.getMessage(), exception);
+        }
         writeWav(destination, mix, format);
         return destination.toAbsolutePath().normalize();
     }
