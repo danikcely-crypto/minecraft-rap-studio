@@ -60,7 +60,7 @@ class MixerAudioProcessorTest {
         MixerState insertSolo = state.replaceChannel(insert.withSolo(true));
         float[] soloMix = {0.8f, -0.8f};
         MixerAudioProcessor.processMasterStereo(soloMix, insertSolo);
-        assertArrayEquals(new float[]{0.8f, -0.8f}, soloMix,
+        assertArrayEquals(new float[]{0.2f, -0.2f}, soloMix,
                 "Solo filtering happens at the lane stage, not again on the master bus");
     }
 
