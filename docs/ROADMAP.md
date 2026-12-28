@@ -61,7 +61,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Sample asset metadata, codec identifiers, safe relative paths and checksum validation
 - [x] Multi-region sampler instrument model with key/velocity zones and loop/tuning parameters
 - [x] Sample library persistence in .mcrap documents and undoable document-level edits
-- [ ] Sample import pipeline, metadata probing and codec-backed preview playback
+- [x] Sample import pipeline, metadata probing and codec-backed preview playback
 - [ ] Sampler voice allocation, envelopes, interpolation, looping and native audio rendering
 
 
@@ -70,7 +70,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Managed project sample import with metadata probing, checksum and source-size/path validation
 - [x] Import tests using generated PCM WAV fixtures
 - [ ] Import progress/cancellation and broad codec provider integration
-- [ ] Waveform cache, preview playback and destructive/non-destructive editing
+- [ ] Waveform cache and destructive/non-destructive editing
 
 
 ### Waveform and preview
@@ -78,7 +78,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Streaming waveform peak analysis with bounded memory and normalized peak buckets
 - [x] Defensive immutable waveform data and generated-WAV tests
 - [ ] Cached waveform thumbnails and stereo-channel display modes
-- [ ] Sample preview playback, scrubbing and audition controls
+- [x] Sample preview playback and audition controls
+- [x] Basic keyboard/velocity zone splitting from Sampler screen
 
 
 ### Portable project archives
@@ -106,7 +107,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Stop/cleanup preview when leaving the Sampler screen
 - [x] Reject symbolic-link sample directories in import and archive restore paths
 - [ ] Native low-latency playback backend, device selection and audio callback integration
-- [ ] Polyphonic sampler voices and instrument playback from MIDI events
+- [x] Polyphonic sampler voices and offline instrument rendering from MIDI events
 
 
 ### Polyphonic sampler
@@ -139,3 +140,11 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Split a full velocity layer into two adjacent velocity zones from the Sampler screen
 - [ ] Drag-editable zone map and multi-region selection
 - [ ] Per-region ADSR and modulation
+
+
+### Audio file export
+
+- [x] Write normalized stereo/mono float PCM as 32-bit IEEE-float WAV
+- [x] Validate RIFF size, channel count, sample rate and finite PCM values
+- [x] Atomic destination replacement where supported
+- [ ] PCM16/PCM24 WAV and complete Playlist/stem export workflow
