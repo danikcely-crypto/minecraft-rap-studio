@@ -238,7 +238,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
-        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT", 16, 106, 0xFF9297A3, false);
+        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE", 16, 106, 0xFF9297A3, false);
         g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 118, 0xFF9297A3, false);
 
         int right = width - 18;
@@ -504,6 +504,28 @@ public final class PlaylistScreen extends Screen {
                     status = "Clip split at " + splitTick + " ticks";
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
+                }
+            }
+            return true;
+        }
+        if (key == 68 && activeClip != null) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                try {
+                    long duplicateStart = selected.endTick();
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(
+                            before.playlist(playlistId).duplicate(activeClip, duplicateStart));
+                    history.execute(new DawDocumentEditCommand("Duplicate Playlist clip", state, before, after));
+                    activeClip = after.playlist(playlistId).clips().stream()
+                            .filter(clip -> clip.startTick() == duplicateStart
+                                    && clip.sourceId().equals(selected.sourceId()))
+                            .max(java.util.Comparator.comparingLong(PlaylistClip::startTick))
+                            .map(PlaylistClip::id).orElse(null);
+                    status = "Clip duplicated after original";
+                } catch (IllegalArgumentException | ArithmeticException exception) {
+                    status = "Duplicate failed: " + exception.getMessage();
                 }
             }
             return true;
