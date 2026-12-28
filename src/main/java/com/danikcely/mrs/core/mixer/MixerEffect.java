@@ -48,4 +48,24 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     public MixerEffect withWet(double value) {
         return new MixerEffect(id, type, enabled, value, frequencyHz, gainDb, delayMs, feedback, roomSize);
     }
+
+    public MixerEffect withFrequencyHz(double value) {
+        return new MixerEffect(id, type, enabled, wet, value, gainDb, delayMs, feedback, roomSize);
+    }
+
+    public MixerEffect withGainDb(double value) {
+        return new MixerEffect(id, type, enabled, wet, frequencyHz, value, delayMs, feedback, roomSize);
+    }
+
+    public MixerEffect withDelayMs(double value) {
+        return new MixerEffect(id, type, enabled, wet, frequencyHz, gainDb, value, feedback, roomSize);
+    }
+
+    public MixerEffect withFeedback(double value) {
+        return new MixerEffect(id, type, enabled, wet, frequencyHz, gainDb, delayMs, value, roomSize);
+    }
+
+    public MixerEffect withRoomSize(double value) {
+        return new MixerEffect(id, type, enabled, wet, frequencyHz, gainDb, delayMs, feedback, value);
+    }
 }
