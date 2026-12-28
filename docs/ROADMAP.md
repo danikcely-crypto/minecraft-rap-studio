@@ -59,7 +59,8 @@
 - [x] Apply Playlist mixer routing, channel gain/pan/mute/solo and master gain/mute/solo to offline WAV/stem export
 - [x] Sum rendered Playlist lanes into a stereo master-mix WAV with one final Master-bus stage
 - [x] Execute pre-fader and post-fader insert sends in offline master-mix, lane WAV and stem export
-- [ ] Integrate mixer processing into live playback; execute sends and add effect chains
+- [x] Render the full arrangement for PLAY MIX with per-lane instruments, insert routing and pre/post-fader sends (offline pre-render)
+- [ ] Real-time mixer DSP, effect chains and live send processing
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
@@ -144,7 +145,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Tick-to-frame conversion across tempo-map changes
 - [x] Note-on/note-off event ordering and stereo float output
 - [x] Five-minute render safety limit and tempo-change tests
-- [ ] Playlist-wide instrument routing and realtime playback transport
+- [x] Full-arrangement offline playback render with per-lane instrument and mixer routing
+- [ ] Real-time MIDI scheduling and streaming transport
 
 
 ### Sampler zone authoring
@@ -173,7 +175,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Independent sampler voice pool per clip instance
 - [x] Missing source and out-of-range clip validation with tests
 - [x] Per-Playlist sampler instrument assignment used by playback and stem export
-- [ ] Audio clips, mixer DSP/routing and live transport
+- [ ] Audio clips and real-time mixer DSP/routing; current PLAY MIX uses bounded offline pre-render
 
 
 ### Desktop audio output
@@ -185,7 +187,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Lock-free real-time command queue and callback-safe DSP processing
 - [ ] Audio input/recording and microphone monitoring
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
-- [x] Basic PLAY / PAUSE / STOP controls connected to asynchronous desktop playback transport
+- [x] PLAY MIX / PAUSE / STOP controls connected to asynchronous full-arrangement desktop playback transport
 - [ ] Playhead visualization, seek/loop controls and live MIDI event scheduling
 
 
