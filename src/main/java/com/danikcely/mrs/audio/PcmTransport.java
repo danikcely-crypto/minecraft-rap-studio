@@ -62,8 +62,14 @@ public final class PcmTransport implements AudioRenderSource {
         int copiedFrames = (int) Math.min(frameCount, available);
         if (copiedFrames > 0) {
             System.arraycopy(pcm, Math.toIntExact(start * 2), output, 0, copiedFrames * 2);
-            cursor.addAndGet(copiedFrames);
+            // Do not overwrite a seek/stop performed concurrently by the UI thread.
+            if (cursor.compareAndSet(start, start + copiedFrames)
+                    && start + copiedFrames >= this.frameCount()) {
+                playing = false;
+            }
+        } else if (cursor.compareAndSet(start, start)) {
+            // The snapshot was still current and already at EOF.
+            playing = false;
         }
-        if (copiedFrames < frameCount || cursor.get() >= this.frameCount()) playing = false;
     }
 }
