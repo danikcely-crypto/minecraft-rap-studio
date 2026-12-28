@@ -44,7 +44,7 @@ public final class PianoRollScreen extends Screen {
     private String status = "Left click: add / move   Right click: delete   Drag note edge: resize";
 
     public PianoRollScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
-        super(Component.literal("MRS Piano Roll"));
+        super(Component.translatable("ui.mrs.piano_roll.title"));
         DawDocument document = initial;
         if (document.midiPatterns().isEmpty()) {
             var starter = new MidiPattern(UUID.randomUUID(), "Pattern 1", 30_720, List.of());
@@ -64,9 +64,9 @@ public final class PianoRollScreen extends Screen {
         g.fill(0, 0, width, height, 0xFF101116);
         g.fill(0, 0, width, 42, 0xFF1A1C22);
         g.fill(0, 41, width, 43, 0xFFFF7A18);
-        g.text(font, "MRS  /  PIANO ROLL", 16, 15, 0xFFFF963F, true);
+        g.text(font, Component.translatable("ui.mrs.piano_roll.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.text(font, pattern().name() + "   •   " + state.get().project().bpm() + " BPM", 16, 52, 0xFFE0E2E8, true);
-        g.text(font, "UNDO [Z]     REDO [Y]     SNAP 1/32", width - 210, 52, 0xFF9297A3, false);
+        g.text(font, Component.translatable("ui.mrs.piano_roll.help"), width - 210, 52, 0xFF9297A3, false);
 
         int gridLeft = KEY_WIDTH;
         int gridRight = width - 18;
@@ -106,7 +106,7 @@ public final class PianoRollScreen extends Screen {
         }
 
         int velocityTop = gridBottom + 12;
-        g.text(font, "VELOCITY", 8, velocityTop + 4, 0xFFFF9A45, true);
+        g.text(font, Component.translatable("ui.mrs.piano_roll.velocity"), 8, velocityTop + 4, 0xFFFF9A45, true);
         for (MidiNote note : current.notes()) {
             int x = gridLeft + (int)Math.round((note.startTick() - viewStartTick) * pixelsPerTick);
             if (x < gridLeft || x >= gridRight) continue;
