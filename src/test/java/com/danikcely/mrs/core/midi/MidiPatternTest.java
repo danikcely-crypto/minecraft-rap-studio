@@ -54,6 +54,40 @@ class MidiPatternTest {
         assertThrows(IllegalArgumentException.class, () -> pattern.setVelocity(note.id(), 128));
     }
 
+    @Test void duplicatesNotesWithFreshIdentity() {
+        var note = new MidiNote(UUID.randomUUID(), 60, 90, 2, 0, 120);
+        var pattern = new MidiPattern(UUID.randomUUID(), "Verse", 960, List.of(note));
+        var duplicated = pattern.duplicateNote(note.id(), 240);
+        assertEquals(2, duplicated.notes().size());
+        var copy = duplicated.notes().stream().filter(n -> !n.id().equals(note.id())).findFirst().orElseThrow();
+        assertNotEquals(note.id(), copy.id());
+        assertEquals(60, copy.pitch());
+        assertEquals(240, copy.startTick());
+        assertThrows(IllegalArgumentException.class, () -> pattern.duplicateNote(UUID.randomUUID(), 0));
+    }
+
+    @Test void invertsPitchesAroundPivot() {
+        var low = new MidiNote(UUID.randomUUID(), 55, 90, 0, 0, 120);
+        var high = new MidiNote(UUID.randomUUID(), 65, 90, 0, 120, 120);
+        var pattern = new MidiPattern(UUID.randomUUID(), "Verse", 960, List.of(low, high));
+        var inverted = pattern.invert(60);
+        assertEquals(65, inverted.notes().getFirst().pitch());
+        assertEquals(55, inverted.notes().get(1).pitch());
+        assertThrows(IllegalArgumentException.class, () -> pattern.invert(200));
+    }
+
+    @Test void humanizeIsDeterministicAndKeepsNotesInsidePattern() {
+        var note = new MidiNote(UUID.randomUUID(), 60, 126, 0, 0, 120);
+        var pattern = new MidiPattern(UUID.randomUUID(), "Verse", 960, List.of(note));
+        var first = pattern.humanize(30, 20, 1234L);
+        var second = pattern.humanize(30, 20, 1234L);
+        assertEquals(first, second);
+        assertTrue(first.notes().getFirst().startTick() >= 0);
+        assertTrue(first.notes().getFirst().endTick() <= 960);
+        assertTrue(first.notes().getFirst().velocity() <= 127);
+        assertEquals(0, pattern.notes().getFirst().startTick());
+    }
+
     @Test void quantizationUsesIntegerMathAndKeepsNotesInsidePattern() {
         var note = new MidiNote(UUID.randomUUID(), 60, 100, 0, 899, 61);
         var pattern = new MidiPattern(UUID.randomUUID(), "Verse", 960, List.of(note));
