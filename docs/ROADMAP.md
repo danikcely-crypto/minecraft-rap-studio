@@ -30,6 +30,7 @@
 - [x] Full-session MIDI export with one track per Playlist lane
 - [x] Shared tempo-map and time-signature conductor track
 - [x] Per-Playlist sampler instrument assignment and persistence
+- [x] Per-Playlist mixer insert assignment, validation and persistence
 - [ ] Controller automation and audio-clip interchange
 
 ## Sprint 2 — Studio UI
@@ -55,7 +56,7 @@
 - [x] Polyphonic sampler instrument and offline MIDI/Playlist rendering
 - [ ] Built-in synthesizer instruments
 - [x] Tested stereo mixer channel DSP primitive (gain, pan, mute/solo, master gain)
-- [ ] Integrate mixer processing into playback/export; execute sends and add effect chains
+- [ ] Integrate Playlist mixer routing and channel processing into playback/export; execute sends and add effect chains
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
