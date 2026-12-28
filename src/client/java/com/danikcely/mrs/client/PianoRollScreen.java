@@ -206,7 +206,9 @@ public final class PianoRollScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == 0 && dragPreview != null) {
-            history.execute(DawDocumentEditCommand.replaceMidiPattern(state, dragPreview));
+            if (!dragPreview.equals(state.get().midiPattern(patternId))) {
+                history.execute(DawDocumentEditCommand.replaceMidiPattern(state, dragPreview));
+            }
             dragPreview = null;
         }
         return super.mouseReleased(event);
