@@ -6,6 +6,7 @@ import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.PlaylistClip;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
@@ -56,12 +57,61 @@ class DawDocumentEditingTest {
         assertEquals(110, state.get().midiPattern(pattern.id()).notes().getFirst().velocity());
     }
 
+    @Test void supportsUndoRedoForPlaylistClipEditingOperations() {
+        UUID sourceId = UUID.randomUUID();
+        UUID clipId = UUID.randomUUID();
+        var clip = new PlaylistClip(clipId, sourceId, 120, 960, 1.0, false, 240);
+        var playlist = new Playlist(UUID.randomUUID(), "Main", List.of(clip));
+        var state = new DawDocumentState(DawDocument.empty("Project").addPlaylist(playlist));
+        var history = new CommandHistory();
+
+        history.execute(DawDocumentEditCommand.movePlaylistClip(state, playlist.id(), clipId, 480));
+        assertEquals(480, state.get().playlist(playlist.id()).clips().getFirst().startTick());
+        history.undo();
+        assertEquals(120, state.get().playlist(playlist.id()).clips().getFirst().startTick());
+        history.redo();
+        assertEquals(480, state.get().playlist(playlist.id()).clips().getFirst().startTick());
+
+        history.execute(DawDocumentEditCommand.trimPlaylistClipLeft(state, playlist.id(), clipId, 120));
+        var trimmed = state.get().playlist(playlist.id()).clips().getFirst();
+        assertEquals(600, trimmed.startTick());
+        assertEquals(840, trimmed.lengthTicks());
+        assertEquals(360, trimmed.sourceOffsetTicks());
+
+        history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, playlist.id(), clipId, 0.5));
+        history.execute(DawDocumentEditCommand.setPlaylistClipMuted(state, playlist.id(), clipId, true));
+        var changed = state.get().playlist(playlist.id()).clips().getFirst();
+        assertEquals(0.5, changed.gain());
+        assertTrue(changed.muted());
+
+        history.undo();
+        assertFalse(state.get().playlist(playlist.id()).clips().getFirst().muted());
+        history.undo();
+        assertEquals(1.0, state.get().playlist(playlist.id()).clips().getFirst().gain());
+        history.undo();
+        var restored = state.get().playlist(playlist.id()).clips().getFirst();
+        assertEquals(480, restored.startTick());
+        assertEquals(960, restored.lengthTicks());
+        assertEquals(240, restored.sourceOffsetTicks());
+
+        history.execute(DawDocumentEditCommand.duplicatePlaylistClip(state, playlist.id(), clipId, 2400));
+        assertEquals(2, state.get().playlist(playlist.id()).clips().size());
+        history.undo();
+        assertEquals(1, state.get().playlist(playlist.id()).clips().size());
+        history.redo();
+        assertEquals(2, state.get().playlist(playlist.id()).clips().size());
+
+        history.execute(DawDocumentEditCommand.removePlaylistClip(state, playlist.id(), clipId));
+        assertEquals(1, state.get().playlist(playlist.id()).clips().size());
+        history.undo();
+        assertEquals(2, state.get().playlist(playlist.id()).clips().size());
+    }
+
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
         var initial = DawDocument.empty("Original");
         var state = new DawDocumentState(initial);
         var after = initial.addMidiPattern(new MidiPattern(UUID.randomUUID(), "P", 960, List.of()));
         var command = new DawDocumentEditCommand("Add pattern", state, initial, after);
-        // A second command applies an external snapshot before this stale command executes.
         var external = new DawDocumentEditCommand("External edit", state, initial, DawDocument.empty("External"));
         external.execute();
         assertThrows(IllegalStateException.class, command::execute);
