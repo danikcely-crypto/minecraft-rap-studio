@@ -36,13 +36,69 @@ public final class DawAudioExporter {
 
     public static Path exportPlaylist(DawDocument document, UUID playlistId, UUID instrumentId,
                                       Path projectDirectory, Path destination, WavFormat format) throws IOException {
+        Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(format, "format");
+        var playlist = Objects.requireNonNull(document, "document").playlist(
+                Objects.requireNonNull(playlistId, "playlistId"));
+        float[] rendered = renderPlaylist(document, playlist, instrumentId, projectDirectory);
+        if (rendered.length == 0)
+            throw new IOException("Playlist contains no audible MIDI notes to export.");
+        if (playlist.mixerChannelId() == null) {
+            if (!document.mixerState().isAudible(document.mixerState().masterChannelId()))
+                java.util.Arrays.fill(rendered, 0.0f);
+            MixerAudioProcessor.processMasterStereo(rendered, document.mixerState());
+        } else {
+            MixerAudioProcessor.processStereo(rendered, document.mixerState(),
+                    document.mixerState().channel(playlist.mixerChannelId()));
+        }
+        writeWav(destination, rendered, format);
+        return destination.toAbsolutePath().normalize();
+    }
+
+    /** Renders all MIDI lanes, sums them, and applies the master bus once at the end. */
+    public static Path exportMasterMix(DawDocument document, UUID fallbackInstrumentId,
+                                       Path projectDirectory, Path destination) throws IOException {
+        return exportMasterMix(document, fallbackInstrumentId, projectDirectory, destination, WavFormat.FLOAT32);
+    }
+
+    public static Path exportMasterMix(DawDocument document, UUID fallbackInstrumentId,
+                                       Path projectDirectory, Path destination, WavFormat format) throws IOException {
         Objects.requireNonNull(document, "document");
-        Objects.requireNonNull(playlistId, "playlistId");
-        Objects.requireNonNull(instrumentId, "instrumentId");
+        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(format, "format");
+        if (document.playlists().isEmpty())
+            throw new IOException("Project has no arrangement lanes to mix.");
 
+        float[] mix = new float[0];
+        int renderedLanes = 0;
+        for (var playlist : document.playlists()) {
+            UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
+            float[] lane = renderPlaylist(document, playlist, instrumentId, projectDirectory);
+            if (lane.length == 0) continue;
+            if (playlist.mixerChannelId() == null) {
+                if (!document.mixerState().isAudible(document.mixerState().masterChannelId()))
+                    java.util.Arrays.fill(lane, 0.0f);
+            } else {
+                MixerAudioProcessor.processChannelForMix(lane, document.mixerState(),
+                        document.mixerState().channel(playlist.mixerChannelId()));
+            }
+            if (lane.length > mix.length) mix = java.util.Arrays.copyOf(mix, lane.length);
+            for (int i = 0; i < lane.length; i++) mix[i] += lane[i];
+            renderedLanes++;
+        }
+        if (renderedLanes == 0)
+            throw new IOException("No audible MIDI lanes found in the arrangement.");
+        MixerAudioProcessor.processMasterStereo(mix, document.mixerState());
+        writeWav(destination, mix, format);
+        return destination.toAbsolutePath().normalize();
+    }
+
+    private static float[] renderPlaylist(DawDocument document, com.danikcely.mrs.core.playlist.Playlist playlist,
+                                          UUID instrumentId, Path projectDirectory) throws IOException {
+        Objects.requireNonNull(instrumentId, "instrumentId");
+        Objects.requireNonNull(projectDirectory, "projectDirectory");
         SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
         Map<UUID, SamplePcmData> decoded = new HashMap<>();
         Path root = projectDirectory.toAbsolutePath().normalize();
@@ -56,33 +112,23 @@ public final class DawAudioExporter {
                 throw new IOException("Missing sample file: " + asset.name());
             decoded.put(asset.id(), SamplePcmLoader.load(sample));
         }
-
-        var playlist = document.playlist(playlistId);
         Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
-        float[] rendered;
         try {
-            rendered = PlaylistSamplerRenderer.render(playlist, patterns, instrument, decoded,
+            return PlaylistSamplerRenderer.render(playlist, patterns, instrument, decoded,
                     document.tempoMap(), DEFAULT_SAMPLE_RATE, DEFAULT_MAX_VOICES);
         } catch (IllegalArgumentException | ArithmeticException exception) {
             throw new IOException("Could not render playlist: " + exception.getMessage(), exception);
         }
-        if (rendered.length == 0)
-            throw new IOException("Playlist contains no audible MIDI notes to export.");
-        if (playlist.mixerChannelId() == null) {
-            MixerAudioProcessor.processMasterStereo(rendered, document.mixerState());
-        } else {
-            MixerAudioProcessor.processStereo(rendered, document.mixerState(),
-                    document.mixerState().channel(playlist.mixerChannelId()));
-        }
+    }
 
+    private static void writeWav(Path destination, float[] rendered, WavFormat format) throws IOException {
         Path output = destination.toAbsolutePath().normalize();
         switch (format) {
             case FLOAT32 -> WavFileWriter.writeFloat32(output, rendered, DEFAULT_SAMPLE_RATE, 2);
             case PCM16 -> WavFileWriter.writePcm16(output, rendered, DEFAULT_SAMPLE_RATE, 2);
             case PCM24 -> WavFileWriter.writePcm24(output, rendered, DEFAULT_SAMPLE_RATE, 2);
         }
-        return output;
     }
 
     /**
