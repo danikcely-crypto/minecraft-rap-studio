@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mrs",
+  "version": "${version}",
+  "name": "Minecraft Rap Studio",
+  "description": "A modular music production studio and hip-hop ecosystem inside Minecraft.",
+  "authors": ["MRS Contributors"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.danikcely.mrs.MinecraftRapStudio"],
+    "client": ["com.danikcely.mrs.client.MinecraftRapStudioClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
