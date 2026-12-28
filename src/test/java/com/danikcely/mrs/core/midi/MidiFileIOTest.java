@@ -1,6 +1,13 @@
 package com.danikcely.mrs.core.midi;
 
 import org.junit.jupiter.api.Test;
+import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.PlaylistClip;
+import com.danikcely.mrs.core.time.TempoChange;
+import com.danikcely.mrs.core.time.TempoMap;
+import javax.sound.midi.MetaMessage;
+import javax.sound.midi.ShortMessage;
+import java.util.Map;
 import org.junit.jupiter.api.io.TempDir;
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiSystem;
@@ -31,6 +38,60 @@ class MidiFileIOTest {
         assertEquals(first.channel(), imported.pattern().notes().get(0).channel());
         assertEquals(first.durationTicks(), imported.pattern().notes().get(0).durationTicks());
         assertEquals(second.startTick(), imported.pattern().notes().get(1).startTick());
+    }
+
+    @Test void exportsPlaylistClipsWithTrimsMutedClipsAndTempoChanges() throws Exception {
+        UUID patternId = UUID.randomUUID();
+        var pattern = new MidiPattern(patternId, "Phrase", 1920, List.of(
+                new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480),
+                new MidiNote(UUID.randomUUID(), 64, 90, 1, 480, 480)));
+        UUID mutedPatternId = UUID.randomUUID();
+        var mutedPattern = new MidiPattern(mutedPatternId, "Muted", 960, List.of(
+                new MidiNote(UUID.randomUUID(), 72, 110, 0, 0, 960)));
+        var playlist = new Playlist(UUID.randomUUID(), "Arrangement", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 960, 480, 1.0, false, 240),
+                new PlaylistClip(UUID.randomUUID(), mutedPatternId, 0, 960, 1.0, true)));
+        var tempo = new TempoMap(List.of(new TempoChange(0, 120), new TempoChange(1920, 90)));
+        Path file = tempDir.resolve("arrangement.mid");
+
+        MidiFileIO.writePlaylist(file, playlist, Map.of(patternId, pattern, mutedPatternId, mutedPattern),
+                tempo, 3, 4);
+
+        Sequence exported = MidiSystem.getSequence(file.toFile());
+        assertEquals(Sequence.PPQ, exported.getDivisionType());
+        assertEquals(960, exported.getResolution());
+        assertEquals(2, exported.getTracks().length);
+        int noteOns = 0;
+        int noteOffs = 0;
+        List<Long> noteStarts = new java.util.ArrayList<>();
+        for (int i = 0; i < exported.getTracks()[1].size(); i++) {
+            var event = exported.getTracks()[1].get(i);
+            if (event.getMessage() instanceof ShortMessage message) {
+                if (message.getCommand() == ShortMessage.NOTE_ON && message.getData2() > 0) {
+                    noteOns++;
+                    noteStarts.add(event.getTick());
+                }
+                if (message.getCommand() == ShortMessage.NOTE_OFF) noteOffs++;
+            }
+        }
+        assertEquals(2, noteOns);
+        assertEquals(2, noteOffs);
+        assertEquals(List.of(960L, 1200L), noteStarts);
+
+        int tempoEvents = 0;
+        boolean hasThreeFour = false;
+        for (int i = 0; i < exported.getTracks()[0].size(); i++) {
+            var message = exported.getTracks()[0].get(i).getMessage();
+            if (message instanceof MetaMessage meta) {
+                if (meta.getType() == 0x51) tempoEvents++;
+                if (meta.getType() == 0x58) {
+                    byte[] data = meta.getData();
+                    hasThreeFour = (data[0] & 0xff) == 3 && data[1] == 2;
+                }
+            }
+        }
+        assertEquals(2, tempoEvents);
+        assertTrue(hasThreeFour);
     }
 
     @Test void importsOtherPpqResolutionsInto960Ticks() throws Exception {
