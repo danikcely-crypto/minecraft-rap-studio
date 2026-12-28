@@ -37,7 +37,7 @@ public final class PlaylistScreen extends Screen {
     private static final long SNAP_TICKS = 120;
 
     private final DawDocumentState state;
-    private final UUID playlistId;
+    private UUID playlistId;
     private final UUID sourcePatternId;
     private final Screen parent;
     private final Consumer<DawDocument> onClose;
@@ -72,9 +72,21 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     protected void init() {
+        addRenderableWidget(Button.builder(Component.literal("ADD TRACK"), button -> addTrack())
+                .bounds(width - 278, 10, 126, 22).build());
         addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
                 .bounds(width - 142, 10, 130, 22).build());
         loadExistingWaveforms();
+    }
+
+    private void addTrack() {
+        DawDocument before = state.get();
+        Playlist lane = new Playlist(UUID.randomUUID(), "Track " + (before.playlists().size() + 1), List.of());
+        DawDocument after = before.addPlaylist(lane);
+        history.execute(new DawDocumentEditCommand("Add Playlist track", state, before, after));
+        playlistId = lane.id();
+        activeClip = null;
+        status = "Added " + lane.name();
     }
 
     private Playlist playlist() {
@@ -179,12 +191,16 @@ public final class PlaylistScreen extends Screen {
         int bottom = height - 34;
         g.fill(0, HEADER, LABEL_WIDTH, bottom, 0xFF191B22);
         g.fill(LABEL_WIDTH, HEADER, right, bottom, 0xFF171920);
+        List<Playlist> lanes = state.get().playlists();
         for (int lane = 0; lane < 8; lane++) {
             int y = HEADER + lane * LANE_HEIGHT;
             if (y + LANE_HEIGHT > bottom) break;
-            g.fill(0, y, LABEL_WIDTH, y + LANE_HEIGHT - 1, lane % 2 == 0 ? 0xFF242730 : 0xFF20232B);
-            g.text(font, lane == 0 ? playlist().name() : "LANE " + (lane + 1),
-                    10, y + 18, lane == 0 ? 0xFFFFA45C : 0xFFB8BBC5, lane == 0);
+            Playlist laneData = lane < lanes.size() ? lanes.get(lane) : null;
+            boolean selectedLane = laneData != null && laneData.id().equals(playlistId);
+            int laneColor = selectedLane ? 0xFF34303A : (lane % 2 == 0 ? 0xFF242730 : 0xFF20232B);
+            g.fill(0, y, LABEL_WIDTH, y + LANE_HEIGHT - 1, laneColor);
+            g.text(font, laneData == null ? "+ ADD TRACK" : laneData.name(),
+                    10, y + 18, selectedLane ? 0xFFFFA45C : 0xFFB8BBC5, selectedLane);
             g.fill(LABEL_WIDTH, y + LANE_HEIGHT - 1, right, y + LANE_HEIGHT, 0xFF343843);
         }
 
@@ -199,13 +215,16 @@ public final class PlaylistScreen extends Screen {
             g.text(font, "BAR " + (bar + 1), x + 4, HEADER - 13, 0xFF9DA2AE, false);
         }
 
-        for (PlaylistClip clip : playlist().clips()) {
+        for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
+          Playlist laneData = lanes.get(laneIndex);
+          for (PlaylistClip clip : (laneData.id().equals(playlistId) && dragPreview != null
+                  ? dragPreview : laneData).clips()) {
             int x = LABEL_WIDTH + (int)Math.round((clip.startTick() - viewStartTick) * pixelsPerTick);
             int x2 = LABEL_WIDTH + (int)Math.round((clip.endTick() - viewStartTick) * pixelsPerTick);
             if (x2 < LABEL_WIDTH || x > right) continue;
             int left = Math.max(LABEL_WIDTH + 1, x);
             int r = Math.max(left + 5, Math.min(right - 1, x2));
-            int y = HEADER + 8;
+            int y = HEADER + laneIndex * LANE_HEIGHT + 8;
             int color = clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
             g.fill(left, y, r, y + 30, color);
             g.fill(left, y, r, y + 3, 0xFFFFD1A0);
@@ -225,6 +244,7 @@ public final class PlaylistScreen extends Screen {
                 g.text(font, (audioClip ? "AUDIO" : "MIDI") + "  •  " + (clip.lengthTicks() / 960) + " beats",
                         left + 6, y + 11, 0xFFFFFFFF, true);
             }
+          }
         }
         g.text(font, status, 12, height - 18, 0xFFB8BBC5, false);
     }
@@ -233,9 +253,25 @@ public final class PlaylistScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x();
         double y = event.y();
-        if (x < LABEL_WIDTH || x >= width - 18 || y < HEADER || y >= height - 34)
+        if (y < HEADER || y >= height - 34 || x >= width - 18)
             return super.mouseClicked(event, doubleClick);
-
+        int laneIndex = Math.max(0, (int) ((y - HEADER) / LANE_HEIGHT));
+        List<Playlist> lanes = state.get().playlists();
+        if (laneIndex >= 8) return true;
+        if (laneIndex >= lanes.size()) {
+            if (event.button() == 0) addTrack();
+            return true;
+        }
+        if (x < LABEL_WIDTH) {
+            if (event.button() == 0) {
+                playlistId = lanes.get(laneIndex).id();
+                activeClip = null;
+                dragPreview = null;
+                status = "Selected " + playlist().name();
+            }
+            return true;
+        }
+        playlistId = lanes.get(laneIndex).id();
         long tick = snap(viewStartTick + Math.max(0, Math.round((x - LABEL_WIDTH) / pixelsPerTick)));
         PlaylistClip hit = clipAt(x, y);
         if (event.button() == 1) {
@@ -423,9 +459,9 @@ public final class PlaylistScreen extends Screen {
     }
 
     private PlaylistClip clipAt(double x, double y) {
-        if (y < HEADER || y >= HEADER + LANE_HEIGHT) return null;
+        if (y < HEADER || y >= height - 34) return null;
         long tick = viewStartTick + Math.max(0, Math.round((x - LABEL_WIDTH) / pixelsPerTick));
-        return playlist().clips().stream().filter(c -> tick >= c.startTick() && tick < c.endTick())
+        return playlist().clips().stream().filter(clip -> tick >= clip.startTick() && tick < clip.endTick())
                 .findFirst().orElse(null);
     }
 
