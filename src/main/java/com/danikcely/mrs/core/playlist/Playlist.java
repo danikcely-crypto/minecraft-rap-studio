@@ -39,7 +39,7 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         Objects.requireNonNull(clipId, "clipId");
         var updated = clips.stream().filter(clip -> !clip.id().equals(clipId)).toList();
         if (updated.size() == clips.size()) throw new IllegalArgumentException("Clip not found: " + clipId);
-        return new Playlist(id, name, updated, instrumentId);
+        return new Playlist(id, name, updated, instrumentId, mixerChannelId);
     }
 
     public Playlist move(UUID clipId, long newStartTick) {
