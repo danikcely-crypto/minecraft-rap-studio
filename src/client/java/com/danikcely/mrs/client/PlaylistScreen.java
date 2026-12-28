@@ -698,7 +698,7 @@ public final class PlaylistScreen extends Screen {
             return true;
         }
         if ((modifiers & 2) != 0 && !selectedClips.isEmpty()
-                && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261 || key == 265 || key == 264)) {
+                && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261 || key == 265 || key == 264 || key == 70 || key == 71)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             List<PlaylistClip> targets = beforeLane.clips().stream()
                     .filter(clip -> selectedClips.contains(clip.id())).toList();
@@ -724,6 +724,14 @@ public final class PlaylistScreen extends Screen {
                         afterLane = afterLane.setGain(clip.id(), gain);
                     }
                     status = "Adjusted gain for " + targets.size() + " selected clip(s)";
+                } else if (key == 70 || key == 71) {
+                    long delta = (modifiers & 1) != 0 ? -snapTicks : snapTicks;
+                    Set<UUID> targetIds = targets.stream().map(PlaylistClip::id)
+                            .collect(java.util.stream.Collectors.toSet());
+                    afterLane = key == 70 ? afterLane.adjustFadeIn(targetIds, delta)
+                            : afterLane.adjustFadeOut(targetIds, delta);
+                    status = (key == 70 ? "Adjusted fade-in for " : "Adjusted fade-out for ")
+                            + targets.size() + " selected clip(s) by " + delta + " ticks";
                 } else if (key == 68) {
                     long groupStart = targets.stream().mapToLong(PlaylistClip::startTick).min().orElse(0);
                     long groupEnd = targets.stream().mapToLong(PlaylistClip::endTick).max().orElse(groupStart);
