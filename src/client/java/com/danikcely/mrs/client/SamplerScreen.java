@@ -337,8 +337,8 @@ public final class SamplerScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         int modifiers = event.modifiers();
-        if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = "Undo"; return true; }
-        if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = "Redo"; return true; }
+        if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = Component.translatable("ui.mrs.common.undo").getString(); return true; }
+        if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = Component.translatable("ui.mrs.common.redo").getString(); return true; }
         if (key == 75) { splitKeyZone(); return true; }
         if (key == 86) { splitVelocityZone(); return true; }
         if (key == 261 && selectedAssetId != null) {
