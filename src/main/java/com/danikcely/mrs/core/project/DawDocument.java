@@ -7,6 +7,7 @@ import com.danikcely.mrs.core.sampler.SampleAsset;
 import com.danikcely.mrs.core.sampler.SampleLibrary;
 import com.danikcely.mrs.core.sampler.SamplerInstrument;
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.VocalComping;
 import com.danikcely.mrs.core.sequencer.StepPattern;
 import com.danikcely.mrs.core.time.TempoMap;
 
@@ -164,6 +165,17 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         Objects.requireNonNull(playlistId, "playlistId");
         return playlists.stream().filter(item -> item.id().equals(playlistId)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Playlist not found: " + playlistId));
+    }
+
+    /** Creates a non-destructive vocal comp lane from selected regions across take lanes. */
+    public DawDocument addVocalComp(java.util.UUID compId, String name,
+                                    List<VocalComping.Region> regions) {
+        Objects.requireNonNull(regions, "regions");
+        List<java.util.UUID> takeIds = regions.stream().map(VocalComping.Region::takePlaylistId)
+                .distinct().toList();
+        List<Playlist> takes = takeIds.stream().map(this::playlist).toList();
+        Playlist comp = VocalComping.assemble(compId, name, takes, regions);
+        return addPlaylist(comp);
     }
 
     /** Creates an arrangement clip linked to a MIDI pattern and adds it to the selected lane. */
