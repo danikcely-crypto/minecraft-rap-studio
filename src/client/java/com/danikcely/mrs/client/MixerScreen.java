@@ -34,7 +34,7 @@ public final class MixerScreen extends Screen {
     private String status = "FX: +/- wet, [ ] param, B bypass, X remove, ↑↓ order • SEND: +/- level, S mode, T target, R remove";
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
-        super(Component.literal("MRS Mixer"));
+        super(Component.translatable("ui.mrs.mixer.title"));
         this.state = new DawDocumentState(initial);
         this.parent = parent;
         this.onClose = onClose;
@@ -48,13 +48,13 @@ public final class MixerScreen extends Screen {
         g.fill(0, 0, width, 42, 0xFF1A1C22);
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         super.extractRenderState(g);
-        g.text(font, "MRS  /  MIXER", 16, 15, 0xFFFF963F, true);
+        g.text(font, Component.translatable("ui.mrs.mixer.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.fill(18, 52, 132, 84, 0xFFB85D22);
-        g.text(font, "+ ADD CHANNEL", 27, 65, 0xFFFFFFFF, true);
+        g.text(font, Component.translatable("ui.mrs.mixer.add_channel"), 27, 65, 0xFFFFFFFF, true);
         g.text(font, "MASTER  /  " + (mixer().channels().size() - 1) + " INSERTS",
                 146, 65, 0xFFE0E2E8, true);
-        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", Math.max(18, width - 210), 65, 0xFF9297A3, false);
-        g.text(font, "SELECT CHANNEL NAME  •  CLICK VOL/PAN TO SET  •  RIGHT CLICK CHANNEL TO REMOVE",
+        g.text(font, Component.translatable("ui.mrs.common.undo_redo"), Math.max(18, width - 210), 65, 0xFF9297A3, false);
+        g.text(font, Component.translatable("ui.mrs.mixer.help"),
                 18, 91, 0xFF858B98, false);
 
         int index = 0;
@@ -90,9 +90,9 @@ public final class MixerScreen extends Screen {
                     .anyMatch(send -> send.targetChannelId().equals(mixer().masterChannelId()));
             g.fill(width - 214, y + 9, width - 164, y + 48,
                     sendsToMaster ? 0xFFB87924 : 0xFF303640);
-            g.text(font, "SEND " + channel.sends().size(), width - 207, y + 24, 0xFFFFFFFF, true);
+            g.text(font, Component.translatable("ui.mrs.mixer.send_count", channel.sends().size()), width - 207, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 132, y + 9, width - 78, y + 48, channel.muted() ? 0xFF9B3F37 : 0xFF303640);
-            g.text(font, channel.muted() ? "MUTED" : "MUTE", width - 124, y + 24, 0xFFFFFFFF, true);
+            g.text(font, Component.translatable(channel.muted() ? "ui.mrs.mixer.muted" : "ui.mrs.mixer.mute"), width - 124, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 70, y + 9, width - 18, y + 48, channel.solo() ? 0xFFB87924 : 0xFF303640);
             g.text(font, channel.solo() ? "SOLO" : "SOLO", width - 62, y + 24, 0xFFFFFFFF, true);
         }
