@@ -100,7 +100,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Import samples with the native file picker into the managed project sample directory.
 - Browse sample metadata, asynchronously generate waveform peak previews, and create a full-keyboard sampler instrument from a selected sample.
 - Save a portable .mcrap archive directly from the Sampler page.
-- Audio playback and detailed zone editing remain future work.
+- Selected samples can be auditioned through Java Sound; keyboard and velocity zones can be split with K/V shortcuts.
 
 
 ### Sample audition
