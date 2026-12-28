@@ -55,5 +55,14 @@
   "ui.mrs.sampler.button.create_instrument": "СТВАРЫЦЬ ІНСТРУМЕНТ",
   "ui.mrs.sampler.button.preview": "ПРАСЛУХАЦЬ",
   "ui.mrs.sampler.button.save_project": "ЗАХАВАЦЬ ПРАЕКТ",
-  "ui.mrs.sampler.button.adsr": "ADSR"
+  "ui.mrs.sampler.button.adsr": "ADSR",
+  "ui.mrs.mixer.status_hint": "ЭФЕКТЫ: +/- wet, [ ] параметр, B абыход, X выдаліць, ↑↓ парадак • SEND: +/- узровень, S рэжым, T мэта, R выдаліць",
+  "ui.mrs.mixer.master_inserts": "МАЙСТАР  /  %s ЭФЕКТАЎ",
+  "ui.mrs.mixer.solo": "СОЛА",
+  "ui.mrs.piano_roll.status_hint": "ЛКМ: дадаць/перамясціць ноту • ПКМ: выдаліць • Пацягні край ноты: змяніць даўжыню",
+  "ui.mrs.piano_roll.bar": "ТАКТ %s",
+  "ui.mrs.sequencer.status_hint": "Націсні на крок, каб уключыць • ПКМ ачышчае • Колца мяняе velocity",
+  "ui.mrs.sampler.waveform_hint": "Абяры сэмпл для аналізу хвалі",
+  "ui.mrs.sampler.status_hint": "Імпартуй сэмпл, абяры яго і ствары інструмент",
+  "ui.mrs.sampler.sample_count": "СЭМПЛЫ  %s"
 }
