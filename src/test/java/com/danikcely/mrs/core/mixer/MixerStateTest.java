@@ -146,4 +146,68 @@ class MixerStateTest {
         assertEquals(bus, state.withMaster(bus).masterChannelId());
         assertThrows(IllegalArgumentException.class, () -> state.withMaster(UUID.randomUUID()));
     }
+
+    @Test void rejectsSelfRoutingAndDuplicateChannelIds() {
+        UUID master = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class, () -> new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false,
+                        List.of(new MixerSend(master, 0.5, false)))), master));
+        MixerChannel first = new MixerChannel(master, "First", 1, 0, false, false, List.of());
+        MixerChannel duplicate = new MixerChannel(master, "Second", 1, 0, false, false, List.of());
+        assertThrows(IllegalArgumentException.class, () -> new MixerState(List.of(first, duplicate), master));
+    }
+
+    @Test void removingChannelAlsoRemovesEveryIncomingSend() {
+        UUID master = UUID.randomUUID(), bus = UUID.randomUUID(), drums = UUID.randomUUID(), bass = UUID.randomUUID();
+        MixerState state = new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false, List.of()),
+                new MixerChannel(bus, "Bus", 1, 0, false, false, List.of()),
+                new MixerChannel(drums, "Drums", 1, 0, false, false, List.of(new MixerSend(bus, 0.5, false))),
+                new MixerChannel(bass, "Bass", 1, 0, false, false, List.of(new MixerSend(bus, 0.7, true)))
+        ), master);
+        MixerState updated = state.removeChannel(bus);
+        assertTrue(updated.channel(drums).sends().isEmpty());
+        assertTrue(updated.channel(bass).sends().isEmpty());
+        assertEquals(4, state.channels().size(), "Removing a channel must not mutate the source graph");
+    }
+
+    @Test void replacingSendKeepsChannelEffectsAndOtherControls() {
+        UUID master = UUID.randomUUID(), bus = UUID.randomUUID(), returnId = UUID.randomUUID();
+        MixerEffect eq = MixerEffect.eq(900, 2, 0.4);
+        MixerChannel source = new MixerChannel(bus, "Bus", 0.8, -0.2, false, true, List.of(), List.of(eq));
+        MixerState state = new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false, List.of()), source,
+                new MixerChannel(returnId, "Return", 1, 0, false, false, List.of())
+        ), master);
+        MixerChannel updated = state.withSend(bus, new MixerSend(returnId, 0.6, true)).channel(bus);
+        assertEquals(List.of(eq), updated.effects());
+        assertEquals(0.8, updated.volume());
+        assertEquals(-0.2, updated.pan());
+        assertTrue(updated.solo());
+        assertEquals(returnId, updated.sends().getFirst().targetChannelId());
+    }
+
+    @Test void immutableGraphSnapshotsDoNotShareMutableChannelLists() {
+        UUID master = UUID.randomUUID(), insert = UUID.randomUUID();
+        var input = new java.util.ArrayList<MixerChannel>();
+        input.add(new MixerChannel(master, "Master", 1, 0, false, false, List.of()));
+        MixerState state = new MixerState(input, master);
+        input.add(new MixerChannel(insert, "Insert", 1, 0, false, false, List.of()));
+        assertEquals(1, state.channels().size());
+        assertThrows(UnsupportedOperationException.class, () -> state.channels().clear());
+    }
+
+    @Test void addingSendThatWouldCreateLongerFeedbackCycleIsRejected() {
+        UUID master = UUID.randomUUID(), a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        MixerState state = new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false, List.of()),
+                new MixerChannel(a, "A", 1, 0, false, false, List.of(new MixerSend(b, 1, false))),
+                new MixerChannel(b, "B", 1, 0, false, false, List.of(new MixerSend(c, 1, false))),
+                new MixerChannel(c, "C", 1, 0, false, false, List.of())
+        ), master);
+        assertThrows(IllegalArgumentException.class,
+                () -> state.withSend(c, new MixerSend(a, 0.5, false)));
+        assertTrue(state.channel(c).sends().isEmpty());
+    }
+
 }
