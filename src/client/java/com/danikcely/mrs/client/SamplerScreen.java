@@ -103,30 +103,30 @@ public final class SamplerScreen extends Screen {
             history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
             selectedAssetId = asset.id();
             analyzeSelected();
-            status = "Imported " + asset.name();
+            status = Component.translatable("ui.mrs.sampler.status.imported", asset.name()).getString();
         } catch (IOException | RuntimeException exception) {
-            status = "Import failed: " + exception.getMessage();
+            status = Component.translatable("ui.mrs.sampler.status.import_failed", exception.getMessage()).getString();
         }
     }
 
     private void previewSelected() {
         SampleAsset asset = selectedAsset();
         if (asset == null) {
-            status = "Select a sample first";
+            status = Component.translatable("ui.mrs.sampler.status.select_sample").getString();
             return;
         }
         try {
             previewPlayer.play(projectDirectory.resolve(asset.relativePath()).normalize());
-            status = "Preview requested: " + asset.name();
+            status = Component.translatable("ui.mrs.sampler.status.preview_requested", asset.name()).getString();
         } catch (IOException exception) {
-            status = "Preview failed: " + exception.getMessage();
+            status = Component.translatable("ui.mrs.sampler.status.preview_failed", exception.getMessage()).getString();
         }
     }
 
     private void createInstrument() {
         SampleAsset asset = selectedAsset();
         if (asset == null) {
-            status = "Select a sample first";
+            status = Component.translatable("ui.mrs.sampler.status.select_sample").getString();
             return;
         }
         SampleRegion region = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
@@ -136,12 +136,12 @@ public final class SamplerScreen extends Screen {
         var updated = document().addSamplerInstrument(instrument);
         history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
         selectedInstrumentId = instrument.id();
-        status = "Created " + instrument.name() + " • full keyboard zone";
+        status = Component.translatable("ui.mrs.sampler.status.instrument_created", instrument.name()).getString();
     }
 
     private void cycleEnvelope() {
         if (selectedInstrumentId == null) {
-            status = "Create an instrument first";
+            status = Component.translatable("ui.mrs.sampler.status.create_instrument_first").getString();
             return;
         }
         SamplerInstrument instrument = document().sampleLibrary().instrument(selectedInstrumentId);
@@ -154,21 +154,21 @@ public final class SamplerScreen extends Screen {
         SamplerInstrument changed = instrument.withEnvelope(presets[envelopePreset]);
         var updated = document().replaceSamplerInstrument(changed);
         history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
-        status = "ADSR preset " + (envelopePreset + 1) + " saved to " + instrument.name();
+        status = Component.translatable("ui.mrs.sampler.status.adsr_saved", envelopePreset + 1, instrument.name()).getString();
     }
 
     private void splitKeyZone() {
         SamplerInstrument instrument = selectedInstrument();
         if (instrument == null || instrument.regions().isEmpty()) {
-            status = "Create an instrument with a sample first";
+            status = Component.translatable("ui.mrs.sampler.status.instrument_sample_first").getString();
             return;
         }
         if (instrument.regions().size() != 1) {
-            status = "Key split currently requires exactly one region";
+            status = Component.translatable("ui.mrs.sampler.status.key_split_one_region").getString();
             return;
         }
         SampleRegion source = instrument.regions().getFirst();
-        if (source.lowKey() >= source.highKey()) { status = "Key zone is too small to split"; return; }
+        if (source.lowKey() >= source.highKey()) { status = Component.translatable("ui.mrs.sampler.status.key_zone_small").getString(); return; }
         int middle = (source.lowKey() + source.highKey()) / 2;
         SampleRegion lower = source;
         if (lower.rootKey() > middle) lower = lower.withRootKey(middle);
@@ -184,15 +184,15 @@ public final class SamplerScreen extends Screen {
     private void splitVelocityZone() {
         SamplerInstrument instrument = selectedInstrument();
         if (instrument == null || instrument.regions().isEmpty()) {
-            status = "Create an instrument with a sample first";
+            status = Component.translatable("ui.mrs.sampler.status.instrument_sample_first").getString();
             return;
         }
         if (instrument.regions().size() != 1) {
-            status = "Velocity split currently requires exactly one region";
+            status = Component.translatable("ui.mrs.sampler.status.velocity_split_one_region").getString();
             return;
         }
         SampleRegion source = instrument.regions().getFirst();
-        if (source.lowVelocity() >= source.highVelocity()) { status = "Velocity zone is too small to split"; return; }
+        if (source.lowVelocity() >= source.highVelocity()) { status = Component.translatable("ui.mrs.sampler.status.velocity_zone_small").getString(); return; }
         int middle = (source.lowVelocity() + source.highVelocity()) / 2;
         SampleRegion lower = source.withVelocityRange(source.lowVelocity(), middle);
         SampleRegion upper = new SampleRegion(UUID.randomUUID(), source.assetId(), source.rootKey(),
@@ -244,9 +244,9 @@ public final class SamplerScreen extends Screen {
         String safeName = document().project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
         try {
             ProjectArchive.save(projectDirectory.resolve(safeName + ".mcrap"), document());
-            status = "Saved portable project archive";
+            status = Component.translatable("ui.mrs.sampler.status.archive_saved").getString();
         } catch (IOException exception) {
-            status = "Save failed: " + exception.getMessage();
+            status = Component.translatable("ui.mrs.sampler.status.save_failed", exception.getMessage()).getString();
         }
     }
 
@@ -310,7 +310,7 @@ public final class SamplerScreen extends Screen {
                         panelLeft + 16, panelTop + 76, 0xFFB8BBC5, false);
                 g.text(font, Component.translatable("ui.mrs.sampler.help"),
                         panelLeft + 16, panelTop + 96, 0xFF858A96, false);
-                g.text(font, "REGIONS  " + instrument.regions().size(), panelLeft + 16, panelTop + 114,
+                g.text(font, Component.translatable("ui.mrs.sampler.regions", instrument.regions().size()), panelLeft + 16, panelTop + 114,
                         0xFFB8BBC5, false);
             }
         }
@@ -326,7 +326,7 @@ public final class SamplerScreen extends Screen {
             if (index >= 0 && index < document().sampleLibrary().assets().size()) {
                 selectedAssetId = document().sampleLibrary().assets().get(index).id();
                 analyzeSelected();
-                status = "Selected " + selectedAsset().name();
+                status = Component.translatable("ui.mrs.sampler.status.selected", selectedAsset().name()).getString();
                 return true;
             }
         }
@@ -342,7 +342,7 @@ public final class SamplerScreen extends Screen {
         if (key == 75) { splitKeyZone(); return true; }
         if (key == 86) { splitVelocityZone(); return true; }
         if (key == 261 && selectedAssetId != null) {
-            status = "Sample assets used by instruments cannot be removed";
+            status = Component.translatable("ui.mrs.sampler.status.asset_in_use").getString();
             return true;
         }
         return super.keyPressed(event);
