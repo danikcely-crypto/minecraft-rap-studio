@@ -1,0 +1,60 @@
+package com.danikcely.mrs.audio;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class PcmTransportTest {
+    @Test void playsRenderedPcmAndStopsAtEnd() {
+        PcmTransport transport = new PcmTransport(new float[]{1, -1, 0.5f, -0.5f});
+        transport.play();
+        float[] output = new float[6];
+        transport.render(output, 3);
+        assertArrayEquals(new float[]{1, -1, 0.5f, -0.5f, 0, 0}, output);
+        assertEquals(2, transport.positionFrames());
+        assertTrue(transport.isFinished());
+        assertFalse(transport.isPlaying());
+    }
+
+    @Test void pauseHoldsPlayheadAndProducesSilence() {
+        PcmTransport transport = new PcmTransport(new float[]{0.25f, -0.25f, 0.5f, -0.5f});
+        transport.play();
+        float[] first = new float[2];
+        transport.render(first, 1);
+        transport.pause();
+        float[] paused = new float[2];
+        transport.render(paused, 1);
+        assertArrayEquals(new float[]{0, 0}, paused);
+        assertEquals(1, transport.positionFrames());
+    }
+
+    @Test void seekAndStopResetPosition() {
+        PcmTransport transport = new PcmTransport(new float[]{0.1f, 0.1f, 0.2f, 0.2f, 0.3f, 0.3f});
+        transport.seek(2);
+        assertEquals(2, transport.positionFrames());
+        transport.play();
+        float[] output = new float[2];
+        transport.render(output, 1);
+        assertArrayEquals(new float[]{0.3f, 0.3f}, output);
+        transport.stop();
+        assertEquals(0, transport.positionFrames());
+        assertFalse(transport.isPlaying());
+    }
+
+    @Test void rejectsInvalidSeekAndOddStereoBuffers() {
+        assertThrows(IllegalArgumentException.class, () -> new PcmTransport(new float[]{1}));
+        PcmTransport transport = new PcmTransport(new float[]{0, 0});
+        assertThrows(IllegalArgumentException.class, () -> transport.seek(2));
+        assertThrows(IllegalArgumentException.class, () -> transport.render(new float[1], 1));
+    }
+
+    @Test void restartAfterEndStartsFromBeginning() {
+        PcmTransport transport = new PcmTransport(new float[]{0.75f, -0.75f});
+        transport.play();
+        transport.render(new float[2], 1);
+        assertTrue(transport.isFinished());
+        transport.play();
+        float[] output = new float[2];
+        transport.render(output, 1);
+        assertArrayEquals(new float[]{0.75f, -0.75f}, output);
+    }
+}
