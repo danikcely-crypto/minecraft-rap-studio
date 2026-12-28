@@ -2,7 +2,7 @@
 
 The .mcrap extension is a ZIP container with two required UTF-8 JSON entries:
 
-- manifest.json: format version, project UUID, project name and creation timestamp.
+- manifest.json: format version, project UUID, project name, creation timestamp and SHA-256 digest of project.json.
 - project.json: the complete DAW document (project, tempo map, MIDI patterns, step patterns, playlists and automation lanes).
 
 The current ProjectArchive implementation writes to a temporary file and atomically replaces the destination where the filesystem supports it. Loading validates the format version and manifest identity before returning a document.
