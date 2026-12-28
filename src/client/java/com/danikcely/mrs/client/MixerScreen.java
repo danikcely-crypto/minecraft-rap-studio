@@ -4,6 +4,7 @@ import com.danikcely.mrs.core.history.CommandHistory;
 import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.mixer.MixerChannel;
+import com.danikcely.mrs.core.mixer.MixerEffect;
 import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.mixer.MixerSend;
 import com.danikcely.mrs.core.project.DawDocument;
@@ -26,7 +27,7 @@ public final class MixerScreen extends Screen {
     private final Screen parent;
     private final Consumer<DawDocument> onClose;
     private final CommandHistory history = new CommandHistory();
-    private String status = "Click volume or pan bars • M = mute • S = solo • Right click channel to remove";
+    private String status = "Click EQ / DLY / REV chips to toggle effects • Mute / Solo / Sends";
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.literal("MRS Mixer"));
@@ -59,6 +60,9 @@ public final class MixerScreen extends Screen {
             g.fill(16, y, 19, y + ROW_HEIGHT - 5, channel.id().equals(mixer().masterChannelId())
                     ? 0xFFFF963F : 0xFF555B68);
             g.text(font, channel.name(), 28, y + 9, 0xFFF0F1F4, true);
+            drawEffectChip(g, channel, MixerEffect.Type.EQ, "EQ", 28, y);
+            drawEffectChip(g, channel, MixerEffect.Type.DELAY, "DLY", 56, y);
+            drawEffectChip(g, channel, MixerEffect.Type.REVERB, "REV", 92, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -109,6 +113,12 @@ public final class MixerScreen extends Screen {
             return true;
         }
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (y >= TOP + index * ROW_HEIGHT + 41 && y < TOP + index * ROW_HEIGHT + 57) {
+            if (x >= 28 && x < 54) toggleEffect(channel, MixerEffect.Type.EQ);
+            else if (x >= 56 && x < 90) toggleEffect(channel, MixerEffect.Type.DELAY);
+            else if (x >= 92 && x < 124) toggleEffect(channel, MixerEffect.Type.REVERB);
+            return true;
+        }
 
         int volumeLeft = LABEL_WIDTH;
         int volumeRight = Math.max(volumeLeft + 80, width - 300);
@@ -149,6 +159,33 @@ public final class MixerScreen extends Screen {
             status = channel.name() + (channel.solo() ? " solo off" : " solo on");
         }
         return true;
+    }
+
+    private void drawEffectChip(GuiGraphicsExtractor g, MixerChannel channel,
+                                 MixerEffect.Type type, String label, int x, int y) {
+        boolean active = channel.effects().stream().anyMatch(effect -> effect.type() == type && effect.enabled());
+        g.fill(x, y + 42, x + (label.equals("DLY") ? 32 : 24), y + 56,
+                active ? 0xFF9A541F : 0xFF303640);
+        g.text(font, label, x + 3, y + 45, active ? 0xFFFFFFFF : 0xFF9BA1AD, true);
+    }
+
+    private void toggleEffect(MixerChannel channel, MixerEffect.Type type) {
+        MixerEffect existing = channel.effects().stream()
+                .filter(effect -> effect.type() == type).findFirst().orElse(null);
+        MixerChannel updated;
+        if (existing == null) {
+            MixerEffect effect = switch (type) {
+                case EQ -> MixerEffect.eq(1200.0, 3.0, 0.65);
+                case DELAY -> MixerEffect.delay(250.0, 0.35, 0.25);
+                case REVERB -> MixerEffect.reverb(0.55, 0.22);
+            };
+            updated = channel.withEffect(effect);
+            status = channel.name() + " " + type.name() + " added";
+        } else {
+            updated = channel.withoutEffect(existing.id());
+            status = channel.name() + " " + type.name() + " removed";
+        }
+        apply(mixer().replaceChannel(updated));
     }
 
     private void addChannel() {
