@@ -49,7 +49,8 @@
 - [x] Keyboard editing for effect wet amount, EQ frequency/gain, Delay time/feedback and Reverb room size
 - [x] Reorder effects in an insert chain and bypass/remove selected effects
 - [x] Basic send target cycling, send level adjustment and pre/post-fader toggle in Mixer UI
-- [ ] Mixer advanced: routing matrix, live metering, groups, sidechain and browser panels
+- [x] Studio Master stereo Peak/RMS metering, peak hold and clipping indication
+- [ ] Mixer advanced: routing matrix, per-channel live metering, groups, sidechain and browser panels
 
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
@@ -193,7 +194,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Audio input/recording and microphone monitoring
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
 - [x] PLAY MIX / PAUSE / STOP controls connected to asynchronous full-arrangement desktop playback transport
-- [ ] Playhead visualization, seek/loop controls and live MIDI event scheduling
+- [x] Studio playhead visualization, transport time readout and click-to-seek for pre-rendered PCM
+- [ ] Loop regions and live MIDI event scheduling
 
 
 ### PCM playback transport

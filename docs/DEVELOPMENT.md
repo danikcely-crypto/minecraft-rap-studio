@@ -26,6 +26,12 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - Playback and WAV export use each lane's assigned instrument, falling back to the first project instrument when no assignment is set. The Studio PLAY MIX action renders the complete arrangement and applies the same offline mixer graph used by WAV exports.
 - Export runs asynchronously from the Studio screen for lane WAV, stems and summed `EXPORT MIX`. The offline mixer graph applies insert gain/pan/mute/solo, pre- and post-fader sends, implicit insert-to-Master routing, ordered EQ/Delay/Reverb effect chains and the Master bus once after summing. The Mixer UI selects effects and edits wet/primary/secondary parameters from the keyboard, supports bypass/removal and moves effects up/down in the chain. Send controls can cycle targets, adjust linear level and switch pre/post-fader taps. The graph renderer is also used for individual lane/stem exports. Audio clips, live callback-safe mixer DSP and send automation remain future work.
 
+## Studio transport and metering
+- `PcmTransport` analyzes rendered output blocks and publishes immutable stereo Peak/RMS snapshots, peak-hold values and clipping state.
+- The Studio screen polls the controller asynchronously at a throttled cadence; the controller coalesces pending refresh requests so a long offline render cannot accumulate an unbounded UI polling queue.
+- The Studio transport shows current/total time, a progress line and separate left/right Peak and RMS bars. Clicking the line seeks the pre-rendered transport.
+- Metering currently observes the final Master output only. Per-insert meters, loop regions, live MIDI scheduling and streaming playback remain future work.
+
 ## Known incomplete areas
 - Native low-latency audio backend, recording and VST3 host are not implemented. Desktop playback currently pre-renders the complete arrangement to a bounded PCM buffer before starting Java Sound.
 - Mixer graph is a validated immutable domain model. Offline WAV rendering executes insert routing, sends, EQ, Delay and Reverb. Live mixer processing and real-time-safe DSP are not implemented.

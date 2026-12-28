@@ -137,6 +137,7 @@ public final class DawAudioSession implements DawPlaybackController.Session {
     @Override
     public synchronized void seek(long frame) {
         ensureOpen();
+        transport.pause();
         transport.seek(frame);
         engine.stop();
     }
