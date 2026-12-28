@@ -87,6 +87,7 @@ class PlaylistTest {
         var edited = lane.move(clip.id(), 480).setGain(clip.id(), 0.6);
         assertEquals(instrumentId, edited.instrumentId());
         assertEquals(mixerChannelId, edited.mixerChannelId());
+        assertEquals(mixerChannelId, lane.remove(clip.id()).mixerChannelId());
         assertNull(new Playlist(UUID.randomUUID(), "Legacy", List.of()).mixerChannelId());
     }
 
