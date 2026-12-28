@@ -26,7 +26,7 @@ class TimeSignatureMapTest {
                 new TimeSignatureChange(7680, 3, 4)));
         assertEquals(3840, map.barStartTickAt(7000));
         assertEquals(10560, map.barStartTickAt(11000));
-        assertEquals(10560, map.nextBarTick(11000));
+        assertEquals(13440, map.nextBarTick(11000));
         assertEquals(7680, map.nextBarTick(7680));
     }
 
