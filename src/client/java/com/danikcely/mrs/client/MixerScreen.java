@@ -31,7 +31,7 @@ public final class MixerScreen extends Screen {
     private MixerEffect.Type selectedEffectType;
     private UUID selectedSendChannelId;
     private UUID selectedSendTargetId;
-    private String status = "Select EQ / DLY / REV • +/- wet • [ ] parameter • B bypass • X remove";
+    private String status = "FX: +/- wet, [ ] param, B bypass, X remove, ↑↓ order • SEND: +/- level, S mode, T target, R remove";
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.literal("MRS Mixer"));
