@@ -18,6 +18,20 @@ class MixerStateTest {
         assertFalse(state.isAudible(master));
     }
 
+    @Test void channelEditsAndRemovalPreserveEffectChains() {
+        UUID master = UUID.randomUUID();
+        UUID drums = UUID.randomUUID();
+        MixerEffect delay = MixerEffect.delay(180.0, 0.4, 0.3);
+        MixerChannel masterChannel = new MixerChannel(master, "Master", 1, 0, false, false, List.of());
+        MixerChannel drumsChannel = new MixerChannel(drums, "Drums", 1, 0, false, false, List.of())
+                .withEffect(delay);
+        MixerState state = new MixerState(List.of(masterChannel, drumsChannel), master);
+        assertEquals(List.of(delay), state.channel(drums).withVolume(0.7).effects());
+        assertEquals(List.of(delay), state.removeChannel(master).channel(master).effects());
+        assertTrue(new MixerChannel(UUID.randomUUID(), "Legacy", 1, 0, false, false, List.of())
+                .effects().isEmpty(), "The original constructor remains backwards compatible");
+    }
+
     @Test void rejectsFeedbackRouting() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
