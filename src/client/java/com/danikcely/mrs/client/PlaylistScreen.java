@@ -61,6 +61,8 @@ public final class PlaylistScreen extends Screen {
     private EditBox renameField;
     private boolean renameDialogOpen;
     private final List<VocalComping.Region> compRegions = new java.util.ArrayList<>();
+    private long compRangeStartTick = -1;
+    private long compRangeEndTick = -1;
 
     private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
@@ -276,7 +278,7 @@ public final class PlaylistScreen extends Screen {
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
         g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE  •  ,/. SNAP", 16, 106, 0xFF9297A3, false);
         g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  DEL DELETE  •  D DUPLICATE", 16, 118, 0xFF9297A3, false);
-        g.text(font, "A: ADD AUDIO CLIP TO COMP  •  C: BUILD COMP (" + compRegions.size() + ")", 16, 132, 0xFF75C9A8, false);
+        g.text(font, "1/2: SET COMP RANGE  •  A: ADD REGION  •  C: BUILD COMP (" + compRegions.size() + ")", 16, 132, 0xFF75C9A8, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -315,6 +317,16 @@ public final class PlaylistScreen extends Screen {
         if (cursorX >= LABEL_WIDTH && cursorX <= right) {
             g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);
             g.fill(cursorX - 3, HEADER - 2, cursorX + 4, HEADER + 5, 0xFFFFE08A);
+        }
+
+
+        if (compRangeStartTick >= 0) {
+            int markerX = LABEL_WIDTH + (int) Math.round((compRangeStartTick - viewStartTick) * pixelsPerTick);
+            if (markerX >= LABEL_WIDTH && markerX <= right) g.fill(markerX - 1, HEADER, markerX + 1, bottom, 0xFF61D6A8);
+        }
+        if (compRangeEndTick >= 0) {
+            int markerX = LABEL_WIDTH + (int) Math.round((compRangeEndTick - viewStartTick) * pixelsPerTick);
+            if (markerX >= LABEL_WIDTH && markerX <= right) g.fill(markerX - 1, HEADER, markerX + 1, bottom, 0xFFFFC56B);
         }
 
         if (transportPlayheadTick >= 0) {
@@ -504,13 +516,25 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 82) { openRenameDialog(); return true; }
+        if (key == 49) { compRangeStartTick = editCursorTick; status = "Comp region start: " + compRangeStartTick; return true; }
+        if (key == 50) { compRangeEndTick = editCursorTick; status = "Comp region end: " + compRangeEndTick; return true; }
         if (key == 65 && activeClip != null) {
             Playlist selectedLane = state.get().playlist(playlistId);
             PlaylistClip selected = selectedLane.clips().stream().filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
             if (selected == null) return true;
             boolean audioClip = state.get().sampleLibrary().assets().stream().anyMatch(asset -> asset.id().equals(selected.sourceId()));
             if (!audioClip) { status = "Comp selection supports audio clips only"; return true; }
-            VocalComping.Region region = new VocalComping.Region(playlistId, selected.id(), selected.startTick(), selected.endTick());
+            long regionStart = compRangeStartTick >= 0 && compRangeEndTick > compRangeStartTick
+                    ? compRangeStartTick : selected.startTick();
+            long regionEnd = compRangeStartTick >= 0 && compRangeEndTick > compRangeStartTick
+                    ? compRangeEndTick : selected.endTick();
+            if (regionStart < selected.startTick() || regionEnd > selected.endTick()) {
+                status = "Comp range must fit inside the selected audio clip";
+                return true;
+            }
+            VocalComping.Region region = new VocalComping.Region(playlistId, selected.id(), regionStart, regionEnd);
+            compRangeStartTick = -1;
+            compRangeEndTick = -1;
             if (compRegions.contains(region)) status = "This clip is already queued for the vocal comp";
             else { compRegions.add(region); status = "Added " + selectedLane.name() + " region to comp (" + compRegions.size() + ")"; }
             return true;
