@@ -142,7 +142,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
 - Missing patterns, invalid source ranges and excessive render durations are rejected.
-- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument and mixer insert assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. `EXPORT MIX` sums the rendered lanes and applies Master gain/mute once at the end. Mixer sends/effects, audio clips and live MIDI scheduling are not yet part of the render path.
+- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument and mixer insert assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. `EXPORT MIX` sums the rendered lanes and applies Master gain/mute once at the end. Pre/post-fader insert sends are executed in the master-mix render; effect chains, audio clips and live MIDI scheduling are not yet part of the render path.
 
 
 ### Desktop audio output
