@@ -115,17 +115,20 @@ class DawAudioExporterTest {
         var region = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
                 1, 127, 1.0, 0, false, 0, 0, false);
         var instrument = new SamplerInstrument(instrumentId, "Lead", List.of(region));
+        UUID bassInstrumentId = UUID.randomUUID();
+        var bassInstrument = new SamplerInstrument(bassInstrumentId, "Bass", List.of(region));
         UUID patternId = UUID.randomUUID();
         var pattern = new MidiPattern(patternId, "Phrase", 960, List.of(
                 new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480)));
         var first = new Playlist(UUID.randomUUID(), "Lead lane", List.of(
                 new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, false)));
         var second = new Playlist(UUID.randomUUID(), "Bass lane", List.of(
-                new PlaylistClip(UUID.randomUUID(), patternId, 960, 960, 1.0, false)));
+                new PlaylistClip(UUID.randomUUID(), patternId, 960, 960, 1.0, false)))
+                .withInstrument(bassInstrumentId);
         var silent = new Playlist(UUID.randomUUID(), "Muted lane", List.of(
                 new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, true)));
         var document = DawDocument.empty("Stem export")
-                .addSampleAsset(asset).addSamplerInstrument(instrument).addMidiPattern(pattern)
+                .addSampleAsset(asset).addSamplerInstrument(instrument).addSamplerInstrument(bassInstrument).addMidiPattern(pattern)
                 .addPlaylist(first).addPlaylist(second).addPlaylist(silent);
 
         var stems = DawAudioExporter.exportStems(document, instrumentId, projectDirectory,
