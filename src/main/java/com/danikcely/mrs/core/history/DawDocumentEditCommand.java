@@ -1,5 +1,6 @@
 package com.danikcely.mrs.core.history;
 
+import com.danikcely.mrs.core.automation.AutomationLane;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.sampler.SampleLibrary;
@@ -45,6 +46,27 @@ public final class DawDocumentEditCommand implements UndoableCommand {
         DawDocument before = state.get();
         return new DawDocumentEditCommand("Edit MIDI pattern", state, before,
                 before.replaceMidiPattern(replacement));
+    }
+
+    public static DawDocumentEditCommand addAutomationLane(DawDocumentState state, AutomationLane lane) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Add automation lane", state, before,
+                before.addAutomationLane(lane));
+    }
+
+    public static DawDocumentEditCommand replaceAutomationLane(DawDocumentState state, AutomationLane lane) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Edit automation lane", state, before,
+                before.replaceAutomationLane(lane));
+    }
+
+    public static DawDocumentEditCommand removeAutomationLane(DawDocumentState state, UUID laneId) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Remove automation lane", state, before,
+                before.removeAutomationLane(laneId));
     }
 
     public static DawDocumentEditCommand replaceMixerState(DawDocumentState state, MixerState replacement) {
