@@ -8,6 +8,7 @@
 - [x] Step-sequencer data model
 - [x] Playlist arrangement model and source-aware editing operations
 - [x] Automation lane model, curve evaluation and immutable point editing
+- [x] Mixer graph model with immutable channel editing and feedback-cycle validation
 - [x] Bounded undo/redo command history
 - [x] Audio API contracts
 - [x] Initial unit tests
@@ -35,7 +36,7 @@
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
 - [x] Step-sequencer event scheduling with probability and micro-timing
 - [x] Step pattern editing operations
-- [x] Mixer channel model with send validation
+- [x] Mixer channel graph editing and send-cycle validation
 - [ ] Native audio backend and device enumeration
 - [ ] Audio callback and scheduler
 - [ ] Sampler and built-in instruments
