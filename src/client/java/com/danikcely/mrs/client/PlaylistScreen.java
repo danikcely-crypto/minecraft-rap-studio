@@ -648,6 +648,35 @@ public final class PlaylistScreen extends Screen {
             status = "Duplicated lane: " + duplicateName;
             return true;
         }
+        if ((modifiers & 6) == 6 && (key == 265 || key == 264)) {
+            DawDocument before = state.get();
+            int delta = key == 265 ? -1 : 1;
+            DawDocument after = before.movePlaylist(playlistId, delta);
+            if (!before.equals(after)) {
+                history.execute(new DawDocumentEditCommand("Reorder Playlist lane", state, before, after));
+                status = delta < 0 ? "Moved lane up" : "Moved lane down";
+            } else {
+                status = "Lane is already at that boundary";
+            }
+            return true;
+        }
+        if ((modifiers & 6) == 6 && key == 259) {
+            DawDocument before = state.get();
+            if (before.playlists().size() <= 1) {
+                status = "Keep at least one Playlist lane";
+                return true;
+            }
+            DawDocument after = before.removePlaylist(playlistId);
+            history.execute(new DawDocumentEditCommand("Remove Playlist lane", state, before, after));
+            int nextIndex = Math.min(before.playlists().size() - 2,
+                    before.playlists().indexOf(before.playlist(playlistId)));
+            playlistId = after.playlists().get(Math.max(0, nextIndex)).id();
+            selectedClips.clear();
+            activeClip = null;
+            dragPreview = null;
+            status = "Removed Playlist lane; source assets and patterns were kept";
+            return true;
+        }
         if ((modifiers & 7) == 7 && !selectedClips.isEmpty() && (key == 263 || key == 262)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             Set<UUID> targetIds = Set.copyOf(selectedClips);
