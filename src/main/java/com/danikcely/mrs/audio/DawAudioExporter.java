@@ -103,6 +103,7 @@ public final class DawAudioExporter {
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         java.util.Set<String> usedNames = new java.util.HashSet<>();
         java.util.List<Path> exported = new java.util.ArrayList<>();
+        StringBuilder manifest = new StringBuilder("lane,instrument,file,sample_rate,format\\n");
         Path outputRoot = destinationDirectory.toAbsolutePath().normalize();
         Files.createDirectories(outputRoot);
 
@@ -134,10 +135,23 @@ public final class DawAudioExporter {
             if (!destination.startsWith(outputRoot))
                 throw new IOException("Invalid stem filename for lane: " + playlist.name());
             UUID laneInstrumentId = playlist.instrumentId() == null ? instrumentId : playlist.instrumentId();
-            exported.add(exportPlaylist(document, playlist.id(), laneInstrumentId, projectDirectory, destination, format));
+            Path stem = exportPlaylist(document, playlist.id(), laneInstrumentId, projectDirectory, destination, format);
+            exported.add(stem);
+            String instrumentName = document.sampleLibrary().instrument(laneInstrumentId).name();
+            manifest.append(csv(playlist.name())).append(',')
+                    .append(csv(instrumentName)).append(',')
+                    .append(csv(stem.getFileName().toString())).append(',')
+                    .append(DEFAULT_SAMPLE_RATE).append(',')
+                    .append(format.name()).append('\\n');
         }
         if (exported.isEmpty())
             throw new IOException("No audible MIDI clips found in arrangement lanes.");
+        Files.writeString(outputRoot.resolve("stems_manifest.csv"), manifest,
+                java.nio.charset.StandardCharsets.UTF_8);
         return java.util.List.copyOf(exported);
+    }
+
+    private static String csv(String value) {
+        return "\\"" + value.replace("\\"", "\\"\\"") + "\\"";
     }
 }
