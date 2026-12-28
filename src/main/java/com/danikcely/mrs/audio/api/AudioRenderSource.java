@@ -7,4 +7,9 @@ package com.danikcely.mrs.audio.api;
 @FunctionalInterface
 public interface AudioRenderSource {
     void render(float[] interleavedOutput, int frameCount);
+
+    /** Returns true after the source has supplied its final audio frame. */
+    default boolean isFinished() {
+        return false;
+    }
 }
