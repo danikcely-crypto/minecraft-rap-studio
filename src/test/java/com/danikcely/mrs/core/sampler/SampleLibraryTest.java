@@ -73,6 +73,28 @@ class SampleLibraryTest {
         assertThrows(IllegalArgumentException.class, () -> original.withGain(5));
     }
 
+    @Test void splitKeyAndVelocityRegionsRemainValid() {
+        UUID assetId = UUID.randomUUID();
+        var asset = asset(assetId, "samples/synth.wav");
+        var region = new SampleRegion(UUID.randomUUID(), assetId, 60, 0, 127,
+                1, 127, 1, 0, false, 0, 0, false);
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "Zones", List.of(region));
+        var lowerKey = region.withKeyRange(0, 63);
+        var upperKey = new SampleRegion(UUID.randomUUID(), assetId, 84, 64, 127,
+                1, 127, 1, 0, false, 0, 0, false);
+        var splitKeys = instrument.replaceRegion(lowerKey).withRegion(upperKey);
+        assertEquals(2, splitKeys.regions().size());
+        assertTrue(splitKeys.regions().stream().allMatch(item -> item.rootKey() >= item.lowKey()
+                && item.rootKey() <= item.highKey()));
+
+        var lowerVelocity = region.withVelocityRange(1, 63);
+        var upperVelocity = new SampleRegion(UUID.randomUUID(), assetId, 60, 0, 127,
+                64, 127, 1, 0, false, 0, 0, false);
+        var splitVelocity = instrument.replaceRegion(lowerVelocity).withRegion(upperVelocity);
+        assertEquals(63, splitVelocity.regions().getFirst().highVelocity());
+        assertEquals(64, splitVelocity.regions().getLast().lowVelocity());
+    }
+
     @Test void rejectsDuplicateAssetAndInstrumentIds() {
         var sample = asset(UUID.randomUUID(), "samples/hihat.wav");
         var library = SampleLibrary.empty().addAsset(sample);

@@ -54,6 +54,8 @@ public final class SamplerScreen extends Screen {
         this.projectDirectory = projectDirectory.toAbsolutePath().normalize();
         if (!initial.sampleLibrary().assets().isEmpty())
             selectedAssetId = initial.sampleLibrary().assets().getFirst().id();
+        if (!initial.sampleLibrary().instruments().isEmpty())
+            selectedInstrumentId = initial.sampleLibrary().instruments().getFirst().id();
     }
 
     @Override
@@ -148,6 +150,62 @@ public final class SamplerScreen extends Screen {
         var updated = document().replaceSamplerInstrument(changed);
         history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
         status = "ADSR preset " + (envelopePreset + 1) + " saved to " + instrument.name();
+    }
+
+    private void splitKeyZone() {
+        SamplerInstrument instrument = selectedInstrument();
+        if (instrument == null || instrument.regions().isEmpty()) {
+            status = "Create an instrument with a sample first";
+            return;
+        }
+        if (instrument.regions().size() != 1) {
+            status = "Key split currently requires exactly one region";
+            return;
+        }
+        SampleRegion source = instrument.regions().getFirst();
+        if (source.lowKey() >= source.highKey()) { status = "Key zone is too small to split"; return; }
+        int middle = (source.lowKey() + source.highKey()) / 2;
+        SampleRegion lower = source;
+        if (lower.rootKey() > middle) lower = lower.withRootKey(middle);
+        lower = lower.withKeyRange(source.lowKey(), middle);
+        int upperLow = middle + 1;
+        int upperRoot = Math.max(upperLow, Math.min(source.highKey(), source.rootKey()));
+        SampleRegion upper = new SampleRegion(UUID.randomUUID(), source.assetId(), upperRoot,
+                upperLow, source.highKey(), source.lowVelocity(), source.highVelocity(), source.gain(),
+                source.tuningCents(), source.loopEnabled(), source.loopStartFrame(), source.loopEndFrame(), source.reverse());
+        replaceInstrument(instrument.replaceRegion(lower).withRegion(upper), "Split keyboard zone at MIDI " + middle);
+    }
+
+    private void splitVelocityZone() {
+        SamplerInstrument instrument = selectedInstrument();
+        if (instrument == null || instrument.regions().isEmpty()) {
+            status = "Create an instrument with a sample first";
+            return;
+        }
+        if (instrument.regions().size() != 1) {
+            status = "Velocity split currently requires exactly one region";
+            return;
+        }
+        SampleRegion source = instrument.regions().getFirst();
+        if (source.lowVelocity() >= source.highVelocity()) { status = "Velocity zone is too small to split"; return; }
+        int middle = (source.lowVelocity() + source.highVelocity()) / 2;
+        SampleRegion lower = source.withVelocityRange(source.lowVelocity(), middle);
+        SampleRegion upper = new SampleRegion(UUID.randomUUID(), source.assetId(), source.rootKey(),
+                source.lowKey(), source.highKey(), middle + 1, source.highVelocity(), source.gain(),
+                source.tuningCents(), source.loopEnabled(), source.loopStartFrame(), source.loopEndFrame(), source.reverse());
+        replaceInstrument(instrument.replaceRegion(lower).withRegion(upper), "Split velocity zone at " + middle);
+    }
+
+    private SamplerInstrument selectedInstrument() {
+        if (selectedInstrumentId == null) return null;
+        return document().sampleLibrary().instruments().stream()
+                .filter(item -> item.id().equals(selectedInstrumentId)).findFirst().orElse(null);
+    }
+
+    private void replaceInstrument(SamplerInstrument replacement, String message) {
+        var updated = document().replaceSamplerInstrument(replacement);
+        history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
+        status = message;
     }
 
     private void analyzeSelected() {
@@ -245,8 +303,10 @@ public final class SamplerScreen extends Screen {
                 g.text(font, String.format("A %.3fs   D %.3fs   S %.2f   R %.3fs",
                         env.attackSeconds(), env.decaySeconds(), env.sustainLevel(), env.releaseSeconds()),
                         panelLeft + 16, panelTop + 76, 0xFFB8BBC5, false);
-                g.text(font, "ADSR button cycles stored envelope presets", panelLeft + 16, panelTop + 96,
-                        0xFF858A96, false);
+                g.text(font, "ADSR cycles envelope presets  •  K splits keys  •  V splits velocity",
+                        panelLeft + 16, panelTop + 96, 0xFF858A96, false);
+                g.text(font, "REGIONS  " + instrument.regions().size(), panelLeft + 16, panelTop + 114,
+                        0xFFB8BBC5, false);
             }
         }
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", 18, height - 52, 0xFF858A96, false);
@@ -274,6 +334,8 @@ public final class SamplerScreen extends Screen {
         int modifiers = event.modifiers();
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = "Undo"; return true; }
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = "Redo"; return true; }
+        if (key == 75) { splitKeyZone(); return true; }
+        if (key == 86) { splitVelocityZone(); return true; }
         if (key == 261 && selectedAssetId != null) {
             status = "Sample assets used by instruments cannot be removed";
             return true;
