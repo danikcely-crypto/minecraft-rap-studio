@@ -48,7 +48,11 @@ public record TimeSignatureMap(List<TimeSignatureChange> changes) {
         if (tick < 0) throw new IllegalArgumentException("Tick cannot be negative.");
         long start = barStartTickAt(tick);
         if (start == tick) return tick;
-        return Math.addExact(start, ticksPerBarAt(tick));
+        long nextBar = Math.addExact(start, ticksPerBarAt(tick));
+        for (TimeSignatureChange change : changes) {
+            if (change.tick() > tick) return Math.min(nextBar, change.tick());
+        }
+        return nextBar;
     }
 
     /** Inserts or replaces a signature change at the same tick. */
