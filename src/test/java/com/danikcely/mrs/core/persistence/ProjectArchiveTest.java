@@ -2,6 +2,7 @@ package com.danikcely.mrs.core.persistence;
 
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.sampler.AdsrEnvelope;
 import com.danikcely.mrs.core.sampler.SampleAsset;
 import com.danikcely.mrs.core.sampler.SampleFormat;
 import com.danikcely.mrs.core.sampler.SampleRegion;
@@ -58,7 +59,8 @@ class ProjectArchiveTest {
                 48000, 2, 96000, checksum);
         var region = new SampleRegion(UUID.randomUUID(), assetId, 36, 24, 48,
                 1, 127, 0.85, 7, true, 100, 90000, false);
-        var instrument = new SamplerInstrument(UUID.randomUUID(), "808 Bass", List.of(region));
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "808 Bass", List.of(region),
+                new AdsrEnvelope(0.02, 0.3, 0.7, 0.5));
         var original = DawDocument.empty("Sampler Project").addSampleAsset(asset).addSamplerInstrument(instrument);
         Path archive = tempDir.resolve("sampler.mcrap");
 

@@ -5,6 +5,7 @@ import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.sampler.AdsrEnvelope;
 import com.danikcely.mrs.core.sampler.SampleAsset;
 import com.danikcely.mrs.core.sampler.SampleImporter;
 import com.danikcely.mrs.core.sampler.SamplePreviewPlayer;
@@ -38,6 +39,8 @@ public final class SamplerScreen extends Screen {
     private final SamplePreviewPlayer previewPlayer = new SamplePreviewPlayer();
     private final Path projectDirectory;
     private UUID selectedAssetId;
+    private UUID selectedInstrumentId;
+    private int envelopePreset;
     private volatile SampleWaveformAnalyzer.Waveform waveform;
     private volatile UUID waveformAssetId;
     private volatile String waveformStatus = "Select a sample to analyze its waveform";
@@ -64,6 +67,8 @@ public final class SamplerScreen extends Screen {
                 .bounds(left + 288, 52, 96, 22).build());
         addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
                 .bounds(left + 392, 52, 112, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("ADSR"), button -> cycleEnvelope())
+                .bounds(left + 512, 52, 72, 22).build());
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
                 .bounds(width - 92, height - 30, 80, 20).build());
     }
@@ -123,7 +128,26 @@ public final class SamplerScreen extends Screen {
                 asset.name() + " Sampler", List.of(region));
         var updated = document().addSamplerInstrument(instrument);
         history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
+        selectedInstrumentId = instrument.id();
         status = "Created " + instrument.name() + " • full keyboard zone";
+    }
+
+    private void cycleEnvelope() {
+        if (selectedInstrumentId == null) {
+            status = "Create an instrument first";
+            return;
+        }
+        SamplerInstrument instrument = document().sampleLibrary().instrument(selectedInstrumentId);
+        AdsrEnvelope[] presets = {
+                new AdsrEnvelope(0.001, 0.04, 0.9, 0.08),
+                new AdsrEnvelope(0.02, 0.25, 0.65, 0.45),
+                new AdsrEnvelope(0.35, 0.8, 0.75, 1.2)
+        };
+        envelopePreset = (envelopePreset + 1) % presets.length;
+        SamplerInstrument changed = instrument.withEnvelope(presets[envelopePreset]);
+        var updated = document().replaceSamplerInstrument(changed);
+        history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
+        status = "ADSR preset " + (envelopePreset + 1) + " saved to " + instrument.name();
     }
 
     private void analyzeSelected() {
@@ -210,6 +234,19 @@ public final class SamplerScreen extends Screen {
                     int bar = Math.max(1, Math.round(peaks[i] * Math.max(1, (panelBottom - panelTop - 90) / 2)));
                     g.fill(x, mid - bar, x + Math.max(1, available / peaks.length - 1), mid + bar, 0xFFFF8A32);
                 }
+            }
+        }
+        if (selectedInstrumentId != null) {
+            SamplerInstrument instrument = document().sampleLibrary().instruments().stream()
+                    .filter(item -> item.id().equals(selectedInstrumentId)).findFirst().orElse(null);
+            if (instrument != null) {
+                AdsrEnvelope env = instrument.envelope();
+                g.text(font, "INSTRUMENT  " + instrument.name(), panelLeft + 16, panelTop + 58, 0xFFFFA45C, true);
+                g.text(font, String.format("A %.3fs   D %.3fs   S %.2f   R %.3fs",
+                        env.attackSeconds(), env.decaySeconds(), env.sustainLevel(), env.releaseSeconds()),
+                        panelLeft + 16, panelTop + 76, 0xFFB8BBC5, false);
+                g.text(font, "ADSR button cycles stored envelope presets", panelLeft + 16, panelTop + 96,
+                        0xFF858A96, false);
             }
         }
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", 18, height - 52, 0xFF858A96, false);
