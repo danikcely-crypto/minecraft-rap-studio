@@ -45,6 +45,7 @@ public final class MixerGraphProcessor {
         Map<String, AutomationLane> automationByTarget = new HashMap<>();
         for (AutomationLane lane : automationLanes) {
             Objects.requireNonNull(lane, "automation lane");
+            if (lane.points().isEmpty()) continue;
             if (lane.targetKey().startsWith("mixer:")) {
                 if (automationByTarget.putIfAbsent(lane.targetKey(), lane) != null)
                     throw new IllegalArgumentException("Only one automation lane may target " + lane.targetKey());
