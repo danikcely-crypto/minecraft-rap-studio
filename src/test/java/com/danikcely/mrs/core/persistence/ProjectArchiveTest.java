@@ -74,6 +74,13 @@ class ProjectArchiveTest {
     }
 
 
+
+    @Test void rejectsPlaylistAssignmentToUnknownInstrument() {
+        var lane = new Playlist(UUID.randomUUID(), "Broken lane", List.of())
+                .withInstrument(UUID.randomUUID());
+        assertThrows(IllegalArgumentException.class, () -> DawDocument.empty("Invalid routing").addPlaylist(lane));
+    }
+
     @Test void savesAndLoadsPerPlaylistInstrumentAssignments() throws IOException {
         UUID instrumentId = UUID.randomUUID();
         var instrument = new SamplerInstrument(instrumentId, "808", List.of());
