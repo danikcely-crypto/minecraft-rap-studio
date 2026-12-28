@@ -71,3 +71,11 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Import tests using generated PCM WAV fixtures
 - [ ] Import progress/cancellation and broad codec provider integration
 - [ ] Waveform cache, preview playback and destructive/non-destructive editing
+
+
+### Waveform and preview
+
+- [x] Streaming waveform peak analysis with bounded memory and normalized peak buckets
+- [x] Defensive immutable waveform data and generated-WAV tests
+- [ ] Cached waveform thumbnails and stereo-channel display modes
+- [ ] Sample preview playback, scrubbing and audition controls

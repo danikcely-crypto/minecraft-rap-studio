@@ -77,3 +77,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - SampleImporter copies supported audio into a project's managed `samples/` directory, records decoded audio metadata and calculates SHA-256.
 - Codec availability depends on installed Java Sound providers; not every listed format is guaranteed on every platform.
 - The current importer requires a known decoded frame count and caps source files at 512 MiB.
+
+
+### Waveform analysis
+
+- Streaming peak-envelope analysis decodes supported audio through Java Sound providers and produces normalized waveform buckets without loading the complete decoded sample into memory.
+- Waveform data is immutable and exposes defensive copies of its peak array.
+- Analysis is limited to 512 MiB source files and 65,536 buckets; codec support depends on installed providers.
