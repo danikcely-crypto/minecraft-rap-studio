@@ -43,6 +43,10 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
                 throw new IllegalArgumentException("Playlist references missing mixer channel: "
                         + playlist.mixerChannelId());
             }
+            if (playlist.mixerChannelId() != null
+                    && playlist.mixerChannelId().equals(mixerState.masterChannelId())) {
+                throw new IllegalArgumentException("Use a null mixer channel assignment to route directly to Master.");
+            }
         }
     }
 
