@@ -124,6 +124,34 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /**
+     * Splits an arrangement clip at an absolute timeline tick. The two resulting clips
+     * retain the source continuity, gain, mute state and the portions of the original fades.
+     */
+    public Playlist splitAt(UUID clipId, long timelineTick) {
+        PlaylistClip source = find(clipId);
+        if (timelineTick <= source.startTick() || timelineTick >= source.endTick())
+            throw new IllegalArgumentException("Split point must be inside the clip.");
+        long leftLength = timelineTick - source.startTick();
+        long rightLength = source.endTick() - timelineTick;
+        long sourceSplit = Math.addExact(source.sourceOffsetTicks(), leftLength);
+        long fadeIn = Math.min(source.fadeInTicks(), leftLength);
+        long fadeOutStart = source.endTick() - source.fadeOutTicks();
+        long leftFadeOut = timelineTick > fadeOutStart ? timelineTick - Math.max(source.startTick(), fadeOutStart) : 0;
+        long rightFadeOut = Math.min(source.fadeOutTicks(), rightLength);
+        PlaylistClip left = new PlaylistClip(UUID.randomUUID(), source.sourceId(), source.startTick(),
+                leftLength, source.gain(), source.muted(), source.sourceOffsetTicks(),
+                fadeIn, Math.min(leftFadeOut, leftLength - fadeIn));
+        PlaylistClip right = new PlaylistClip(UUID.randomUUID(), source.sourceId(), timelineTick,
+                rightLength, source.gain(), source.muted(), sourceSplit,
+                0, Math.min(rightFadeOut, rightLength));
+        var updated = new ArrayList<>(clips);
+        updated.removeIf(clip -> clip.id().equals(clipId));
+        updated.add(left);
+        updated.add(right);
+        return new Playlist(id, name, updated, instrumentId, mixerChannelId);
+    }
+
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
         return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
