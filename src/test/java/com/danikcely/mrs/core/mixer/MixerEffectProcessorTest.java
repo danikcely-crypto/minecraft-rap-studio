@@ -58,6 +58,16 @@ class MixerEffectProcessorTest {
         assertFalse(effect.withEnabled(false).enabled());
     }
 
+    @Test void effectParametersCanBeChangedWithoutReplacingTheirIdentity() {
+        MixerEffect original = MixerEffect.delay(180.0, 0.25, 0.4);
+        MixerEffect changed = original.withDelayMs(320.0).withFeedback(0.55).withWet(0.7);
+        assertEquals(original.id(), changed.id());
+        assertEquals(MixerEffect.Type.DELAY, changed.type());
+        assertEquals(320.0, changed.delayMs());
+        assertEquals(0.55, changed.feedback());
+        assertEquals(0.7, changed.wet());
+        assertThrows(IllegalArgumentException.class, () -> original.withFeedback(1.0));
+    }
     @Test void rejectsInvalidSampleRateAndOddStereoBuffers() {
         assertThrows(IllegalArgumentException.class,
                 () -> MixerEffectProcessor.processStereo(new float[]{0.0f}, List.of(), 44100.0));
