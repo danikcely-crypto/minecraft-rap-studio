@@ -43,6 +43,30 @@ class PlaylistTest {
         assertEquals(clip.lengthTicks(), copy.lengthTicks());
     }
 
+    @Test void trimsClipEdgesAndPreservesSourceOffset() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000, 1.0, false, 40);
+        var playlist = new Playlist(UUID.randomUUID(), "Main", List.of(clip));
+        var left = playlist.trimLeft(clip.id(), 120);
+        var leftClip = left.clips().getFirst();
+        assertEquals(220, leftClip.startTick());
+        assertEquals(880, leftClip.lengthTicks());
+        assertEquals(160, leftClip.sourceOffsetTicks());
+
+        var right = left.trimRight(clip.id(), 200).clips().getFirst();
+        assertEquals(220, right.startTick());
+        assertEquals(680, right.lengthTicks());
+        assertEquals(160, right.sourceOffsetTicks());
+        assertEquals(1000, playlist.clips().getFirst().lengthTicks());
+    }
+
+    @Test void trimMustLeavePositiveLength() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 1.0, false);
+        var playlist = new Playlist(UUID.randomUUID(), "Main", List.of(clip));
+        assertThrows(IllegalArgumentException.class, () -> playlist.trimLeft(clip.id(), 100));
+        assertThrows(IllegalArgumentException.class, () -> playlist.trimRight(clip.id(), 100));
+        assertThrows(IllegalArgumentException.class, () -> playlist.trimRight(clip.id(), 0));
+    }
+
     @Test void rejectsDuplicateClipIdsAndInvalidEdits() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         assertThrows(IllegalArgumentException.class,
