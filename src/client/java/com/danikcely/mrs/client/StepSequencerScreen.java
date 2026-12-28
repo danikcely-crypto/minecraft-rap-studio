@@ -32,7 +32,7 @@ public final class StepSequencerScreen extends Screen {
     private String status = "Click a step to toggle it  •  Right click clears  •  Wheel changes velocity";
 
     public StepSequencerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
-        super(Component.literal("MRS Step Sequencer"));
+        super(Component.translatable("ui.mrs.sequencer.title"));
         DawDocument document = initial;
         if (document.stepPatterns().isEmpty()) {
             document = document.addStepPattern(new StepPattern(UUID.randomUUID(), "Drum Pattern", STEPS, List.of()));
@@ -51,9 +51,9 @@ public final class StepSequencerScreen extends Screen {
         g.fill(0, 0, width, height, 0xFF101116);
         g.fill(0, 0, width, 42, 0xFF1A1C22);
         g.fill(0, 41, width, 43, 0xFFFF7A18);
-        g.text(font, "MRS  /  STEP SEQUENCER", 16, 15, 0xFFFF963F, true);
+        g.text(font, Component.translatable("ui.mrs.sequencer.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.text(font, pattern().name() + "   •   " + pattern().stepCount() + " STEPS", 20, 70, 0xFFE0E2E8, true);
-        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", width - 210, 70, 0xFF9297A3, false);
+        g.text(font, Component.translatable("ui.mrs.common.undo_redo"), width - 210, 70, 0xFF9297A3, false);
 
         StepPattern current = pattern();
         for (int step = 0; step < current.stepCount(); step++) {
@@ -73,7 +73,7 @@ public final class StepSequencerScreen extends Screen {
                 g.fill(x + 5, y + 64 - h, x + CELL_WIDTH - 5, y + 64, 0xFFFFD1A0);
             }
         }
-        g.text(font, "ACTIVE STEPS: " + current.events().stream().filter(e -> e.isEnabled()).count(),
+        g.text(font, Component.translatable("ui.mrs.sequencer.active_steps", current.events().stream().filter(e -> e.isEnabled()).count()),
                 20, TOP + 100, 0xFFB8BBC5, false);
         g.text(font, status, 12, height - 18, 0xFFB8BBC5, false);
     }
