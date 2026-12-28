@@ -1,11 +1,12 @@
 package com.danikcely.mrs.core.automation;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Automation for a parameter identified by a stable target key. */
+/** Immutable automation for a parameter identified by a stable target key. */
 public record AutomationLane(UUID id, String name, String targetKey, CurveType curve,
                              List<AutomationPoint> points) {
     public AutomationLane {
@@ -42,5 +43,32 @@ public record AutomationLane(UUID id, String name, String targetKey, CurveType c
             }
         }
         return points.getLast().value();
+    }
+
+    /** Inserts or replaces the point at the same tick. */
+    public AutomationLane withPoint(AutomationPoint point) {
+        Objects.requireNonNull(point, "point");
+        List<AutomationPoint> updated = new ArrayList<>(points);
+        updated.removeIf(existing -> existing.tick() == point.tick());
+        updated.add(point);
+        return new AutomationLane(id, name, targetKey, curve, updated);
+    }
+
+    public AutomationLane withoutPoint(long tick) {
+        if (tick < 0) throw new IllegalArgumentException("Automation tick cannot be negative.");
+        return new AutomationLane(id, name, targetKey, curve,
+                points.stream().filter(point -> point.tick() != tick).toList());
+    }
+
+    /** Moves an existing point; collisions replace the destination point. */
+    public AutomationLane movePoint(long fromTick, long toTick) {
+        if (toTick < 0) throw new IllegalArgumentException("Automation tick cannot be negative.");
+        AutomationPoint moving = points.stream().filter(point -> point.tick() == fromTick)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("No automation point at source tick."));
+        return withoutPoint(fromTick).withPoint(new AutomationPoint(toTick, moving.value()));
+    }
+
+    public AutomationLane withCurve(CurveType newCurve) {
+        return new AutomationLane(id, name, targetKey, newCurve, points);
     }
 }
