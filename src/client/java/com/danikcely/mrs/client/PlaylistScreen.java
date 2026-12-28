@@ -437,7 +437,7 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
-        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 263 || key == 262) {\n            editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -SNAP_TICKS : SNAP_TICKS));\n            status = "Edit cursor: " + editCursorTick + " ticks";\n            return true;\n        }\n        if (key == 268) {\n            editCursorTick = 0;\n            status = "Edit cursor moved to arrangement start";\n            return true;\n        }\n        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
         if (key == 73) {
             var instruments = state.get().sampleLibrary().instruments();
             if (instruments.isEmpty()) {
