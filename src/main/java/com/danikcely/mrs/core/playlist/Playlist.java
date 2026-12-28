@@ -26,6 +26,13 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
             throw new IllegalArgumentException("Playlist clip IDs must be unique.");
     }
 
+
+    /** Renames a lane without changing any clip or routing data. */
+    public Playlist rename(String replacementName) {
+        Objects.requireNonNull(replacementName, "replacementName");
+        return new Playlist(id, replacementName, clips, instrumentId, mixerChannelId);
+    }
+
     public Playlist add(PlaylistClip clip) {
         Objects.requireNonNull(clip, "clip");
         if (clips.stream().anyMatch(existing -> existing.id().equals(clip.id())))
