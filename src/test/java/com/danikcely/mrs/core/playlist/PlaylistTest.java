@@ -442,4 +442,42 @@ class PlaylistTest {
         assertEquals(1000, first.lengthTicks(), "Original clip remains immutable");
     }
 
+
+    @Test void splitSelectedClipsAtCursorPreservesContinuityAndSelectionScope() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000,
+                0.75, true, 40, 100, 200);
+        var second = new PlaylistClip(UUID.randomUUID(), first.sourceId(), 1200, 800,
+                1.0, false, 0, 0, 0);
+        var outside = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 2200, 500, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Group split", List.of(first, second, outside));
+        var split = lane.splitSelectedAt(java.util.Set.of(first.id(), second.id()), 600);
+        assertEquals(4, split.clips().size());
+        assertTrue(split.clips().stream().noneMatch(c -> c.id().equals(first.id()) || c.id().equals(second.id())));
+        var left = split.clips().stream().filter(c -> c.startTick() == 100).findFirst().orElseThrow();
+        var right = split.clips().stream().filter(c -> c.startTick() == 600).findFirst().orElseThrow();
+        assertEquals(500, left.lengthTicks());
+        assertEquals(500, right.lengthTicks());
+        assertEquals(540, right.sourceOffsetTicks());
+        assertEquals(100, left.fadeInTicks());
+        assertEquals(200, right.fadeOutTicks());
+        assertTrue(left.muted());
+        assertEquals(0.75, right.gain());
+        assertTrue(split.clips().contains(outside));
+        assertEquals(3, lane.clips().size(), "Original lane remains immutable");
+    }
+
+    @Test void groupedSplitRejectsMissingSelectionAndFadeRegionCuts() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000,
+                1, false, 0, 100, 300);
+        var lane = new Playlist(UUID.randomUUID(), "Split validation", List.of(clip));
+        assertSame(lane, lane.splitSelectedAt(java.util.Set.of(), 500));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.splitSelectedAt(java.util.Set.of(UUID.randomUUID()), 500));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.splitSelectedAt(java.util.Set.of(clip.id()), 50));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.splitSelectedAt(java.util.Set.of(clip.id()), 800));
+    }
+
+
 }
