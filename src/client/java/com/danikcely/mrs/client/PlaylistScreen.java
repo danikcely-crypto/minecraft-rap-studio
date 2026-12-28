@@ -238,7 +238,8 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
-        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT", 16, 106, 0xFF9297A3, false);\n        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 118, 0xFF9297A3, false);
+        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT", 16, 106, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 118, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
