@@ -65,4 +65,55 @@ public final class DawAudioExporter {
         WavFileWriter.writeFloat32(output, rendered, DEFAULT_SAMPLE_RATE, 2);
         return output;
     }
+
+    /**
+     * Exports every audible arrangement lane as an independent WAV stem using the
+     * selected sampler instrument. Lane names are sanitized and collisions get a stable suffix.
+     */
+    public static java.util.List<Path> exportStems(DawDocument document, UUID instrumentId,
+                                                   Path projectDirectory, Path destinationDirectory)
+            throws IOException {
+        Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(instrumentId, "instrumentId");
+        Objects.requireNonNull(projectDirectory, "projectDirectory");
+        Objects.requireNonNull(destinationDirectory, "destinationDirectory");
+        if (document.playlists().isEmpty())
+            throw new IOException("Project has no arrangement lanes to export.");
+
+        Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
+                .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
+        java.util.Set<String> usedNames = new java.util.HashSet<>();
+        java.util.List<Path> exported = new java.util.ArrayList<>();
+        Path outputRoot = destinationDirectory.toAbsolutePath().normalize();
+        Files.createDirectories(outputRoot);
+
+        for (var playlist : document.playlists()) {
+            boolean audible = playlist.clips().stream().filter(clip -> !clip.muted()).anyMatch(clip -> {
+                MidiPattern pattern = patterns.get(clip.sourceId());
+                if (pattern == null) return false;
+                long sourceStart = clip.sourceOffsetTicks();
+                long sourceEnd;
+                try { sourceEnd = Math.addExact(sourceStart, clip.lengthTicks()); }
+                catch (ArithmeticException ignored) { return false; }
+                return pattern.notes().stream().anyMatch(note -> note.velocity() > 0
+                        && Math.min(note.endTick(), sourceEnd) > Math.max(note.startTick(), sourceStart));
+            });
+            if (!audible) continue;
+
+            String base = playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_");
+            if (base.isBlank() || base.equals(".") || base.equals("..")) base = "track";
+            String filename = base;
+            if (!usedNames.add(filename.toLowerCase(java.util.Locale.ROOT))) {
+                filename = base + "_" + playlist.id().toString().substring(0, 8);
+                usedNames.add(filename.toLowerCase(java.util.Locale.ROOT));
+            }
+            Path destination = outputRoot.resolve(filename + ".wav").normalize();
+            if (!destination.startsWith(outputRoot))
+                throw new IOException("Invalid stem filename for lane: " + playlist.name());
+            exported.add(exportPlaylist(document, playlist.id(), instrumentId, projectDirectory, destination));
+        }
+        if (exported.isEmpty())
+            throw new IOException("No audible MIDI clips found in arrangement lanes.");
+        return java.util.List.copyOf(exported);
+    }
 }
