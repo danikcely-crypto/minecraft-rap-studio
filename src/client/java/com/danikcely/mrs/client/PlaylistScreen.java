@@ -67,6 +67,11 @@ public final class PlaylistScreen extends Screen {
         g.text(font, "MRS  /  PLAYLIST", 16, 15, 0xFFFF963F, true);
         g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM",
                 16, 52, 0xFFE0E2E8, true);
+        String instrumentLabel = playlist().instrumentId() == null ? "DEFAULT INSTRUMENT"
+                : state.get().sampleLibrary().instruments().stream()
+                    .filter(item -> item.id().equals(playlist().instrumentId()))
+                    .map(item -> item.name()).findFirst().orElse("MISSING INSTRUMENT");
+        g.text(font, "INSTRUMENT: " + instrumentLabel + "  [I] CHANGE", 16, 68, 0xFFFFA45C, false);
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO   SNAP 1/32", width - 260, 52, 0xFF9297A3, false);
 
         int right = width - 18;
@@ -184,6 +189,24 @@ public final class PlaylistScreen extends Screen {
         int modifiers = event.modifiers();
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 73) {
+            var instruments = state.get().sampleLibrary().instruments();
+            if (instruments.isEmpty()) {
+                status = "Import a sample and create a sampler instrument first";
+                return true;
+            }
+            int current = -1;
+            for (int i = 0; i < instruments.size(); i++) {
+                if (instruments.get(i).id().equals(playlist().instrumentId())) current = i;
+            }
+            UUID next = current + 1 >= instruments.size() ? null : instruments.get(current + 1).id();
+            DawDocument before = state.get();
+            DawDocument after = before.replacePlaylist(before.playlist(playlistId).withInstrument(next));
+            history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
+            status = next == null ? "Lane uses default export instrument"
+                    : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
+            return true;
+        }
         if (key == 261 && activeClip != null) {
             history.execute(DawDocumentEditCommand.removePlaylistClip(state, playlistId, activeClip));
             activeClip = null;
