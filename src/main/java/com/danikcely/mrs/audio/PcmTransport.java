@@ -13,11 +13,16 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class PcmTransport implements AudioRenderSource {
     private final float[] pcm;
     private final AtomicLong cursor = new AtomicLong();
-    private final StereoLevelMeter levelMeter = new StereoLevelMeter(44100, 0.75, 18.0);
+    private final StereoLevelMeter levelMeter;
     private volatile boolean playing;
 
     public PcmTransport(float[] interleavedStereoPcm) {
+        this(interleavedStereoPcm, 44100);
+    }
+
+    public PcmTransport(float[] interleavedStereoPcm, int sampleRate) {
         Objects.requireNonNull(interleavedStereoPcm, "interleavedStereoPcm");
+        this.levelMeter = new StereoLevelMeter(sampleRate, 0.75, 18.0);
         if (interleavedStereoPcm.length % 2 != 0)
             throw new IllegalArgumentException("Stereo PCM must contain complete frames.");
         this.pcm = Arrays.copyOf(interleavedStereoPcm, interleavedStereoPcm.length);
