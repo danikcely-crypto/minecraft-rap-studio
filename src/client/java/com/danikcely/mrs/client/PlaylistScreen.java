@@ -319,8 +319,12 @@ public final class PlaylistScreen extends Screen {
                 String kind = laneData.clips().isEmpty() ? "EMPTY" : laneData.clips().stream()
                         .anyMatch(clip -> state.get().sampleLibrary().assets().stream()
                                 .anyMatch(asset -> asset.id().equals(clip.sourceId()))) ? "AUDIO" : "MIDI";
-                g.text(font, kind + "  •  " + laneData.clips().size() + " CLIPS" + (laneData.allMuted() ? "  •  MUTED" : ""), 38, y + 28,
-                        0xFF929AA8, false);
+                double laneGain = laneData.clips().isEmpty() ? 1.0
+                        : laneData.clips().stream().mapToDouble(PlaylistClip::gain).average().orElse(1.0);
+                String laneState = kind + "  •  " + laneData.clips().size() + " CLIPS"
+                        + "  •  GAIN " + Math.round(laneGain * 100) + "%"
+                        + (laneData.allMuted() ? "  •  MUTED" : "");
+                g.text(font, laneState, 38, y + 28, 0xFF929AA8, false);
             }
             g.fill(LABEL_WIDTH, y + LANE_HEIGHT - 1, width - 18, y + LANE_HEIGHT, 0xFF343843);
         }
