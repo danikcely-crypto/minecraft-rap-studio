@@ -1,6 +1,7 @@
 package com.danikcely.mrs.core.history;
 
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sequencer.StepPattern;
@@ -42,6 +43,12 @@ public final class DawDocumentEditCommand implements UndoableCommand {
         DawDocument before = state.get();
         return new DawDocumentEditCommand("Edit MIDI pattern", state, before,
                 before.replaceMidiPattern(replacement));
+    }
+
+    public static DawDocumentEditCommand replaceMixerState(DawDocumentState state, MixerState replacement) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Edit mixer", state, before, before.withMixerState(replacement));
     }
 
     public static DawDocumentEditCommand replaceStepPattern(DawDocumentState state, StepPattern replacement) {
