@@ -26,7 +26,7 @@ import java.util.concurrent.CompletableFuture;
 
 public final class StudioScreen extends Screen {
     private DawDocument document = DawDocument.empty("Untitled Beat");
-    private String status = "Ready";
+    private String status = tr("ui.mrs.studio.status.ready");
     private DawPlaybackController playbackController;
     private long lastMetricsPollMillis;
     private MicrophoneRecorder microphoneRecorder;
@@ -34,8 +34,12 @@ public final class StudioScreen extends Screen {
     private Button microphoneButton;
     private long microphoneStartTick;
 
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
+
     public StudioScreen() {
-        super(Component.literal("Minecraft Rap Studio"));
+        super(Component.translatable("ui.mrs.studio.title"));
     }
 
     @Override
@@ -49,7 +53,7 @@ public final class StudioScreen extends Screen {
         addStudioButton("NEW PROJECT", 0, 0, buttonWidth, buttonHeight, button -> {
             resetPlaybackController();
             document = DawDocument.empty("Untitled Beat");
-            status = "New project created";
+            status = tr("ui.mrs.studio.status.new_project");
         });
         addStudioButton("SAVE PROJECT", 1, 0, buttonWidth, buttonHeight, button -> saveProject());
         addStudioButton("PLAY MIX", 2, 0, buttonWidth, buttonHeight, button -> startPlayback());
@@ -62,13 +66,13 @@ public final class StudioScreen extends Screen {
         addStudioButton("LOOP", 2, 1, buttonWidth, buttonHeight, button -> {
             if (playbackController == null) return;
             DawPlaybackController.Metrics metrics = playbackController.metrics();
-            if (metrics.frameCount() <= 0) status = "Start PLAY MIX before enabling loop";
+            if (metrics.frameCount() <= 0) status = tr("ui.mrs.studio.status.start_before_loop");
             else if (metrics.loopEnabled()) {
                 playbackController.clearLoopRegion();
-                status = "Loop disabled";
+                status = tr("ui.mrs.studio.status.loop_disabled");
             } else {
                 playbackController.setLoopRegion(0, metrics.frameCount());
-                status = "Looping full arrangement";
+                status = tr("ui.mrs.studio.status.loop_enabled");
             }
         });
         addStudioButton("OPEN LATEST PROJECT", 0, 2, buttonWidth, buttonHeight, button -> loadLatestProject());
@@ -112,7 +116,7 @@ public final class StudioScreen extends Screen {
 
     private void createPlaybackController() {
         playbackController = new DawPlaybackController(this.minecraft::execute, state ->
-                this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
+                this.status = tr("ui.mrs.studio.status.audio_state", state.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     private void resetPlaybackController() {
@@ -122,7 +126,7 @@ public final class StudioScreen extends Screen {
 
     private void startPlayback() {
         if (document.playlists().isEmpty()) {
-            status = "Add arrangement lanes before playback";
+            status = tr("ui.mrs.studio.status.need_lanes_playback");
             return;
         }
         DawDocument snapshot = document;
@@ -131,7 +135,7 @@ public final class StudioScreen extends Screen {
         boolean hasMidiClips = snapshot.playlists().stream().flatMap(lane -> lane.clips().stream())
                 .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
         if (hasMidiClips && snapshot.sampleLibrary().instruments().isEmpty()) {
-            status = "MIDI clips need a sampler instrument; audio-only clips can play without one";
+            status = tr("ui.mrs.studio.status.midi_needs_instrument");
             return;
         }
         if (playbackController == null) createPlaybackController();
@@ -148,7 +152,7 @@ public final class StudioScreen extends Screen {
 
     private void exportWav() {
         if (document.playlists().isEmpty()) {
-            status = "Add a playlist before exporting";
+            status = tr("ui.mrs.studio.status.need_playlist_export");
             return;
         }
         DawDocument snapshot = document;
@@ -161,7 +165,7 @@ public final class StudioScreen extends Screen {
                 : snapshot.sampleLibrary().instruments().isEmpty() ? null
                 : snapshot.sampleLibrary().instruments().getFirst().id();
         if (hasMidiClips && instrumentId == null) {
-            status = "Selected lane has MIDI clips but no sampler instrument";
+            status = tr("ui.mrs.studio.status.lane_needs_instrument");
             return;
         }
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
@@ -171,7 +175,7 @@ public final class StudioScreen extends Screen {
         Path destination = gameDirectory.resolve("mrs").resolve("exports")
                 .resolve(safeProject + "_" + safePlaylist + ".wav");
         var client = this.minecraft;
-        status = "Exporting WAV...";
+        status = tr("ui.mrs.studio.status.exporting_wav");
         CompletableFuture.supplyAsync(() -> {
             try {
                 return DawAudioExporter.exportPlaylist(snapshot, playlist.id(), instrumentId,
@@ -192,7 +196,7 @@ public final class StudioScreen extends Screen {
 
     private void exportStems() {
         if (document.playlists().isEmpty()) {
-            status = "Add arrangement lanes before exporting stems";
+            status = tr("ui.mrs.studio.status.need_lanes_stems");
             return;
         }
         DawDocument snapshot = document;
@@ -205,7 +209,7 @@ public final class StudioScreen extends Screen {
                 .flatMap(lane -> lane.clips().stream())
                 .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
         if (needsFallback && instrumentId == null) {
-            status = "MIDI lanes need a sampler instrument before stem export";
+            status = tr("ui.mrs.studio.status.midi_needs_instrument_stems");
             return;
         }
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
@@ -214,7 +218,7 @@ public final class StudioScreen extends Screen {
         Path destination = gameDirectory.resolve("mrs").resolve("exports")
                 .resolve(safeProject + "_stems");
         var client = this.minecraft;
-        status = "Exporting arrangement stems...";
+        status = tr("ui.mrs.studio.status.exporting_stems");
         CompletableFuture.supplyAsync(() -> {
             try {
                 return DawAudioExporter.exportStems(snapshot, instrumentId, projectDirectory, destination);
@@ -233,7 +237,7 @@ public final class StudioScreen extends Screen {
 
     private void exportMasterMix() {
         if (document.playlists().isEmpty()) {
-            status = "Add arrangement lanes before exporting the master mix";
+            status = tr("ui.mrs.studio.status.need_lanes_master");
             return;
         }
         DawDocument snapshot = document;
@@ -246,7 +250,7 @@ public final class StudioScreen extends Screen {
                 .flatMap(lane -> lane.clips().stream())
                 .anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
         if (needsFallback && fallbackInstrumentId == null) {
-            status = "Unassigned MIDI lanes need a sampler instrument before master export";
+            status = tr("ui.mrs.studio.status.midi_needs_instrument_master");
             return;
         }
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
@@ -255,7 +259,7 @@ public final class StudioScreen extends Screen {
         Path destination = gameDirectory.resolve("mrs").resolve("exports")
                 .resolve(safeProject + "_master.wav");
         var client = this.minecraft;
-        status = "Rendering summed master mix...";
+        status = tr("ui.mrs.studio.status.rendering_master");
         CompletableFuture.supplyAsync(() -> {
             try {
                 return DawAudioExporter.exportMasterMix(snapshot, fallbackInstrumentId,
@@ -275,7 +279,7 @@ public final class StudioScreen extends Screen {
 
     private void exportMidi() {
         if (document.playlists().isEmpty()) {
-            status = "Add a playlist before exporting MIDI";
+            status = tr("ui.mrs.studio.status.need_playlist_midi");
             return;
         }
         DawDocument snapshot = document;
@@ -285,7 +289,7 @@ public final class StudioScreen extends Screen {
                 .collect(java.util.stream.Collectors.toUnmodifiableMap(MidiPattern::id,
                         java.util.function.Function.identity()));
         var client = this.minecraft;
-        status = "Exporting all MIDI tracks...";
+        status = tr("ui.mrs.studio.status.exporting_midi");
         CompletableFuture.runAsync(() -> {
             try {
                 MidiFileIO.writePlaylists(destination, snapshot.playlists(), patterns, snapshot.tempoMap(),
@@ -312,7 +316,7 @@ public final class StudioScreen extends Screen {
                     .max(Comparator.comparingLong(path -> path.toFile().lastModified()))
                     .orElse(null);
             if (latest == null) {
-                status = "No saved .mcrap projects found";
+                status = tr("ui.mrs.studio.status.no_projects");
                 return;
             }
             resetPlaybackController();
@@ -345,7 +349,7 @@ public final class StudioScreen extends Screen {
             int takeNumber = nextVocalTakeNumber();
             microphoneOperationPending = true;
             if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.finalizing"));
-            status = "Finalizing microphone WAV...";
+            status = tr("ui.mrs.studio.status.finalizing_mic");
             CompletableFuture.supplyAsync(() -> {
                 try { return active.stop(); }
                 catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
@@ -410,7 +414,7 @@ public final class StudioScreen extends Screen {
         MicrophoneRecorder recorder = new MicrophoneRecorder();
         microphoneRecorder = recorder;
         microphoneOperationPending = true;
-        status = "Opening microphone...";
+        status = tr("ui.mrs.studio.status.opening_mic");
         CompletableFuture.runAsync(() -> {
             try { recorder.start(destination, 44100, 1); }
             catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
@@ -505,16 +509,16 @@ public final class StudioScreen extends Screen {
         super.extractRenderState(graphics);
 
         graphics.text(this.font, "MRS", 18, 15, 0xFFFF8A2A, true);
-        graphics.text(this.font, "/  STUDIO WORKSPACE", 49, 15, 0xFFE0E2E8, true);
+        graphics.text(this.font, Component.translatable("ui.mrs.studio.workspace"), 49, 15, 0xFFE0E2E8, true);
         graphics.text(this.font, document.project().name(), Math.max(220, this.width - 300), 15,
                 0xFFB8BBC5, false);
         graphics.text(this.font, document.project().bpm() + " BPM  •  "
                 + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
                 Math.max(220, this.width - 300), 28, 0xFF858A96, false);
 
-        drawWorkspaceGroup(graphics, 18, 44, this.width - 36, 56, "PROJECT  /  TRANSPORT");
-        drawWorkspaceGroup(graphics, 18, 108, this.width - 36, 56, "ARRANGEMENT  /  EDITORS");
-        drawWorkspaceGroup(graphics, 18, 172, this.width - 36, 56, "INSTRUMENTS  /  EXPORT");
+        drawWorkspaceGroup(graphics, 18, 44, this.width - 36, 56, tr("ui.mrs.studio.group.project_transport"));
+        drawWorkspaceGroup(graphics, 18, 108, this.width - 36, 56, tr("ui.mrs.studio.group.arrangement_editors"));
+        drawWorkspaceGroup(graphics, 18, 172, this.width - 36, 56, tr("ui.mrs.studio.group.instruments_export"));
         drawTransportMetrics(graphics);
 
         int panelTop = 258;
@@ -530,7 +534,7 @@ public final class StudioScreen extends Screen {
                 "Channels and routing", "Effects and automation");
 
         graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
-        graphics.text(this.font, "Desktop audio backend  •  PLAY / PAUSE / STOP",
+        graphics.text(this.font, Component.translatable("ui.mrs.studio.audio_backend"),
                 18, this.height - 40, 0xFF777B86, false);
     }
 
@@ -561,7 +565,7 @@ public final class StudioScreen extends Screen {
                 double fraction = (event.x() - 18.0) / (this.width - 36.0);
                 long targetFrame = Math.round(metrics.frameCount() * Math.max(0.0, Math.min(1.0, fraction)));
                 playbackController.seek(targetFrame);
-                status = "Seeking to " + formatTime(targetFrame / 44100.0);
+                status = tr("ui.mrs.studio.status.seeking", formatTime(targetFrame / 44100.0));
                 return true;
             }
         }
