@@ -25,12 +25,10 @@ public final class StudioScreen extends Screen {
 
     @Override
     protected void init() {
-        if (playbackController == null) {
-            playbackController = new DawPlaybackController(this.minecraft::execute, state ->
-                    this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
-        }
+        if (playbackController == null) createPlaybackController();
         int left = Math.max(12, this.width / 2 - 190);
         this.addRenderableWidget(Button.builder(Component.literal("NEW PROJECT"), button -> {
+            resetPlaybackController();
             this.document = DawDocument.empty("Untitled Beat");
             this.status = "New project created";
         }).bounds(left, 52, 112, 20).build());
@@ -75,6 +73,16 @@ public final class StudioScreen extends Screen {
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
 
+    private void createPlaybackController() {
+        playbackController = new DawPlaybackController(this.minecraft::execute, state ->
+                this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private void resetPlaybackController() {
+        if (playbackController != null) playbackController.close();
+        createPlaybackController();
+    }
+
     private void startPlayback() {
         if (document.playlists().isEmpty()) {
             status = "Add a playlist before playback";
@@ -84,10 +92,7 @@ public final class StudioScreen extends Screen {
             status = "Add a sampler instrument and sample first";
             return;
         }
-        if (playbackController == null) {
-            playbackController = new DawPlaybackController(this.minecraft::execute, state ->
-                    this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
-        }
+        if (playbackController == null) createPlaybackController();
         DawDocument snapshot = document;
         var playlistId = snapshot.playlists().getFirst().id();
         var instrumentId = snapshot.sampleLibrary().instruments().getFirst().id();
@@ -110,6 +115,7 @@ public final class StudioScreen extends Screen {
                 status = "No saved .mcrap projects found";
                 return;
             }
+            resetPlaybackController();
             document = ProjectArchive.load(latest);
             status = "Opened: " + latest.getFileName();
         } catch (IOException exception) {
