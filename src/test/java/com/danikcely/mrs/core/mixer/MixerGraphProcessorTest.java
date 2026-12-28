@@ -1,5 +1,9 @@
 package com.danikcely.mrs.core.mixer;
 
+import com.danikcely.mrs.core.automation.AutomationLane;
+import com.danikcely.mrs.core.automation.AutomationPoint;
+import com.danikcely.mrs.core.automation.CurveType;
+import com.danikcely.mrs.core.time.TempoMap;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
@@ -118,6 +122,52 @@ class MixerGraphProcessorTest {
         assertEquals(1.0f, output[160 * 2], 0.0001f, "10 ms at 16 kHz is 160 frames");
         assertEquals(0.0f, output[80 * 2], 0.0001f);
     }
+    @Test void appliesVolumeAutomationAcrossTheRenderedTimeline() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        MixerState state = new MixerState(List.of(master, insert), masterId);
+        AutomationLane volume = new AutomationLane(UUID.randomUUID(), "Volume",
+                MixerAutomation.targetKey(insertId, MixerAutomation.Parameter.VOLUME), CurveType.LINEAR,
+                List.of(new AutomationPoint(0, 0), new AutomationPoint(960, 1)));
+        float[] input = new float[44100 * 2];
+        java.util.Arrays.fill(input, 1.0f);
+
+        float[] output = MixerGraphProcessor.mix(state, Map.of(insertId, input), 44100.0,
+                TempoMap.constant(120), List.of(volume));
+
+        assertEquals(0.0f, output[0], 0.0001f);
+        assertEquals(0.5f, output[22050 * 2], 0.002f,
+                "At half a second the linear ramp should reach half gain");
+        assertEquals(1.0f, output[(44100 - 1) * 2], 0.002f);
+    }
+
+    @Test void appliesPanAutomationAndClampsOutOfRangeValues() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, -1, false, false, List.of());
+        MixerState state = new MixerState(List.of(master, insert), masterId);
+        AutomationLane pan = new AutomationLane(UUID.randomUUID(), "Pan",
+                MixerAutomation.targetKey(insertId, MixerAutomation.Parameter.PAN), CurveType.STEP,
+                List.of(new AutomationPoint(0, 3)));
+        float[] output = MixerGraphProcessor.mix(state, Map.of(insertId, new float[]{1, 1}), 44100.0,
+                TempoMap.constant(120), List.of(pan));
+        assertEquals(1.0f, output[0], 0.0001f, "Pan is clamped to full right");
+        assertEquals(0.0f, output[1], 0.0001f);
+    }
+
+    @Test void rejectsDuplicateMixerAutomationTargets() {
+        UUID masterId = UUID.randomUUID();
+        String key = MixerAutomation.targetKey(masterId, MixerAutomation.Parameter.VOLUME);
+        AutomationLane first = new AutomationLane(UUID.randomUUID(), "One", key, CurveType.LINEAR, List.of());
+        AutomationLane second = new AutomationLane(UUID.randomUUID(), "Two", key, CurveType.LINEAR, List.of());
+        MixerState state = MixerState.empty();
+        assertThrows(IllegalArgumentException.class, () -> MixerGraphProcessor.mix(state,
+                Map.of(masterId, new float[]{0, 0}), 44100.0, TempoMap.constant(120), List.of(first, second)));
+    }
+
     @Test void rejectsMismatchedBuffersAndMasterOutgoingSends() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
