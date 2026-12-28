@@ -12,6 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -41,13 +44,14 @@ public final class ProjectArchive {
         Path temporary = Files.createTempFile(parent, ".mrs-", ".tmp");
         boolean moved = false;
         try {
+            byte[] project = JSON.writeValueAsBytes(document);
             byte[] manifest = JSON.writeValueAsBytes(new Manifest(
                     FORMAT_VERSION,
                     document.project().id().toString(),
                     document.project().name(),
+                    sha256(project),
                     Instant.now().toString()
             ));
-            byte[] project = JSON.writeValueAsBytes(document);
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(temporary))) {
                 put(zip, "manifest.json", manifest);
                 put(zip, "project.json", project);
@@ -96,6 +100,9 @@ public final class ProjectArchive {
         JsonNode manifest = JSON.readTree(manifestBytes);
         if (manifest.path("formatVersion").asInt(-1) != FORMAT_VERSION)
             throw new IOException("Unsupported .mcrap format version.");
+        String expectedHash = manifest.path("projectSha256").asText("");
+        if (!sha256(projectBytes).equals(expectedHash))
+            throw new IOException("Project document checksum mismatch.");
         DawDocument document = JSON.readValue(projectBytes, DawDocument.class);
         String projectId = manifest.path("projectId").asText("");
         if (!document.project().id().toString().equals(projectId))
@@ -123,6 +130,14 @@ public final class ProjectArchive {
         return output.toByteArray();
     }
 
+    private static String sha256(byte[] bytes) throws IOException {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IOException("SHA-256 is unavailable.", ex);
+        }
+    }
+
     private static void validateEntryName(String name) throws IOException {
         if (name == null || name.isBlank() || name.startsWith("/") || name.contains("\\")
                 || name.equals("..") || name.startsWith("../") || name.contains("/../")
@@ -131,5 +146,5 @@ public final class ProjectArchive {
         }
     }
 
-    private record Manifest(int formatVersion, String projectId, String projectName, String createdAt) {}
+    private record Manifest(int formatVersion, String projectId, String projectName, String projectSha256, String createdAt) {}
 }
