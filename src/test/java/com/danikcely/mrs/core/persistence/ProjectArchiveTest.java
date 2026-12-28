@@ -1,6 +1,12 @@
 package com.danikcely.mrs.core.persistence;
 
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.SampleFormat;
+import com.danikcely.mrs.core.sampler.SampleRegion;
+import com.danikcely.mrs.core.sampler.SamplerInstrument;
+import java.util.List;
+import java.util.UUID;
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +49,25 @@ class ProjectArchiveTest {
 
         assertEquals(original.mixerState(), loaded.mixerState());
         assertEquals(channel, loaded.mixerState().channel(channel.id()));
+    }
+
+    @Test void savesAndLoadsSamplerLibrary() throws IOException {
+        UUID assetId = UUID.randomUUID();
+        var asset = new SampleAsset(assetId, "808", "samples/808.wav", SampleFormat.WAV,
+                48000, 2, 96000,
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        var region = new SampleRegion(UUID.randomUUID(), assetId, 36, 24, 48,
+                1, 127, 0.85, 7, true, 100, 90000, false);
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "808 Bass", List.of(region));
+        var original = DawDocument.empty("Sampler Project")
+                .addSampleAsset(asset).addSamplerInstrument(instrument);
+        Path archive = tempDir.resolve("sampler.mcrap");
+
+        ProjectArchive.save(archive, original);
+        var loaded = ProjectArchive.load(archive);
+
+        assertEquals(original.sampleLibrary(), loaded.sampleLibrary());
+        assertEquals(asset, loaded.sampleLibrary().asset(assetId));
     }
 
     @Test void rejectsPathTraversalEntries() throws IOException {

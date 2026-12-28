@@ -54,3 +54,12 @@
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
+
+
+### Sampler and sample library
+
+- [x] Sample asset metadata, codec identifiers, safe relative paths and checksum validation
+- [x] Multi-region sampler instrument model with key/velocity zones and loop/tuning parameters
+- [x] Sample library persistence in .mcrap documents and undoable document-level edits
+- [ ] Sample import pipeline, metadata probing and codec-backed preview playback
+- [ ] Sampler voice allocation, envelopes, interpolation, looping and native audio rendering

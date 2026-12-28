@@ -62,3 +62,11 @@ GitHub Actions runs the build and unit tests on pushes and pull requests.
 - Project files use a versioned ZIP container with a JSON manifest, SHA-256 integrity check and DAW document.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AUDIO_ENGINE.md), [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+
+### Sampler foundation
+
+- Project sample library metadata with safe relative asset paths and SHA-256 validation.
+- Multi-region sampler instrument model with key/velocity zones, root-note mapping, gain, tuning, reverse flag and loop points.
+- Sample assets and sampler instruments are persisted as part of .mcrap project documents.
+- Audio decoding and playback are intentionally separate follow-up work; metadata support does not yet produce sound.

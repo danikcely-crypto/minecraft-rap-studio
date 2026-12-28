@@ -9,6 +9,9 @@ import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.sequencer.StepPattern;
 import com.danikcely.mrs.core.mixer.MixerState;
+import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.SampleFormat;
+import com.danikcely.mrs.core.sampler.SampleLibrary;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
@@ -96,6 +99,26 @@ class DawDocumentEditingTest {
         history.redo();
         assertEquals(2, state.get().mixerState().channels().size());
         assertEquals(0.8, state.get().mixerState().channel(insert.id()).volume());
+    }
+
+    @Test void sampleLibrarySurvivesDocumentEditsAndSupportsUndoRedo() {
+        var initial = DawDocument.empty("Sampler");
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+        var asset = new SampleAsset(UUID.randomUUID(), "Kick", "samples/kick.wav", SampleFormat.WAV,
+                48000, 2, 24000,
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        var changed = initial.addSampleAsset(asset);
+        history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, changed.sampleLibrary()));
+
+        assertEquals(1, state.get().sampleLibrary().assets().size());
+        var withPattern = state.get().addStepPattern(new StepPattern(UUID.randomUUID(), "Beat", 16, List.of()));
+        assertEquals(1, withPattern.sampleLibrary().assets().size());
+
+        history.undo();
+        assertTrue(state.get().sampleLibrary().assets().isEmpty());
+        history.redo();
+        assertEquals(asset, state.get().sampleLibrary().asset(asset.id()));
     }
 
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
