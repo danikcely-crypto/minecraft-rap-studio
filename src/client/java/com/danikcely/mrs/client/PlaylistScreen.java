@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/** First interactive arrangement editor for MIDI-backed Playlist clips. */
+/** Multi-track arrangement editor for MIDI patterns and imported audio clips. */
 public final class PlaylistScreen extends Screen {
     private static final int HEADER = 100;
     private static final int LABEL_WIDTH = 112;
