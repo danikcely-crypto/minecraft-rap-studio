@@ -40,7 +40,7 @@ public final class StudioScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
                 .bounds(left + 120, 52, 112, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("PLAY"), button -> startPlayback())
+        this.addRenderableWidget(Button.builder(Component.literal("PLAY MIX"), button -> startPlayback())
                 .bounds(left + 240, 52, 58, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("PAUSE"), button -> {
             if (playbackController != null) playbackController.pause();
@@ -101,7 +101,7 @@ public final class StudioScreen extends Screen {
 
     private void startPlayback() {
         if (document.playlists().isEmpty()) {
-            status = "Add a playlist before playback";
+            status = "Add arrangement lanes before playback";
             return;
         }
         if (document.sampleLibrary().instruments().isEmpty()) {
@@ -110,18 +110,15 @@ public final class StudioScreen extends Screen {
         }
         if (playbackController == null) createPlaybackController();
         DawDocument snapshot = document;
-        var playlistId = snapshot.playlists().getFirst().id();
-        var instrumentId = snapshot.playlist(playlistId).instrumentId() == null
-                ? snapshot.sampleLibrary().instruments().getFirst().id()
-                : snapshot.playlist(playlistId).instrumentId();
+        var fallbackInstrumentId = snapshot.sampleLibrary().instruments().getFirst().id();
         var projectDirectory = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
         if (playbackController.state() == DawPlaybackController.State.IDLE
                 || playbackController.state() == DawPlaybackController.State.FAILED) {
-            playbackController.open(() -> DawAudioSession.open(snapshot, playlistId, instrumentId, projectDirectory));
+            playbackController.open(() ->
+                    DawAudioSession.openMasterMix(snapshot, fallbackInstrumentId, projectDirectory));
         }
         playbackController.play();
     }
-
 
     private void exportWav() {
         if (document.playlists().isEmpty()) {
