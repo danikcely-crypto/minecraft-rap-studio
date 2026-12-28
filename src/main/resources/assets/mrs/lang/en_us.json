@@ -193,7 +193,7 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Selected clip deleted",
   "ui.mrs.playlist.status.fit_view": "Arrangement fitted to view",
   "ui.mrs.playlist.help.edit": "CLICK EMPTY SPACE: ADD PATTERN    DRAG: MOVE    DRAG EDGE: TRIM    RIGHT CLICK: DELETE",
-  "ui.mrs.playlist.help.shortcuts": "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+A SELECT ALL  •  CTRL+K SPLIT AT CURSOR  •  CTRL+SHIFT+K SPLIT LANE",
+  "ui.mrs.playlist.help.shortcuts": "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+A SELECT ALL  •  CTRL+K SPLIT AT CURSOR  •  CTRL+SHIFT+K SPLIT LANE  •  CTRL+ALT+D COPY SELECTION TO NEW LANE",
   "ui.mrs.playlist.status.comp_start": "Comp region start: %s",
   "ui.mrs.playlist.status.comp_end": "Comp region end: %s",
   "ui.mrs.playlist.status.comp_region_added": "Added %s region to comp (%s)",
