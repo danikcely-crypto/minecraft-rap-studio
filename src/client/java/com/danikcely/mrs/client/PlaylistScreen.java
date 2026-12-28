@@ -238,8 +238,8 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
-        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE", 16, 106, 0xFF9297A3, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE  •  ,/. SNAP", 16, 118, 0xFF9297A3, false);
+        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE  •  ,/. SNAP", 16, 106, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  DEL DELETE  •  D DUPLICATE", 16, 118, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -539,6 +539,25 @@ public final class PlaylistScreen extends Screen {
                     status = "Duplicate failed: " + exception.getMessage();
                 }
             }
+            return true;
+        }
+        if (key == 66 && activeClip != null) {
+            PlaylistClip selected = state.get().playlist(playlistId).clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(
+                        before.playlist(playlistId).setMuted(activeClip, !selected.muted()));
+                history.execute(new DawDocumentEditCommand("Toggle Playlist clip mute", state, before, after));
+                status = selected.muted() ? "Clip unmuted" : "Clip muted";
+            }
+            return true;
+        }
+        if (key == 261 && activeClip != null) {
+            history.execute(DawDocumentEditCommand.removePlaylistClip(state, playlistId, activeClip));
+            activeClip = null;
+            dragPreview = null;
+            status = "Selected clip deleted";
             return true;
         }
         if (key == 78 && activeClip != null) {
