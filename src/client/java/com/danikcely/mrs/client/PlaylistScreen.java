@@ -558,8 +558,8 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 82) { openRenameDialog(); return true; }
-        if (key == 49) { compRangeStartTick = editCursorTick; status = "Comp region start: " + compRangeStartTick; return true; }
-        if (key == 50) { compRangeEndTick = editCursorTick; status = "Comp region end: " + compRangeEndTick; return true; }
+        if (key == 49) { compRangeStartTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_start", compRangeStartTick).getString(); return true; }
+        if (key == 50) { compRangeEndTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_end", compRangeEndTick).getString(); return true; }
         if (key == 65 && activeClip != null) {
             Playlist selectedLane = state.get().playlist(playlistId);
             PlaylistClip selected = selectedLane.clips().stream().filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
@@ -578,7 +578,7 @@ public final class PlaylistScreen extends Screen {
             compRangeStartTick = -1;
             compRangeEndTick = -1;
             if (compRegions.contains(region)) status = Component.translatable("ui.mrs.playlist.status.comp_duplicate").getString();
-            else { compRegions.add(region); status = "Added " + selectedLane.name() + " region to comp (" + compRegions.size() + ")"; }
+            else { compRegions.add(region); status = Component.translatable("ui.mrs.playlist.status.comp_region_added", selectedLane.name(), compRegions.size()).getString(); }
             return true;
         }
         if (key == 67) {
@@ -588,7 +588,7 @@ public final class PlaylistScreen extends Screen {
                 history.execute(DawDocumentEditCommand.addVocalComp(state, UUID.randomUUID(), compName, List.copyOf(compRegions)));
                 Playlist created = state.get().playlists().getLast();
                 playlistId = created.id(); activeClip = null; dragPreview = null; compRegions.clear();
-                status = "Built " + compName + " — source takes remain untouched";
+                status = Component.translatable("ui.mrs.playlist.status.comp_built", compName).getString();
             } catch (IllegalArgumentException | ArithmeticException exception) { status = Component.translatable("ui.mrs.playlist.status.comp_failed", exception.getMessage()).getString(); }
             return true;
         }
@@ -601,17 +601,17 @@ public final class PlaylistScreen extends Screen {
             }
             int next = Math.max(0, Math.min(snapValues.length - 1, current + (key == 44 ? -1 : 1)));
             snapTicks = snapValues[next];
-            status = "Snap grid: " + snapTicks + " ticks per step";
+            status = Component.translatable("ui.mrs.playlist.status.snap", snapTicks).getString();
             return true;
         }
         if (key == 263 || key == 262) {
             editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -snapTicks : snapTicks));
-            status = "Edit cursor: " + editCursorTick + " ticks";
+            status = Component.translatable("ui.mrs.playlist.status.cursor", editCursorTick).getString();
             return true;
         }
         if (key == 268) {
             editCursorTick = 0;
-            status = "Edit cursor moved to arrangement start";
+            status = Component.translatable("ui.mrs.playlist.status.cursor_start").getString();
             return true;
         }
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
@@ -649,7 +649,7 @@ public final class PlaylistScreen extends Screen {
                             .filter(clip -> clip.startTick() == splitTick
                                     && clip.sourceId().equals(selected.sourceId()))
                             .findFirst().map(PlaylistClip::id).orElse(null);
-                    status = "Clip split at " + splitTick + " ticks";
+                    status = Component.translatable("ui.mrs.playlist.status.split_at", splitTick).getString();
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
                 }
@@ -718,7 +718,7 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 double nextGain = Math.max(0.0, Math.min(4.0, selected.gain() + (key == 61 ? 0.1 : -0.1)));
                 history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, playlistId, activeClip, nextGain));
-                status = "Clip gain: " + Math.round(nextGain * 100) + "%";
+                status = Component.translatable("ui.mrs.playlist.status.gain", Math.round(nextGain * 100)).getString();
             }
             return true;
         }
@@ -729,10 +729,10 @@ public final class PlaylistScreen extends Screen {
                 try {
                     if (key == 91) {
                         history.execute(DawDocumentEditCommand.trimPlaylistClipLeft(state, playlistId, activeClip, snapTicks));
-                        status = "Trimmed clip start";
+                        status = Component.translatable("ui.mrs.playlist.status.trim_start").getString();
                     } else {
                         history.execute(DawDocumentEditCommand.trimPlaylistClipRight(state, playlistId, activeClip, snapTicks));
-                        status = "Trimmed clip end";
+                        status = Component.translatable("ui.mrs.playlist.status.trim_end").getString();
                     }
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
@@ -787,7 +787,7 @@ public final class PlaylistScreen extends Screen {
                                 && clip.startTick() == duplicateStart
                                 && clip.lengthTicks() == source.lengthTicks())
                         .map(PlaylistClip::id).findFirst().orElse(null);
-                status = "Clip duplicated";
+                status = Component.translatable("ui.mrs.playlist.status.duplicated").getString();
             }
             return true;
         }
