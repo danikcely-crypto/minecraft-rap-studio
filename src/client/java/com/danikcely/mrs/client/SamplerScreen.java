@@ -60,19 +60,24 @@ public final class SamplerScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = Math.max(12, width / 2 - 210);
-        addRenderableWidget(Button.builder(Component.literal("IMPORT SAMPLE"), button -> importSample())
-                .bounds(left, 52, 124, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("CREATE INSTRUMENT"), button -> createInstrument())
-                .bounds(left + 132, 52, 148, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("PREVIEW"), button -> previewSelected())
-                .bounds(left + 288, 52, 96, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
-                .bounds(left + 392, 52, 112, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("ADSR"), button -> cycleEnvelope())
-                .bounds(left + 512, 52, 72, 22).build());
+        int margin = 18;
+        int gap = 8;
+        int buttonWidth = Math.max(72, (width - margin * 2 - gap * 2) / 3);
+        addSamplerButton("IMPORT SAMPLE", 0, 0, buttonWidth, button -> importSample());
+        addSamplerButton("CREATE INSTRUMENT", 1, 0, buttonWidth, button -> createInstrument());
+        addSamplerButton("PREVIEW", 2, 0, buttonWidth, button -> previewSelected());
+        addSamplerButton("SAVE PROJECT", 0, 1, buttonWidth, button -> saveProject());
+        addSamplerButton("ADSR", 1, 1, buttonWidth, button -> cycleEnvelope());
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
                 .bounds(width - 92, height - 30, 80, 20).build());
+    }
+
+    private void addSamplerButton(String label, int column, int row, int buttonWidth,
+                                  java.util.function.Consumer<Button> action) {
+        int x = 18 + column * (buttonWidth + 8);
+        int y = 52 + row * 26;
+        addRenderableWidget(Button.builder(Component.literal(label), action::accept)
+                .bounds(x, y, buttonWidth, 22).build());
     }
 
     private DawDocument document() { return state.get(); }
