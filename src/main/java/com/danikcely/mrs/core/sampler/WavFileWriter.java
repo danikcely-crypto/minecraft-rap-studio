@@ -17,21 +17,35 @@ public final class WavFileWriter {
     public static void writeFloat32(Path destination, float[] interleaved, int sampleRate, int channels)
             throws IOException {
         validate(destination, interleaved, sampleRate, channels);
-        write(destination, interleaved, sampleRate, channels, 32, true);
+        write(destination, interleaved, sampleRate, channels, 32, true, false);
     }
 
     /** Writes signed little-endian 16-bit integer PCM without adding dither. */
     public static void writePcm16(Path destination, float[] interleaved, int sampleRate, int channels)
             throws IOException {
         validate(destination, interleaved, sampleRate, channels);
-        write(destination, interleaved, sampleRate, channels, 16, false);
+        write(destination, interleaved, sampleRate, channels, 16, false, false);
     }
 
     /** Writes signed little-endian packed 24-bit integer PCM without adding dither. */
     public static void writePcm24(Path destination, float[] interleaved, int sampleRate, int channels)
             throws IOException {
         validate(destination, interleaved, sampleRate, channels);
-        write(destination, interleaved, sampleRate, channels, 24, false);
+        write(destination, interleaved, sampleRate, channels, 24, false, false);
+    }
+
+    /** Writes PCM16 with deterministic triangular-probability-density (TPDF) dither. */
+    public static void writePcm16Dithered(Path destination, float[] interleaved, int sampleRate, int channels)
+            throws IOException {
+        validate(destination, interleaved, sampleRate, channels);
+        write(destination, interleaved, sampleRate, channels, 16, false, true);
+    }
+
+    /** Writes packed PCM24 with deterministic triangular-probability-density (TPDF) dither. */
+    public static void writePcm24Dithered(Path destination, float[] interleaved, int sampleRate, int channels)
+            throws IOException {
+        validate(destination, interleaved, sampleRate, channels);
+        write(destination, interleaved, sampleRate, channels, 24, false, true);
     }
 
     private static void validate(Path destination, float[] interleaved, int sampleRate, int channels) {
@@ -50,7 +64,7 @@ public final class WavFileWriter {
     }
 
     private static void write(Path destination, float[] interleaved, int sampleRate, int channels,
-                              int bitsPerSample, boolean floatingPoint) throws IOException {
+                              int bitsPerSample, boolean floatingPoint, boolean dither) throws IOException {
         int bytesPerSample = bitsPerSample / 8;
         long dataBytes = (long) interleaved.length * bytesPerSample;
         long riffBytes = 36L + dataBytes;
@@ -82,8 +96,11 @@ public final class WavFileWriter {
                 output.write(header.array());
 
                 ByteBuffer block = ByteBuffer.allocate(64 * 1024).order(ByteOrder.LITTLE_ENDIAN);
+                java.util.SplittableRandom random = new java.util.SplittableRandom(
+                        0x4D5253L ^ sampleRate ^ channels ^ bitsPerSample ^ interleaved.length);
                 for (float value : interleaved) {
                     float sample = Math.max(-1.0f, Math.min(1.0f, value));
+                    double noiseLsb = dither ? random.nextDouble() - random.nextDouble() : 0.0;
                     if (block.remaining() < bytesPerSample) {
                         output.write(block.array(), 0, block.position());
                         block.clear();
@@ -92,10 +109,13 @@ public final class WavFileWriter {
                         block.putFloat(sample);
                     } else if (bitsPerSample == 16) {
                         int pcm = sample <= -1.0f ? Short.MIN_VALUE
-                                : Math.round(sample * Short.MAX_VALUE);
+                                : (int) Math.max(Short.MIN_VALUE,
+                                Math.min(Short.MAX_VALUE, Math.round(sample * Short.MAX_VALUE + noiseLsb)));
                         block.putShort((short) pcm);
                     } else {
-                        int pcm = sample <= -1.0f ? -8_388_608 : Math.round(sample * 8_388_607.0f);
+                        int pcm = sample <= -1.0f ? -8_388_608
+                                : (int) Math.max(-8_388_608,
+                                Math.min(8_388_607, Math.round(sample * 8_388_607.0 + noiseLsb)));
                         block.put((byte) pcm);
                         block.put((byte) (pcm >>> 8));
                         block.put((byte) (pcm >>> 16));
