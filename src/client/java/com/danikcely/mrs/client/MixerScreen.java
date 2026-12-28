@@ -183,9 +183,9 @@ public final class MixerScreen extends Screen {
                 case REVERB -> MixerEffect.reverb(0.55, 0.22);
             };
             apply(mixer().replaceChannel(channel.withEffect(effect)));
-            status = channel.name() + " / " + type.name() + " added and selected";
+            status = describeEffect(effect);
         } else {
-            status = channel.name() + " / " + type.name() + " selected";
+            status = describeEffect(existing);
         }
     }
 
@@ -203,8 +203,17 @@ public final class MixerScreen extends Screen {
         try {
             MixerEffect updated = update.apply(current);
             apply(mixer().replaceChannel(mixer().channel(selectedChannelId).withEffect(updated)));
-            status = selectedEffectType.name() + " / " + description;
+            status = describeEffect(updated) + " • " + description;
         } catch (IllegalArgumentException exception) { status = "Parameter limit reached"; }
+    }
+    private String describeEffect(MixerEffect effect) {
+        String parameters = switch (effect.type()) {
+            case EQ -> String.format(" %.0fHz %+.1fdB", effect.frequencyHz(), effect.gainDb());
+            case DELAY -> String.format(" %.0fms fb %.2f", effect.delayMs(), effect.feedback());
+            case REVERB -> String.format(" room %.2f", effect.roomSize());
+        };
+        return effect.type().name() + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
+                + (effect.enabled() ? " ON" : " BYPASSED");
     }
     private void adjustSelectedEffect(int key) {
         MixerEffect effect = selectedEffect();
