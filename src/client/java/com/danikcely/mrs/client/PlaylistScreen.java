@@ -46,6 +46,7 @@ public final class PlaylistScreen extends Screen {
     private final CommandHistory history = new CommandHistory();
     private UUID activeClip;
     private long viewStartTick;
+    private long editCursorTick;
     private double pixelsPerTick = 0.035;
     private long dragOriginTick;
     private long originalStart;
@@ -233,7 +234,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  N NORMALIZE  •  X SPLIT AT MIDPOINT  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
+        g.text(font, "MIDDLE CLICK: CURSOR  •  X: SPLIT AT CURSOR  •  CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 94, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -263,7 +264,7 @@ public final class PlaylistScreen extends Screen {
             g.text(font, "BAR " + (bar + 1), x + 4, HEADER - 13, 0xFF9DA2AE, false);
         }
 
-        for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
+        int cursorX = LABEL_WIDTH + (int) Math.round((editCursorTick - viewStartTick) * pixelsPerTick);\n        if (cursorX >= LABEL_WIDTH && cursorX <= right) {\n            g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);\n            g.fill(cursorX - 3, HEADER - 2, cursorX + 4, HEADER + 5, 0xFFFFE08A);\n        }\n\n        for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
           Playlist laneData = lanes.get(laneIndex);
           for (PlaylistClip clip : (laneData.id().equals(playlistId) && dragPreview != null
                   ? dragPreview : laneData).clips()) {
@@ -467,7 +468,7 @@ public final class PlaylistScreen extends Screen {
                             .filter(clip -> clip.startTick() == splitTick
                                     && clip.sourceId().equals(selected.sourceId()))
                             .findFirst().map(PlaylistClip::id).orElse(null);
-                    status = "Clip split into two independent arrangement pieces";
+                    status = "Clip split at cursor (" + splitTick + " ticks)";
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
                 }
