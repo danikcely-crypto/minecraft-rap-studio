@@ -5,6 +5,10 @@ import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.playlist.PlaylistClip;
 import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.automation.AutomationLane;
+import com.danikcely.mrs.core.automation.AutomationPoint;
+import com.danikcely.mrs.core.automation.CurveType;
+import com.danikcely.mrs.core.mixer.MixerAutomation;
 import com.danikcely.mrs.core.sampler.SampleImporter;
 import com.danikcely.mrs.core.sampler.SampleRegion;
 import javax.sound.sampled.AudioFileFormat;
@@ -73,6 +77,20 @@ class DawAudioExporterTest {
         assertEquals(Files.size(lane), Files.size(master));
         assertEquals(2, Short.toUnsignedInt(ByteBuffer.wrap(Files.readAllBytes(lane))
                 .order(ByteOrder.LITTLE_ENDIAN).getShort(22)));
+
+        UUID masterId = document.mixerState().masterChannelId();
+        AutomationLane masterVolume = new AutomationLane(UUID.randomUUID(), "Master volume",
+                MixerAutomation.targetKey(masterId, MixerAutomation.Parameter.VOLUME), CurveType.STEP,
+                List.of(new AutomationPoint(0, 0.5)));
+        DawDocument automated = document.addAutomationLane(masterVolume);
+        Path automatedLane = DawAudioExporter.exportPlaylist(automated, playlistId, null,
+                projectDirectory, directory.resolve("audio-exports/automated-vocals.wav"));
+        Path automatedMaster = DawAudioExporter.exportMasterMix(automated, null,
+                projectDirectory, directory.resolve("audio-exports/automated-master.wav"));
+        assertEquals(peakFloat32(lane) * 0.5f, peakFloat32(automatedLane), 0.0001f,
+                "Playlist WAV export must apply automation at the assigned mixer channel");
+        assertEquals(peakFloat32(master) * 0.5f, peakFloat32(automatedMaster), 0.0001f,
+                "Master WAV export must apply automation on the master bus");
         Path stemDirectory = directory.resolve("audio-exports/stems");
         List<Path> stems = DawAudioExporter.exportStems(document, null, projectDirectory, stemDirectory);
         assertEquals(1, stems.size());
