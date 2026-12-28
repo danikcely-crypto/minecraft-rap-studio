@@ -153,7 +153,7 @@ public final class MicrophoneRecorder implements AutoCloseable {
         return completed;
     }
 
-    @Override public void close() {
+    @Override public synchronized void close() {
         try {
             if (worker != null && worker.isAlive()) stop();
         } catch (IOException ignored) {
