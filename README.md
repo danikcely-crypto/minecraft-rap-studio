@@ -28,6 +28,7 @@ Implemented:
 - Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
 - Studio can save projects locally as `.mcrap` and reopen the most recently modified saved project.
 - Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
+- Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
