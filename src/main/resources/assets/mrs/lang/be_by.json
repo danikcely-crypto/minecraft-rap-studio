@@ -21,5 +21,13 @@
   "ui.mrs.button.close": "ЗАКРЫЦЬ",
   "ui.mrs.button.finalizing": "ЗАВЯРШЭННЕ...",
   "ui.mrs.button.importing_take": "ІМПАРТ ДУБЛЯ...",
-  "ui.mrs.button.stop_recording": "СПЫНІЦЬ ЗАПІС"
+  "ui.mrs.button.stop_recording": "СПЫНІЦЬ ЗАПІС",
+  "ui.mrs.button.cancel": "СКАСАВАЦЬ",
+  "ui.mrs.playlist.title": "ПЛЭЙЛІСТ",
+  "ui.mrs.playlist.fit": "УМЯСЦІЦЬ",
+  "ui.mrs.playlist.rename": "ПЕРАЙМЕНАВАЦЬ",
+  "ui.mrs.playlist.add_track": "+ ДАРОЖКА",
+  "ui.mrs.playlist.import_audio": "ІМПАРТ АЎДЫЯ",
+  "ui.mrs.playlist.track_name": "Назва дарожкі",
+  "ui.mrs.playlist.rename_title": "ПЕРАЙМЕНАВАЦЬ ДАРОЖКУ"
 }
