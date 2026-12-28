@@ -126,3 +126,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Note-on/note-off events are scheduled in sample frames, including tempo changes during a pattern.
 - Rendering produces interleaved stereo float PCM and is bounded to five minutes per offline render.
 - The sampler engine remains a core renderer; connecting it to the final low-latency device callback is a separate task.
+
+
+### Sampler region editing
+
+- The Sampler screen can split a single region into lower/upper keyboard zones (K) or low/high velocity layers (V).
+- New zones retain sample reference, gain, tuning, loop and reverse settings.
+- Region core also exposes immutable edits for key range, root key, velocity range, gain, tuning, loop and reverse.

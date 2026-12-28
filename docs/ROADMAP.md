@@ -130,3 +130,12 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Note-on/note-off event ordering and stereo float output
 - [x] Five-minute render safety limit and tempo-change tests
 - [ ] Playlist-wide instrument routing and realtime playback transport
+
+
+### Sampler zone authoring
+
+- [x] Immutable region edits for key/root range, velocity range, gain, tuning, reverse and loop
+- [x] Split a full keyboard zone into two adjacent key zones from the Sampler screen
+- [x] Split a full velocity layer into two adjacent velocity zones from the Sampler screen
+- [ ] Drag-editable zone map and multi-region selection
+- [ ] Per-region ADSR and modulation
