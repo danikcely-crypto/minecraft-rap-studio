@@ -29,6 +29,8 @@ public final class MixerScreen extends Screen {
     private final CommandHistory history = new CommandHistory();
     private UUID selectedChannelId;
     private MixerEffect.Type selectedEffectType;
+    private UUID selectedSendChannelId;
+    private UUID selectedSendTargetId;
     private String status = "Select EQ / DLY / REV • +/- wet • [ ] parameter • B bypass • X remove";
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
@@ -136,24 +138,21 @@ public final class MixerScreen extends Screen {
             status = channel.name() + " pan " + String.format("%+.2f", pan);
         } else if (x >= width - 214 && x < width - 164) {
             if (channel.id().equals(mixer().masterChannelId())) {
-                status = "Master cannot send to itself";
+                status = "Master cannot create sends";
+            } else if (channel.sends().isEmpty()) {
+                MixerSend send = new MixerSend(mixer().masterChannelId(), 0.5, false);
+                try {
+                    apply(mixer().withSend(channel.id(), send));
+                    selectedSendChannelId = channel.id();
+                    selectedSendTargetId = send.targetChannelId();
+                    status = "Send to Master selected • +/- level • S pre/post • T target • R remove";
+                } catch (IllegalArgumentException exception) { status = "Send rejected: routing would create feedback"; }
             } else {
-                boolean exists = channel.sends().stream()
-                        .anyMatch(send -> send.targetChannelId().equals(mixer().masterChannelId()));
-                if (exists) {
-                    apply(mixer().withoutSend(channel.id(), mixer().masterChannelId()));
-                    status = channel.name() + " send to Master disabled";
-                } else {
-                    try {
-                        apply(mixer().withSend(channel.id(),
-                                new MixerSend(mixer().masterChannelId(), 0.5, false)));
-                        status = channel.name() + " send to Master enabled at -6 dB";
-                    } catch (IllegalArgumentException exception) {
-                        status = "Send rejected: routing would create feedback";
-                    }
-                }
-            }
-        } else if (x >= width - 140 && x < width - 74) {
+                MixerSend send = channel.sends().get(0);
+                selectedSendChannelId = channel.id();
+                selectedSendTargetId = send.targetChannelId();
+                status = describeSend(send);
+            }        } else if (x >= width - 140 && x < width - 74) {
             apply(mixer().replaceChannel(channel.withMute(!channel.muted())));
             status = channel.name() + (channel.muted() ? " unmuted" : " muted");
         } else if (x >= width - 74) {
@@ -261,6 +260,64 @@ public final class MixerScreen extends Screen {
         apply(mixer().replaceChannel(channel.moveEffect(effect.id(), target)));
         status = "Effect moved to slot " + (target + 1);
     }
+    private MixerSend selectedSend() {
+        if (selectedSendChannelId == null || selectedSendTargetId == null) return null;
+        try {
+            return mixer().channel(selectedSendChannelId).sends().stream()
+                    .filter(send -> send.targetChannelId().equals(selectedSendTargetId)).findFirst().orElse(null);
+        } catch (IllegalArgumentException ignored) { return null; }
+    }
+
+    private String describeSend(MixerSend send) {
+        String target = mixer().channel(send.targetChannelId()).name();
+        return "SEND " + target + " " + Math.round(send.level() * 100) + "% "
+                + (send.preFader() ? "PRE" : "POST") + " • +/- level • S pre/post • T target • R remove";
+    }
+
+    private void adjustSelectedSend(double delta) {
+        MixerSend send = selectedSend();
+        if (send == null) { status = "Select a SEND button first"; return; }
+        double level = Math.max(0.0, Math.min(1.0, send.level() + delta));
+        MixerSend updated = new MixerSend(send.targetChannelId(), level, send.preFader());
+        apply(mixer().withSend(selectedSendChannelId, updated));
+        status = describeSend(updated);
+    }
+
+    private void toggleSelectedSendMode() {
+        MixerSend send = selectedSend();
+        if (send == null) { status = "Select a SEND button first"; return; }
+        MixerSend updated = new MixerSend(send.targetChannelId(), send.level(), !send.preFader());
+        apply(mixer().withSend(selectedSendChannelId, updated));
+        status = describeSend(updated);
+    }
+
+    private void cycleSelectedSendTarget() {
+        MixerSend send = selectedSend();
+        if (send == null) { status = "Select a SEND button first"; return; }
+        List<MixerChannel> candidates = mixer().channels().stream()
+                .filter(candidate -> !candidate.id().equals(selectedSendChannelId)).toList();
+        if (candidates.isEmpty()) return;
+        int current = 0;
+        for (int i = 0; i < candidates.size(); i++) {
+            if (candidates.get(i).id().equals(send.targetChannelId())) { current = i; break; }
+        }
+        UUID nextTarget = candidates.get((current + 1) % candidates.size()).id();
+        try {
+            MixerState updated = mixer().withoutSend(selectedSendChannelId, send.targetChannelId())
+                    .withSend(selectedSendChannelId, new MixerSend(nextTarget, send.level(), send.preFader()));
+            apply(updated);
+            selectedSendTargetId = nextTarget;
+            status = describeSend(selectedSend());
+        } catch (IllegalArgumentException exception) { status = "Target rejected: routing would create feedback"; }
+    }
+
+    private void removeSelectedSend() {
+        MixerSend send = selectedSend();
+        if (send == null) { status = "Select a SEND button first"; return; }
+        apply(mixer().withoutSend(selectedSendChannelId, send.targetChannelId()));
+        status = "Send removed";
+        selectedSendTargetId = null;
+    }
     private void addChannel() {
         int number = mixer().channels().size();
         UUID id = UUID.randomUUID();
@@ -283,6 +340,10 @@ public final class MixerScreen extends Screen {
         if (key == 65) { addChannel(); return true; }
         if (key == 66) { toggleSelectedEffectEnabled(); return true; }
         if (key == 88) { removeSelectedEffect(); return true; }
+        if (key == 83) { toggleSelectedSendMode(); return true; }
+        if (key == 84) { cycleSelectedSendTarget(); return true; }
+        if (key == 82) { removeSelectedSend(); return true; }
+        if ((key == 61 || key == 45) && selectedSend() != null) { adjustSelectedSend(key == 61 ? 0.05 : -0.05); return true; }
         if (key == 61 || key == 45 || key == 91 || key == 93 || key == 44 || key == 46) { adjustSelectedEffect(key); return true; }
         if (key == 265) { moveSelectedEffect(-1); return true; }
         if (key == 264) { moveSelectedEffect(1); return true; }
