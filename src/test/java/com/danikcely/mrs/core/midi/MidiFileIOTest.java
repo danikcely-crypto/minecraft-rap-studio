@@ -6,7 +6,6 @@ import com.danikcely.mrs.core.playlist.PlaylistClip;
 import com.danikcely.mrs.core.time.TempoChange;
 import com.danikcely.mrs.core.time.TempoMap;
 import javax.sound.midi.MetaMessage;
-import javax.sound.midi.ShortMessage;
 import java.util.Map;
 import org.junit.jupiter.api.io.TempDir;
 import javax.sound.midi.InvalidMidiDataException;
@@ -52,7 +51,7 @@ class MidiFileIOTest {
                 new PlaylistClip(UUID.randomUUID(), patternId, 960, 480, 1.0, false, 240),
                 new PlaylistClip(UUID.randomUUID(), mutedPatternId, 0, 960, 1.0, true)));
         var tempo = new TempoMap(List.of(new TempoChange(0, 120), new TempoChange(1920, 90)));
-        Path file = tempDir.resolve("arrangement.mid");
+        Path file = tempDir.resolve("nested").resolve("arrangement.mid");
 
         MidiFileIO.writePlaylist(file, playlist, Map.of(patternId, pattern, mutedPatternId, mutedPattern),
                 tempo, 3, 4);
