@@ -71,6 +71,22 @@ public record MixerChannel(UUID id, String name, double volume, double pan,
         return copy(volume, pan, muted, solo, sends, value);
     }
 
+    /** Moves an effect to a new zero-based position while preserving chain order otherwise. */
+    public MixerChannel moveEffect(UUID effectId, int newIndex) {
+        Objects.requireNonNull(effectId, "effectId");
+        if (newIndex < 0 || newIndex >= effects.size())
+            throw new IndexOutOfBoundsException("Effect index is outside the chain.");
+        var updated = new java.util.ArrayList<>(effects);
+        int oldIndex = -1;
+        for (int i = 0; i < updated.size(); i++) {
+            if (updated.get(i).id().equals(effectId)) { oldIndex = i; break; }
+        }
+        if (oldIndex < 0) throw new IllegalArgumentException("Effect not found: " + effectId);
+        MixerEffect effect = updated.remove(oldIndex);
+        updated.add(newIndex, effect);
+        return copy(volume, pan, muted, solo, sends, updated);
+    }
+
     private MixerChannel copy(double nextVolume, double nextPan, boolean nextMuted, boolean nextSolo,
                               List<MixerSend> nextSends, List<MixerEffect> nextEffects) {
         return new MixerChannel(id, name, nextVolume, nextPan, nextMuted, nextSolo, nextSends, nextEffects);
