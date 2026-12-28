@@ -8,7 +8,7 @@ The first desktop output backend uses the Java Sound API and writes signed littl
 - Output supports mono/stereo, 16/24/32-bit signed PCM and 44.1/48/96 kHz through the shared format specification.
 - Buffer sizes are powers of two from 16 to 2048 frames. Actual device support can be narrower; opening a device can fail when its driver does not support the requested format.
 - Rendering runs on a dedicated daemon thread and feeds a SourceDataLine.
-- The render source must not perform disk, network or UI operations. It should produce the requested frame count quickly and predictably.
+- The render source must not perform disk, network or UI operations. It should produce the requested frame count quickly and predictably. Sources may signal end-of-stream through `isFinished()`; the Java Sound worker then drains the final written buffer and exits. Explicit stop flushes pending output and joins the worker before a restart.
 - The backend converts normalized float samples to signed PCM. It is not a VST host and does not provide ASIO-specific low-latency guarantees.
 
 ## Current limitations
@@ -25,16 +25,16 @@ AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioE
 
 ## PCM transport
 
-`PcmTransport` is the first playback-control source for a pre-rendered stereo float buffer. It exposes play, pause, stop-to-start, seek, playhead and end-of-buffer state. It implements `AudioRenderSource`, so it can be supplied directly to `JavaSoundAudioEngine.setRenderSource`. Cursor updates use compare-and-set so a concurrent seek or stop is not blindly overwritten by the render worker. `DawPlaybackRenderer` now bridges a selected `DawDocument` playlist and its MIDI patterns to this transport, while decoded sample PCM is supplied by the caller so decoding and file I/O remain outside the audio worker.
+`PcmTransport` is the first playback-control source for a pre-rendered stereo float buffer. It exposes play, pause, stop-to-start, seek, playhead and end-of-buffer state. The desktop output worker observes the source completion signal and exits after writing the final buffer instead of looping forever in silence. It implements `AudioRenderSource`, so it can be supplied directly to `JavaSoundAudioEngine.setRenderSource`. Cursor updates use compare-and-set so a concurrent seek or stop is not blindly overwritten by the render worker. `DawPlaybackRenderer` now bridges a selected `DawDocument` playlist and its MIDI patterns to this transport, while decoded sample PCM is supplied by the caller so decoding and file I/O remain outside the audio worker.
 
-This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, loop regions, punch-in recording, live MIDI scheduling and direct StudioScreen Play/Pause/Stop integration remain future work.
+This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, loop regions, punch-in recording and live MIDI scheduling remain future work.
 
 
 ## Managed DAW playback session
 
 `DawAudioSession` owns the desktop playback lifecycle for a selected playlist and sampler instrument. It resolves the instrument's referenced sample assets beneath the project's managed directory, decodes each distinct asset once, renders the arrangement to stereo PCM, selects an available stereo output, and opens the Java Sound backend. The caller can then use `play()`, `pause()`, `stop()`, query frame position, and close the session. Create/open the session away from the Minecraft UI thread because decoding and offline arrangement rendering are synchronous and can take time.
 
-The first session implementation uses 44.1 kHz, stereo, 16-bit output and a 256-frame requested buffer. Device availability and actual latency depend on the host Java Sound provider. The session currently supports one selected sampler instrument for the entire playlist; it does not yet resolve per-track instrument assignments or process mixer DSP. It decodes referenced samples eagerly, so very large arrangements can require substantial memory. The UI has not yet been wired to this session.
+The first session implementation uses 44.1 kHz, stereo, 16-bit output and a 256-frame requested buffer. Device availability and actual latency depend on the host Java Sound provider. The session currently supports one selected sampler instrument for the entire playlist; it does not yet resolve per-track instrument assignments or process mixer DSP. It decodes referenced samples eagerly, so very large arrangements can require substantial memory. The Studio screen has initial PLAY/PAUSE/STOP controls wired to this session.
 
 
 ## Playback controller and Studio controls
