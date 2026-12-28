@@ -48,7 +48,10 @@ public final class PlaylistScreen extends Screen {
     private long dragOriginTick;
     private long originalStart;
     private Playlist dragPreview;
+    private DragMode dragMode = DragMode.MOVE;
     private final Map<UUID, float[]> audioWaveforms = new HashMap<>();
+
+    private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
 
     public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
@@ -258,6 +261,15 @@ public final class PlaylistScreen extends Screen {
             activeClip = hit.id();
             originalStart = hit.startTick();
             dragOriginTick = tick;
+            int clipLeft = LABEL_WIDTH + (int) Math.round((hit.startTick() - viewStartTick) * pixelsPerTick);
+            int clipRight = LABEL_WIDTH + (int) Math.round((hit.endTick() - viewStartTick) * pixelsPerTick);
+            dragMode = event.x() <= clipLeft + 6 ? DragMode.TRIM_LEFT
+                    : event.x() >= clipRight - 6 ? DragMode.TRIM_RIGHT : DragMode.MOVE;
+            status = switch (dragMode) {
+                case TRIM_LEFT -> "Drag left edge to trim clip start";
+                case TRIM_RIGHT -> "Drag right edge to trim clip end";
+                case MOVE -> "Drag clip to move";
+            };
         }
         return true;
     }
@@ -268,8 +280,25 @@ public final class PlaylistScreen extends Screen {
         PlaylistClip clip = playlist().clips().stream().filter(c -> c.id().equals(activeClip)).findFirst().orElse(null);
         if (clip == null) return true;
         long tick = snap(viewStartTick + Math.max(0, Math.round((event.x() - LABEL_WIDTH) / pixelsPerTick)));
-        long newStart = Math.max(0, originalStart + tick - dragOriginTick);
-        dragPreview = playlist().move(activeClip, newStart);
+        long delta = tick - dragOriginTick;
+        Playlist original = state.get().playlist(playlistId);
+        try {
+            dragPreview = switch (dragMode) {
+                case MOVE -> original.move(activeClip, Math.max(0, originalStart + delta));
+                case TRIM_LEFT -> delta > 0
+                        ? original.trimLeft(activeClip, Math.min(delta,
+                            original.clips().stream().filter(c -> c.id().equals(activeClip))
+                                    .findFirst().orElseThrow().lengthTicks() - 1))
+                        : original;
+                case TRIM_RIGHT -> delta < 0
+                        ? original.trimRight(activeClip, Math.min(-delta,
+                            original.clips().stream().filter(c -> c.id().equals(activeClip))
+                                    .findFirst().orElseThrow().lengthTicks() - 1))
+                        : original;
+            };
+        } catch (IllegalArgumentException exception) {
+            dragPreview = original;
+        }
         return true;
     }
 
@@ -282,7 +311,12 @@ public final class PlaylistScreen extends Screen {
                 history.execute(new DawDocumentEditCommand("Move Playlist clip", state, before, after));
             }
             dragPreview = null;
-            status = "Clip moved";
+            status = switch (dragMode) {
+                case MOVE -> "Clip moved";
+                case TRIM_LEFT -> "Clip start trimmed";
+                case TRIM_RIGHT -> "Clip end trimmed";
+            };
+            dragMode = DragMode.MOVE;
         }
         return super.mouseReleased(event);
     }
