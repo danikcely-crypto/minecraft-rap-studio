@@ -49,8 +49,13 @@ public final class DawAudioSession implements DawPlaybackController.Session {
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(engine, "engine");
 
-        SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
-        Map<UUID, SamplePcmData> decoded = loadSamples(document, Set.of(instrumentId), projectDirectory);
+        var playlist = document.playlist(playlistId);
+        Set<UUID> midiPatternIds = document.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
+        boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+        SamplerInstrument instrument = hasMidiClips ? document.sampleLibrary().instrument(instrumentId) : null;
+        Map<UUID, SamplePcmData> decoded = loadSamples(document,
+                hasMidiClips ? Set.of(instrumentId) : Set.of(), projectDirectory);
         PcmTransport transport = DawPlaybackRenderer.renderPlaylist(document, playlistId,
                 instrument, decoded, DEFAULT_SAMPLE_RATE, 64);
         return openTransport(transport, engine);
@@ -69,8 +74,12 @@ public final class DawAudioSession implements DawPlaybackController.Session {
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(engine, "engine");
         Set<UUID> instrumentIds = new HashSet<>();
+        Set<UUID> midiPatternIds = document.midiPatterns().stream()
+                .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
         for (var playlist : document.playlists()) {
-            instrumentIds.add(playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId());
+            boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
+            if (hasMidiClips)
+                instrumentIds.add(playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId());
         }
         Map<UUID, SamplePcmData> decoded = loadSamples(document, instrumentIds, projectDirectory);
         PcmTransport transport = DawPlaybackRenderer.renderMasterMix(document, fallbackInstrumentId,
