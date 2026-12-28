@@ -15,7 +15,7 @@ class AudioPeakNormalizerTest {
     @Test void analyzesOnlySelectedTrimmedFrameRange() {
         float[] pcm = {1.0f, 0.8f, 0.2f, -0.1f};
         double gain = AudioPeakNormalizer.gainForTarget(pcm, 1, 2, 4, -1.0);
-        assertEquals(Math.pow(10.0, -1.0 / 20.0) / 0.2, gain, 1.0e-9);
+        assertEquals(Math.pow(10.0, -1.0 / 20.0) / (double) 0.2f, gain, 1.0e-9);
     }
 
     @Test void silenceReturnsUnityGain() {
