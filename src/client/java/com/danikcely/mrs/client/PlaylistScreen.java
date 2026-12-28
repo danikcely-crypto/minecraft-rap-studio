@@ -570,7 +570,7 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if ((modifiers & 2) != 0 && !selectedClips.isEmpty()
-                && (key == 263 || key == 262 || key == 66 || key == 261)) {
+                && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             List<PlaylistClip> targets = beforeLane.clips().stream()
                     .filter(clip -> selectedClips.contains(clip.id())).toList();
@@ -589,6 +589,21 @@ public final class PlaylistScreen extends Screen {
                     boolean mute = targets.stream().anyMatch(clip -> !clip.muted());
                     for (PlaylistClip clip : targets) afterLane = afterLane.setMuted(clip.id(), mute);
                     status = (mute ? "Muted " : "Unmuted ") + targets.size() + " selected clip(s)";
+                } else if (key == 68) {
+                    long groupStart = targets.stream().mapToLong(PlaylistClip::startTick).min().orElse(0);
+                    long groupEnd = targets.stream().mapToLong(PlaylistClip::endTick).max().orElse(groupStart);
+                    long groupLength = Math.subtractExact(groupEnd, groupStart);
+                    Set<UUID> originals = beforeLane.clips().stream().map(PlaylistClip::id)
+                            .collect(java.util.stream.Collectors.toSet());
+                    for (PlaylistClip clip : targets) {
+                        afterLane = afterLane.duplicate(clip.id(), Math.addExact(clip.startTick(), groupLength));
+                    }
+                    selectedClips.clear();
+                    for (PlaylistClip clip : afterLane.clips()) {
+                        if (!originals.contains(clip.id())) selectedClips.add(clip.id());
+                    }
+                    activeClip = selectedClips.stream().findFirst().orElse(null);
+                    status = "Duplicated " + targets.size() + " selected clip(s) as a group";
                 } else {
                     for (PlaylistClip clip : targets) afterLane = afterLane.remove(clip.id());
                     status = "Deleted " + targets.size() + " selected clip(s)";
