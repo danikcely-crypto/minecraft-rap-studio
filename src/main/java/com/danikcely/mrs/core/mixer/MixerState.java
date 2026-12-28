@@ -1,14 +1,13 @@
 package com.danikcely.mrs.core.mixer;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
-/** Mixer graph. Send routing must reference existing channels and cannot form feedback loops. */
+/** Immutable mixer graph. Sends must reference existing channels and cannot form feedback loops. */
 public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
     public MixerState {
         Objects.requireNonNull(channels, "channels");
@@ -16,6 +15,7 @@ public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
         channels = List.copyOf(channels);
         Map<UUID, MixerChannel> byId = new HashMap<>();
         for (MixerChannel channel : channels) {
+            Objects.requireNonNull(channel, "channel");
             if (byId.put(channel.id(), channel) != null)
                 throw new IllegalArgumentException("Duplicate mixer channel ID: " + channel.id());
         }
@@ -54,5 +54,39 @@ public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
     public boolean isAudible(UUID channelId) {
         MixerChannel channel = channel(channelId);
         return !channel.muted() && (!hasAnySolo() || channel.solo());
+    }
+
+    public MixerState addChannel(MixerChannel channel) {
+        Objects.requireNonNull(channel, "channel");
+        if (channels.stream().anyMatch(existing -> existing.id().equals(channel.id())))
+            throw new IllegalArgumentException("Mixer channel already exists: " + channel.id());
+        List<MixerChannel> updated = new ArrayList<>(channels);
+        updated.add(channel);
+        return new MixerState(updated, masterChannelId);
+    }
+
+    public MixerState replaceChannel(MixerChannel replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        channel(replacement.id());
+        List<MixerChannel> updated = channels.stream()
+                .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
+        return new MixerState(updated, masterChannelId);
+    }
+
+    public MixerState removeChannel(UUID channelId) {
+        channel(channelId);
+        if (masterChannelId.equals(channelId))
+            throw new IllegalArgumentException("The master channel cannot be removed.");
+        List<MixerChannel> updated = channels.stream().filter(channel -> !channel.id().equals(channelId))
+                .map(channel -> new MixerChannel(channel.id(), channel.name(), channel.volume(), channel.pan(),
+                        channel.muted(), channel.solo(),
+                        channel.sends().stream().filter(send -> !send.targetChannelId().equals(channelId)).toList()))
+                .toList();
+        return new MixerState(updated, masterChannelId);
+    }
+
+    public MixerState withMaster(UUID channelId) {
+        channel(channelId);
+        return new MixerState(channels, channelId);
     }
 }
