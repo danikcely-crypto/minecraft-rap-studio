@@ -5,6 +5,8 @@ import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.AudioPeakNormalizer;
+import com.danikcely.mrs.core.sampler.SamplePcmLoader;
 import com.danikcely.mrs.core.sampler.SampleImporter;
 import com.danikcely.mrs.core.sampler.SampleWaveformAnalyzer;
 import com.danikcely.mrs.core.playlist.Playlist;
@@ -152,6 +154,52 @@ public final class PlaylistScreen extends Screen {
         }
     }
 
+    private void normalizeSelectedAudioClip() {
+        if (activeClip == null) { status = "Select an audio clip first"; return; }
+        Playlist lane = state.get().playlist(playlistId);
+        PlaylistClip selected = lane.clips().stream().filter(clip -> clip.id().equals(activeClip))
+                .findFirst().orElse(null);
+        if (selected == null) { status = "Selected clip no longer exists"; return; }
+        SampleAsset asset = state.get().sampleLibrary().assets().stream()
+                .filter(item -> item.id().equals(selected.sourceId())).findFirst().orElse(null);
+        if (asset == null) { status = "Peak normalization is available for audio clips only"; return; }
+        UUID laneId = playlistId;
+        UUID clipId = selected.id();
+        Path projectDirectory = minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
+        Path file = projectDirectory.resolve(asset.relativePath()).normalize();
+        status = "Analyzing selected clip for peak normalization...";
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                var pcm = SamplePcmLoader.load(file);
+                long start = Math.round(state.get().tempoMap().secondsBetween(0, selected.sourceOffsetTicks()) * pcm.sampleRate());
+                long end = Math.round(state.get().tempoMap().secondsBetween(0,
+                        selected.sourceOffsetTicks() + selected.lengthTicks()) * pcm.sampleRate());
+                int firstFrame = (int) Math.max(0, Math.min(pcm.frameCount(), start));
+                int endFrame = (int) Math.max(firstFrame, Math.min(pcm.frameCount(), end));
+                return AudioPeakNormalizer.gainForTarget(pcm.samples(), pcm.channels(),
+                        firstFrame, endFrame, -1.0);
+            } catch (IOException exception) {
+                throw new java.util.concurrent.CompletionException(exception);
+            }
+        }).whenComplete((normalizationGain, failure) -> minecraft.execute(() -> {
+            if (failure != null) {
+                status = "Normalization failed: " + failure.getCause().getMessage();
+                return;
+            }
+            Playlist currentLane = state.get().playlist(laneId);
+            PlaylistClip currentClip = currentLane.clips().stream()
+                    .filter(clip -> clip.id().equals(clipId)).findFirst().orElse(null);
+            if (currentClip == null) { status = "Clip changed before normalization finished"; return; }
+            double requested = currentClip.gain() * normalizationGain;
+            double applied = Math.max(0.0, Math.min(4.0, requested));
+            DawDocument before = state.get();
+            history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, laneId, clipId, applied));
+            status = normalizationGain == 1.0 ? "Clip is silent or already at target peak"
+                    : "Peak normalized to -1 dBFS target"
+                        + (requested > 4.0 ? " (gain limited to +12 dB)" : "");
+        }));
+    }
+
     private long ticksForDuration(DawDocument document, double seconds) {
         long low = 1;
         long high = 10_000_000;
@@ -185,7 +233,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  N NORMALIZE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -405,6 +453,10 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
             status = next == null ? "Lane uses the first project instrument"
                     : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
+            return true;
+        }
+        if (key == 78 && activeClip != null) {
+            normalizeSelectedAudioClip();
             return true;
         }
         if (key == 77) {
