@@ -60,10 +60,15 @@ public final class PolyphonicSampler {
     public synchronized void allNotesOff() { voices.forEach(SamplerVoice::noteOff); }
 
     public synchronized void render(float[] stereoOutput, int frameCount) {
+        render(stereoOutput, 0, frameCount);
+    }
+
+    public synchronized void render(float[] stereoOutput, int offsetFrames, int frameCount) {
         Objects.requireNonNull(stereoOutput);
-        if (frameCount < 0 || (long) stereoOutput.length < (long) frameCount * 2)
-            throw new IllegalArgumentException("Output buffer is too small for requested stereo frames.");
-        for (SamplerVoice voice : voices) voice.render(stereoOutput, 0, frameCount);
+        if (offsetFrames < 0 || frameCount < 0
+                || (long) stereoOutput.length < ((long) offsetFrames + frameCount) * 2)
+            throw new IllegalArgumentException("Output buffer is too small for requested stereo frame range.");
+        for (SamplerVoice voice : voices) voice.render(stereoOutput, offsetFrames, frameCount);
         for (Iterator<SamplerVoice> iterator = voices.iterator(); iterator.hasNext();)
             if (iterator.next().isDone()) iterator.remove();
     }
