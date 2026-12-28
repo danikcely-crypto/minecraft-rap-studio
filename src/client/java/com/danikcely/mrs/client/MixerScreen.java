@@ -295,9 +295,14 @@ public final class MixerScreen extends Screen {
     private void cycleSelectedSendTarget() {
         MixerSend send = selectedSend();
         if (send == null) { status = "Select a SEND button first"; return; }
+        MixerChannel source = mixer().channel(selectedSendChannelId);
         List<MixerChannel> candidates = mixer().channels().stream()
-                .filter(candidate -> !candidate.id().equals(selectedSendChannelId)).toList();
-        if (candidates.isEmpty()) return;
+                .filter(candidate -> !candidate.id().equals(selectedSendChannelId))
+                .filter(candidate -> source.sends().stream().noneMatch(other ->
+                        !other.targetChannelId().equals(send.targetChannelId())
+                                && other.targetChannelId().equals(candidate.id())))
+                .toList();
+        if (candidates.size() <= 1) { status = "No unused alternate send targets"; return; }
         int current = 0;
         for (int i = 0; i < candidates.size(); i++) {
             if (candidates.get(i).id().equals(send.targetChannelId())) { current = i; break; }
