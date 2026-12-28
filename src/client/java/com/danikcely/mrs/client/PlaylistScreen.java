@@ -73,7 +73,7 @@ public final class PlaylistScreen extends Screen {
 
     public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose,
                           LongSupplier transportTickSupplier) {
-        super(Component.literal("MRS Playlist"));
+        super(Component.translatable("ui.mrs.playlist.title"));
         this.transportTickSupplier = transportTickSupplier == null ? () -> -1L : transportTickSupplier;
         DawDocument document = initial;
         if (document.midiPatterns().isEmpty()) {
@@ -91,13 +91,13 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("FIT"), button -> fitArrangement())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.playlist.fit"), button -> fitArrangement())
                 .bounds(width - 486, 8, 58, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("RENAME"), button -> openRenameDialog())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.playlist.rename"), button -> openRenameDialog())
                 .bounds(width - 422, 8, 92, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("+ TRACK"), button -> addTrack())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.playlist.add_track"), button -> addTrack())
                 .bounds(width - 326, 8, 92, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("IMPORT AUDIO"), button -> importAudio())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.playlist.import_audio"), button -> importAudio())
                 .bounds(width - 230, 8, 126, 24).build());
         loadExistingWaveforms();
     }
@@ -105,13 +105,13 @@ public final class PlaylistScreen extends Screen {
     private void openRenameDialog() {
         if (renameDialogOpen) return;
         renameDialogOpen = true;
-        renameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Track name"));
+        renameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.translatable("ui.mrs.playlist.track_name"));
         renameField.setMaxLength(48);
         renameField.setValue(state.get().playlist(playlistId).name());
         addRenderableWidget(renameField);
         setInitialFocus(renameField);
-        addRenderableWidget(Button.builder(Component.literal("SAVE"), button -> commitRename()).bounds(width / 2 - 110, height / 2 + 14, 104, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("CANCEL"), button -> closeRenameDialog()).bounds(width / 2 + 2, height / 2 + 14, 108, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.save_project"), button -> commitRename()).bounds(width / 2 - 110, height / 2 + 14, 104, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.cancel"), button -> closeRenameDialog()).bounds(width / 2 + 2, height / 2 + 14, 108, 20).build());
         status = "Enter a new lane name";
     }
 
@@ -266,7 +266,7 @@ public final class PlaylistScreen extends Screen {
         g.fill(0, 0, width, 38, 0xFF20232B);
         g.fill(0, 37, width, 39, 0xFFFF7A18);
         g.text(font, "MRS", 14, 13, 0xFFFF963F, true);
-        g.text(font, "PLAYLIST", 54, 13, 0xFFE6E8ED, true);
+        g.text(font, Component.translatable("ui.mrs.playlist.title"), 54, 13, 0xFFE6E8ED, true);
         g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM"
                 + "   •   SNAP " + snapTicks + "   •   " + String.format("%.3f", pixelsPerTick) + " px/tick",
                 16, 52, 0xFFE0E2E8, true);
@@ -288,7 +288,7 @@ public final class PlaylistScreen extends Screen {
         if (renameDialogOpen) {
             g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 + 48, 0xFF252832);
             g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 - 40, 0xFFFF7A18);
-            g.text(font, "RENAME PLAYLIST TRACK", width / 2 - 116, height / 2 - 31, 0xFFFFA45C, true);
+            g.text(font, Component.translatable("ui.mrs.playlist.rename_title"), width / 2 - 116, height / 2 - 31, 0xFFFFA45C, true);
         }
         g.fill(0, HEADER - 18, LABEL_WIDTH, bottom, 0xFF20232B);
         g.fill(LABEL_WIDTH, HEADER - 18, width - 18, bottom, 0xFF171920);
@@ -303,7 +303,7 @@ public final class PlaylistScreen extends Screen {
             g.fill(0, y, LABEL_WIDTH - 2, y + LANE_HEIGHT - 1, laneColor);
             g.fill(0, y, 4, y + LANE_HEIGHT - 1, selectedLane ? 0xFFFF963F : 0xFF454A56);
             if (laneData == null) {
-                g.text(font, "+ ADD TRACK", 14, y + 22, 0xFFFFA45C, true);
+                g.text(font, Component.translatable("ui.mrs.playlist.add_track"), 14, y + 22, 0xFFFFA45C, true);
             } else {
                 g.text(font, String.format("%02d", lane + 1), 12, y + 8, 0xFF777F8D, false);
                 g.text(font, laneData.name(), 38, y + 8, selectedLane ? 0xFFFFB36B : 0xFFE0E2E8, true);
