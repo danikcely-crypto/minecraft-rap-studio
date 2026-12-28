@@ -34,6 +34,17 @@ class MixerStateTest {
                 .effects().isEmpty(), "The original constructor remains backwards compatible");
     }
 
+    @Test void updatingEffectParametersPreservesItsChainSlot() {
+        MixerEffect eq = MixerEffect.eq(1000.0, 2.0, 0.5);
+        MixerEffect delay = MixerEffect.delay(200.0, 0.3, 0.25);
+        MixerEffect reverb = MixerEffect.reverb(0.6, 0.2);
+        MixerChannel channel = new MixerChannel(UUID.randomUUID(), "Bus", 1, 0, false, false, List.of())
+                .withEffect(eq).withEffect(delay).withEffect(reverb);
+        MixerChannel updated = channel.replaceEffect(delay.withDelayMs(450.0));
+        assertEquals(List.of(eq, delay.withDelayMs(450.0), reverb), updated.effects());
+        assertEquals(List.of(eq, delay, reverb), channel.effects());
+        assertThrows(IllegalArgumentException.class, () -> channel.replaceEffect(MixerEffect.eq(400.0, 1.0, 0.5)));
+    }
     @Test void effectChainsCanBeReorderedWithoutChangingEffectIdentity() {
         MixerEffect eq = MixerEffect.eq(1000.0, 2.0, 0.5);
         MixerEffect delay = MixerEffect.delay(200.0, 0.3, 0.25);
