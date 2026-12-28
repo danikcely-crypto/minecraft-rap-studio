@@ -648,6 +648,25 @@ public final class PlaylistScreen extends Screen {
             status = "Duplicated lane: " + duplicateName;
             return true;
         }
+        if ((modifiers & 7) == 7 && !selectedClips.isEmpty() && (key == 263 || key == 262)) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            Set<UUID> targetIds = Set.copyOf(selectedClips);
+            try {
+                Playlist afterLane = key == 263
+                        ? beforeLane.trimLeft(targetIds, snapTicks)
+                        : beforeLane.trimRight(targetIds, snapTicks);
+                if (!beforeLane.equals(afterLane)) {
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(afterLane);
+                    history.execute(new DawDocumentEditCommand("Trim selected Playlist clip edges", state, before, after));
+                }
+                status = (key == 263 ? "Trimmed left edges of " : "Trimmed right edges of ")
+                        + targetIds.size() + " selected clip(s) by " + snapTicks + " ticks";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Group trim rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 6) == 6 && !selectedClips.isEmpty() && (key == 263 || key == 262)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             Set<UUID> targetIds = beforeLane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
