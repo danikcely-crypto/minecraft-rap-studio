@@ -222,5 +222,6 @@
   "ui.mrs.playlist.status.route_master": "Lane routed directly to Master",
   "ui.mrs.playlist.status.route_channel": "Lane routed to %s",
   "ui.mrs.playlist.status.fade_in": "Fade-in: %s ticks",
-  "ui.mrs.playlist.status.fade_out": "Fade-out: %s ticks"
+  "ui.mrs.playlist.status.fade_out": "Fade-out: %s ticks",
+  "ui.mrs.studio.shortcuts": "CTRL+S SAVE  •  CTRL+O OPEN  •  SPACE PLAY/PAUSE  •  CTRL+1 PLAYLIST  CTRL+2 PIANO  CTRL+3 MIXER  CTRL+4 SEQUENCER"
 }
