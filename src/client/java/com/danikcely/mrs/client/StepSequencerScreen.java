@@ -80,7 +80,7 @@ public final class StepSequencerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int step = stepAt(event.x());
+        int step = stepAt(event.x(), event.y());
         if (step < 0 || step >= pattern().stepCount()) return super.mouseClicked(event, doubleClick);
         selectedStep = step;
         if (event.button() == 1) {
@@ -97,7 +97,7 @@ public final class StepSequencerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int step = stepAt(mouseX);
+        int step = stepAt(mouseX, mouseY);
         if (step >= 0 && step < pattern().stepCount()) {
             selectedStep = step;
             int current = pattern().events().stream().filter(e -> e.stepIndex() == step)
@@ -138,7 +138,8 @@ public final class StepSequencerScreen extends Screen {
         if (!updated.equals(pattern())) history.execute(DawDocumentEditCommand.replaceStepPattern(state, updated));
     }
 
-    private int stepAt(double x) {
+    private int stepAt(double x, double y) {
+        if (y < TOP || y >= TOP + 72) return -1;
         int step = (int)((x - LEFT) / (CELL_WIDTH + CELL_GAP));
         int within = (int)(x - LEFT) % (CELL_WIDTH + CELL_GAP);
         return within < CELL_WIDTH && x >= LEFT ? step : -1;
