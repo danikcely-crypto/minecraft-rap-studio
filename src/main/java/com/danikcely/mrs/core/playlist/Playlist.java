@@ -378,6 +378,37 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         }).toList(), instrumentId, mixerChannelId);
     }
 
+    /**
+     * Quantizes both edges of selected clips to the nearest grid division. Source offsets
+     * remain fixed and fade durations are clamped to the resulting clip length.
+     */
+    public Playlist quantizeEdges(Set<UUID> clipIds, long gridTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (gridTicks <= 0) throw new IllegalArgumentException("Grid size must be positive.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long snappedStart = snapToGrid(clip.startTick(), gridTicks);
+            long snappedEnd = snapToGrid(clip.endTick(), gridTicks);
+            long minimumEnd = Math.addExact(snappedStart, 1);
+            long end = Math.max(minimumEnd, snappedEnd);
+            long length = Math.subtractExact(end, snappedStart);
+            long fadeIn = Math.min(clip.fadeInTicks(), length);
+            long fadeOut = Math.min(clip.fadeOutTicks(), length - fadeIn);
+            return new PlaylistClip(clip.id(), clip.sourceId(), snappedStart, length,
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    private static long snapToGrid(long tick, long gridTicks) {
+        long quotient = tick / gridTicks;
+        long remainder = tick % gridTicks;
+        if (remainder >= (gridTicks / 2 + gridTicks % 2)) quotient = Math.addExact(quotient, 1);
+        return Math.multiplyExact(quotient, gridTicks);
+    }
+
     /** Returns the clip with the greatest end tick, or zero for an empty lane. */
     public long durationTicks() {
         return clips.stream().mapToLong(PlaylistClip::endTick).max().orElse(0L);
