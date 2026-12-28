@@ -637,6 +637,21 @@ public final class PlaylistScreen extends Screen {
             status = "Copied " + clipClipboard.size() + " clip(s)";
             return true;
         }
+        if ((modifiers & 2) != 0 && key == 81 && !selectedClips.isEmpty()) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            try {
+                Playlist afterLane = beforeLane.quantizeStarts(Set.copyOf(selectedClips), snapTicks);
+                if (!beforeLane.equals(afterLane)) {
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(afterLane);
+                    history.execute(new DawDocumentEditCommand("Quantize selected Playlist clips", state, before, after));
+                }
+                status = "Quantized " + selectedClips.size() + " selected clip(s) to " + snapTicks + " ticks";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Quantize rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 86 && !clipClipboard.isEmpty()) {
             Playlist beforeLane = state.get().playlist(playlistId);
             long sourceStart = clipClipboard.stream().mapToLong(PlaylistClip::startTick).min().orElse(0);
