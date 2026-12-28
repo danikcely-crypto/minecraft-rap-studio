@@ -98,7 +98,7 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
      * always produces the same result, which keeps project edits reproducible.
      */
     public MidiPattern humanize(long maxTimingOffsetTicks, int maxVelocityOffset, long seed) {
-        if (maxTimingOffsetTicks < 0 || maxTimingOffsetTicks > lengthTicks)
+        if (maxTimingOffsetTicks < 0 || maxTimingOffsetTicks > Math.min(lengthTicks, Long.MAX_VALUE - 1))
             throw new IllegalArgumentException("Timing variation must be between 0 and pattern length.");
         if (maxVelocityOffset < 0 || maxVelocityOffset > 127)
             throw new IllegalArgumentException("Velocity variation must be 0..127.");
@@ -107,7 +107,7 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
             long offset = maxTimingOffsetTicks == 0 ? 0
                     : random.nextLong(-maxTimingOffsetTicks, maxTimingOffsetTicks + 1);
             long maxStart = lengthTicks - note.durationTicks();
-            long start = Math.max(0, Math.min(maxStart, note.startTick() + offset));
+            long start = offset > maxStart - note.startTick() ? maxStart\n                    : offset < -note.startTick() ? 0 : note.startTick() + offset;
             int velocityOffset = maxVelocityOffset == 0 ? 0
                     : random.nextInt(-maxVelocityOffset, maxVelocityOffset + 1);
             int velocity = Math.max(0, Math.min(127, note.velocity() + velocityOffset));
