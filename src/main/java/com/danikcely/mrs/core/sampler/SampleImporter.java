@@ -41,7 +41,8 @@ public final class SampleImporter {
                 throw new IOException("Sample duration is unknown; this importer currently requires a known frame count.");
             if (!Float.isFinite(audioFormat.getSampleRate()) || sampleRate < 8000 || sampleRate > 384000)
                 throw new IOException("Unsupported sample rate: " + audioFormat.getSampleRate());
-            if (channels < 1 || channels > 8) throw new IOException("Unsupported channel count: " + channels);
+            if (channels < 1 || channels > 2)
+                throw new IOException("Sampler currently supports mono/stereo samples only; found " + channels + " channels.");
 
             UUID id = UUID.randomUUID();
             String extension = extensionFor(format);
