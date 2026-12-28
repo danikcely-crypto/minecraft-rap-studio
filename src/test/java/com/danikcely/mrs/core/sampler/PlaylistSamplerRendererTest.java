@@ -62,6 +62,39 @@ class PlaylistSamplerRendererTest {
         assertEquals(0, output[0], 1.0e-6);
     }
 
+    @Test void rendersAudioAssetClipsAtOriginalSpeedWithTrimOffsetAndGain() {
+        UUID audioId = UUID.randomUUID();
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "No MIDI regions", List.of());
+        float[] pcm = new float[8000];
+        java.util.Arrays.fill(pcm, 0.4f);
+        var audio = new SamplePcmData(8000, 1, pcm);
+        var clip = new PlaylistClip(UUID.randomUUID(), audioId, 960, 480, 0.5, false, 480);
+        Playlist playlist = new Playlist(UUID.randomUUID(), "Vocal", List.of(clip));
+
+        float[] output = PlaylistSamplerRenderer.render(playlist, Map.of(), instrument,
+                Map.of(audioId, audio), java.util.Set.of(audioId), TempoMap.constant(120), 8000, 8);
+
+        assertEquals(6000 * 2, output.length);
+        assertEquals(0.0f, output[0], 1.0e-6f);
+        assertEquals(0.0f, output[2000 * 2], 1.0e-6f);
+        assertEquals(0.2f, output[4000 * 2], 1.0e-5f);
+        assertEquals(0.2f, output[5999 * 2], 1.0e-5f);
+    }
+
+    @Test void audioClipStopsAtEndOfSourceEvenWhenTimelineClipIsLonger() {
+        UUID audioId = UUID.randomUUID();
+        var instrument = new SamplerInstrument(UUID.randomUUID(), "No MIDI regions", List.of());
+        var audio = new SamplePcmData(8000, 2, new float[]{0.3f, -0.3f, 0.2f, -0.2f});
+        var clip = new PlaylistClip(UUID.randomUUID(), audioId, 0, 960, 1, false, 0);
+        float[] output = PlaylistSamplerRenderer.render(new Playlist(UUID.randomUUID(), "Short audio", List.of(clip)),
+                Map.of(), instrument, Map.of(audioId, audio), java.util.Set.of(audioId),
+                TempoMap.constant(120), 8000, 4);
+        assertEquals(4000 * 2, output.length);
+        assertEquals(0.3f, output[0], 1.0e-6f);
+        assertEquals(-0.3f, output[1], 1.0e-6f);
+        assertEquals(0.0f, output[4], 1.0e-6f);
+    }
+
     @Test void rejectsMissingPatternAndSourceOverflow() {
         UUID asset = UUID.randomUUID();
         UUID patternId = UUID.randomUUID();
