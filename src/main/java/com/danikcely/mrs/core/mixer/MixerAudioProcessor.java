@@ -3,8 +3,8 @@ package com.danikcely.mrs.core.mixer;
 import java.util.Objects;
 
 /**
- * Reusable deterministic stereo channel processing for live and offline render paths.
- * Send routing is modeled by MixerState but is not executed by this channel stage.
+ * Legacy stateless stereo gain/pan stage. The offline graph renderer uses MixerGraphProcessor
+ * and MixerEffectProcessor for full routing and ordered effect-chain execution.
  */
 public final class MixerAudioProcessor {
     private MixerAudioProcessor() {}
