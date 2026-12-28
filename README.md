@@ -7,6 +7,7 @@ A modular music production studio and hip-hop ecosystem inside Minecraft.
 Implemented:
 - Fabric common and client entrypoints.
 - Immutable project, track and clip domain records.
+- Project-level immutable editing: rename, tempo/time-signature changes, add/replace/remove tracks and stable track lookup, with duplicate-ID validation.
 - Musical timeline using integer ticks at 960 PPQ.
 - MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
 - Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
