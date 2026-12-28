@@ -109,6 +109,36 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
                 clip.fadeInTicks(), ticks));
     }
 
+    /** Adjusts the fade-in duration of a group while preserving each clip's fade-out. */
+    public Playlist adjustFadeIn(Set<UUID> clipIds, long deltaTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty() || deltaTicks == 0) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long maximum = clip.lengthTicks() - clip.fadeOutTicks();
+            long next = Math.max(0, Math.min(maximum, Math.addExact(clip.fadeInTicks(), deltaTicks)));
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), next, clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Adjusts the fade-out duration of a group while preserving each clip's fade-in. */
+    public Playlist adjustFadeOut(Set<UUID> clipIds, long deltaTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty() || deltaTicks == 0) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long maximum = clip.lengthTicks() - clip.fadeInTicks();
+            long next = Math.max(0, Math.min(maximum, Math.addExact(clip.fadeOutTicks(), deltaTicks)));
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), next);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     public Playlist setGain(UUID clipId, double gain) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
                 clip.lengthTicks(), gain, clip.muted(), clip.sourceOffsetTicks(),
