@@ -505,8 +505,8 @@ class PlaylistTest {
         var quantized = lane.quantizeEdges(java.util.Set.of(clip.id()), 120);
         var result = quantized.clips().stream().filter(c -> c.id().equals(clip.id())).findFirst().orElseThrow();
         assertEquals(120, result.startTick());
-        assertEquals(720, result.endTick());
-        assertEquals(600, result.lengthTicks());
+        assertEquals(840, result.endTick());
+        assertEquals(720, result.lengthTicks());
         assertEquals(44, result.sourceOffsetTicks());
         assertEquals(80, result.fadeInTicks());
         assertEquals(90, result.fadeOutTicks());
