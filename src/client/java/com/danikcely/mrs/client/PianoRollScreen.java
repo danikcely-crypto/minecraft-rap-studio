@@ -13,7 +13,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -31,6 +30,8 @@ public final class PianoRollScreen extends Screen {
     private final UUID patternId;
     private final CommandHistory history = new CommandHistory();
     private final Consumer<DawDocument> onClose;
+    private final Screen parent;
+    private MidiPattern dragPreview;
     private long viewStartTick;
     private double pixelsPerTick = 0.05;
     private int lowestPitch = 48;
@@ -42,7 +43,7 @@ public final class PianoRollScreen extends Screen {
     private boolean resizing;
     private String status = "Left click: add / move   Right click: delete   Drag note edge: resize";
 
-    public PianoRollScreen(DawDocument initial, Consumer<DawDocument> onClose) {
+    public PianoRollScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.literal("MRS Piano Roll"));
         DawDocument document = initial;
         if (document.midiPatterns().isEmpty()) {
@@ -51,10 +52,11 @@ public final class PianoRollScreen extends Screen {
         }
         this.state = new DawDocumentState(document);
         this.patternId = document.midiPatterns().getFirst().id();
+        this.parent = parent;
         this.onClose = onClose;
     }
 
-    private MidiPattern pattern() { return state.get().midiPattern(patternId); }
+    private MidiPattern pattern() { return dragPreview != null ? dragPreview : state.get().midiPattern(patternId); }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
@@ -197,8 +199,17 @@ public final class PianoRollScreen extends Screen {
             updated = updated.withNotes(updated.notes().stream().map(n -> n.id().equals(activeNote)
                     ? n.withPitch(pitch) : n).toList());
         }
-        replace(updated, "Edit MIDI note");
+        dragPreview = updated;
         return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 0 && dragPreview != null) {
+            history.execute(DawDocumentEditCommand.replaceMidiPattern(state, dragPreview));
+            dragPreview = null;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -251,6 +262,6 @@ public final class PianoRollScreen extends Screen {
         return names[Math.floorMod(pitch, 12)] + (pitch / 12 - 1);
     }
 
-    @Override public void onClose() { onClose.accept(state.get()); this.minecraft.gui.setScreen(null); }
+    @Override public void onClose() { onClose.accept(state.get()); this.minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 }
