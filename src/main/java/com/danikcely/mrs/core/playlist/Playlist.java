@@ -29,10 +29,11 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
     }
     public Playlist move(UUID clipId, long newStartTick) {
         if (newStartTick < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
+        boolean exists = clips.stream().anyMatch(clip -> clip.id().equals(clipId));
+        if (!exists) throw new IllegalArgumentException("Clip not found: " + clipId);
         var updated = clips.stream().map(clip -> clip.id().equals(clipId)
                 ? new PlaylistClip(clip.id(), clip.sourceId(), newStartTick, clip.lengthTicks(), clip.gain(), clip.muted())
                 : clip).toList();
-        if (updated.equals(clips)) throw new IllegalArgumentException("Clip not found: " + clipId);
         return new Playlist(id, name, updated);
     }
 }
