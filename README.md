@@ -31,17 +31,10 @@ These are the current Fabric development recommendations for this Minecraft rele
 
 ## Build
 
-Install JDK 25 and Gradle 9.9 or newer compatible with the selected Loom release:
+Install JDK 25, then build with the included Gradle 9.9.4 wrapper:
 
 ```bash
-gradle clean build
-```
-
-To generate a wrapper locally:
-
-```bash
-gradle wrapper --gradle-version 9.9
-./gradlew build
+./gradlew clean build
 ```
 
 Windows: `gradlew.bat build`.
