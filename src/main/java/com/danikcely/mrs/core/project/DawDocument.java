@@ -119,6 +119,48 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
                 .orElseThrow(() -> new IllegalArgumentException("Step pattern not found: " + patternId));
     }
 
+    /** Adds an automation lane with unique identity and target key. */
+    public DawDocument addAutomationLane(AutomationLane lane) {
+        Objects.requireNonNull(lane, "lane");
+        if (automationLanes.stream().anyMatch(existing -> existing.id().equals(lane.id())))
+            throw new IllegalArgumentException("Automation lane already exists: " + lane.id());
+        if (automationLanes.stream().anyMatch(existing -> existing.targetKey().equals(lane.targetKey())))
+            throw new IllegalArgumentException("Automation target already has a lane: " + lane.targetKey());
+        var updated = new java.util.ArrayList<>(automationLanes);
+        updated.add(lane);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, playlists,
+                updated, mixerState, sampleLibrary);
+    }
+
+    /** Replaces a lane in place while preserving its position in the document. */
+    public DawDocument replaceAutomationLane(AutomationLane replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        if (automationLanes.stream().noneMatch(existing -> existing.id().equals(replacement.id())))
+            throw new IllegalArgumentException("Automation lane not found: " + replacement.id());
+        if (automationLanes.stream().anyMatch(existing -> !existing.id().equals(replacement.id())
+                && existing.targetKey().equals(replacement.targetKey())))
+            throw new IllegalArgumentException("Automation target already has a lane: " + replacement.targetKey());
+        var updated = automationLanes.stream()
+                .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, playlists,
+                updated, mixerState, sampleLibrary);
+    }
+
+    public DawDocument removeAutomationLane(java.util.UUID laneId) {
+        Objects.requireNonNull(laneId, "laneId");
+        if (automationLanes.stream().noneMatch(lane -> lane.id().equals(laneId)))
+            throw new IllegalArgumentException("Automation lane not found: " + laneId);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, playlists,
+                automationLanes.stream().filter(lane -> !lane.id().equals(laneId)).toList(),
+                mixerState, sampleLibrary);
+    }
+
+    public AutomationLane automationLane(java.util.UUID laneId) {
+        Objects.requireNonNull(laneId, "laneId");
+        return automationLanes.stream().filter(lane -> lane.id().equals(laneId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Automation lane not found: " + laneId));
+    }
+
     public DawDocument withMixerState(MixerState replacement) {
         Objects.requireNonNull(replacement, "replacement");
         return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, playlists, automationLanes, replacement, sampleLibrary);
