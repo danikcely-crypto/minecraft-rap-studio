@@ -418,17 +418,10 @@ public final class StudioScreen extends Screen {
     }
 
     private long ticksForDuration(DawDocument source, double seconds) {
-        long low = 1;
-        long high = 10_000_000;
-        if (source.tempoMap().secondsBetween(0, high) < seconds)
-            throw new IllegalArgumentException("Recording is too long for the current arrangement renderer.");
-        while (low < high) {
-            long middle = low + (high - low + 1) / 2;
-            if (source.tempoMap().secondsBetween(0, middle) <= seconds) low = middle;
-            else high = middle - 1;
-        }
-        if (low < 1) throw new IllegalArgumentException("Recording is too short to place on the timeline.");
-        return low;
+        long ticks = source.tempoMap().tickAtSeconds(seconds);
+        if (ticks < 1 || ticks > 10_000_000)
+            throw new IllegalArgumentException("Recording duration is outside the supported arrangement range.");
+        return ticks;
     }
 
     private void drawTransportMetrics(GuiGraphicsExtractor graphics) {
