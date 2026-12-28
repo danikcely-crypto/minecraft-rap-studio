@@ -29,6 +29,7 @@ Implemented:
 - Studio can save projects locally as `.mcrap` and reopen the most recently modified saved project.
 - Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
 - Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
+- Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, and undo/redo. Mixer state is saved inside `.mcrap` archives.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
