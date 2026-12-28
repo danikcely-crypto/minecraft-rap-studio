@@ -87,4 +87,50 @@ class MixerEffectProcessorTest {
         for (int frame = 0; frame < result.length; frame++) result[frame] = samples[frame * 2 + channel];
         return result;
     }
+
+    @Test void zeroWetAmountIsTransparentForEveryEffectType() {
+        float[] original = {0.2f, -0.3f, 0.4f, -0.5f, 0.6f, -0.7f};
+        for (MixerEffect effect : List.of(
+                MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
+                MixerEffect.reverb(0.7, 0))) {
+            float[] audio = original.clone();
+            MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
+            assertArrayEquals(original, audio, 0.000001f);
+        }
+    }
+
+    @Test void emptyEffectChainDoesNotChangeStereoAudio() {
+        float[] audio = {0.1f, -0.2f, 0.3f, -0.4f};
+        float[] expected = audio.clone();
+        MixerEffectProcessor.processStereo(audio, List.of(), 44100);
+        assertArrayEquals(expected, audio);
+    }
+
+    @Test void delayKeepsLeftAndRightEchoesInTheirOwnChannels() {
+        float[] audio = new float[82 * 2];
+        audio[0] = 0.75f;
+        audio[1] = -0.25f;
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.delay(10, 0, 1)), 8000);
+        assertEquals(0.75f, audio[80 * 2], 0.0001f);
+        assertEquals(-0.25f, audio[80 * 2 + 1], 0.0001f);
+    }
+
+    @Test void processorKeepsOutputFiniteForLargeButValidEffectInput() {
+        float[] audio = new float[4096];
+        Arrays.fill(audio, 7.5f);
+        MixerEffectProcessor.processStereo(audio, List.of(
+                MixerEffect.eq(18000, 24, 1),
+                MixerEffect.delay(1, 0.95, 1),
+                MixerEffect.reverb(1, 1)), 192000);
+        for (float sample : audio) assertTrue(Float.isFinite(sample));
+    }
+
+    @Test void wetDryMixRetainsExpectedDryContribution() {
+        float[] audio = new float[162 * 2];
+        audio[0] = 1.0f;
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.delay(10, 0, 0.25)), 8000);
+        assertEquals(0.75f, audio[0], 0.0001f);
+        assertEquals(0.25f, audio[80 * 2], 0.0001f);
+    }
+
 }
