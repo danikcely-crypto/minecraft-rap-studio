@@ -34,7 +34,7 @@ import java.util.function.LongSupplier;
 
 /** Multi-track arrangement editor for MIDI patterns and imported audio clips. */
 public final class PlaylistScreen extends Screen {
-    private static final int HEADER = 100;
+    private static final int HEADER = 126;
     private static final int LABEL_WIDTH = 112;
     private static final int LANE_HEIGHT = 48;
     private static final long SNAP_TICKS = 120;
@@ -227,18 +227,18 @@ public final class PlaylistScreen extends Screen {
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         g.text(font, "MRS  /  PLAYLIST", 16, 15, 0xFFFF963F, true);
         g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM",
-                16, 52, 0xFFE0E2E8, true);
+                16, 54, 0xFFE0E2E8, true);
         String instrumentLabel = playlist().instrumentId() == null ? "FIRST PROJECT INSTRUMENT"
                 : state.get().sampleLibrary().instruments().stream()
                     .filter(item -> item.id().equals(playlist().instrumentId()))
                     .map(item -> item.name()).findFirst().orElse("MISSING INSTRUMENT");
-        g.text(font, "INSTRUMENT: " + instrumentLabel + "  [I] CHANGE", 16, 68, 0xFFFFA45C, false);
+        g.text(font, "INSTRUMENT: " + instrumentLabel + "  [I] CHANGE", 16, 72, 0xFFFFA45C, false);
         String mixerLabel = playlist().mixerChannelId() == null ? "MASTER"
                 : state.get().mixerState().channels().stream()
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
-        g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 94, 0xFF9297A3, false);
+        g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
+        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT", 16, 106, 0xFF9297A3, false);\n        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 118, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
