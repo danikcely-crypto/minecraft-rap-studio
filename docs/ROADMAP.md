@@ -26,7 +26,9 @@
 - [x] Tempo map
 - [x] Time-signature map and bar-boundary lookup
 - [x] Standard MIDI File import/export for MIDI patterns
-- [ ] MIDI tempo-map and multi-pattern arrangement interchange
+- [x] Playlist-lane MIDI export with clip offsets/trims and mute handling
+- [x] Tempo-map and time-signature export for a Playlist lane
+- [ ] Multi-lane and multi-instrument arrangement interchange
 
 ## Sprint 2 — Studio UI
 - [x] Initial Studio screen shell and configurable open-studio keybinding
@@ -48,9 +50,12 @@
 - [x] Mixer channel graph editing and send-cycle validation
 - [ ] Native audio backend and device enumeration
 - [ ] Audio callback and scheduler
-- [ ] Sampler and built-in instruments
+- [x] Polyphonic sampler instrument and offline MIDI/Playlist rendering
+- [ ] Built-in synthesizer instruments
 - [ ] Mixer graph execution and DSP effects
-- [ ] Recording and export
+- [x] Stereo 32-bit float WAV export for a Playlist lane
+- [x] Playlist-lane Standard MIDI File export
+- [ ] Recording, PCM16/PCM24 WAV and complete multi-track/stem export workflow
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
@@ -168,7 +173,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Lock-free real-time command queue and callback-safe DSP processing
 - [ ] Audio input/recording and microphone monitoring
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
-- [ ] Playback controls and live transport integration with the Minecraft studio UI
+- [x] Basic PLAY / PAUSE / STOP controls connected to asynchronous desktop playback transport
+- [ ] Playhead visualization, seek/loop controls and live MIDI event scheduling
 
 
 ### PCM playback transport
