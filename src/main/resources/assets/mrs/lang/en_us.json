@@ -122,5 +122,22 @@
   "ui.mrs.studio.status.take_insert_failed": "Take recorded, but arrangement insertion failed: %s — WAV remains in mrs/recordings",
   "ui.mrs.studio.status.mic_failed": "Microphone recording failed: %s",
   "ui.mrs.studio.status.recording_mic": "Recording microphone to %s — press STOP RECORDING to finish",
-  "ui.mrs.studio.status.mic_unavailable": "Microphone unavailable: %s"
+  "ui.mrs.studio.status.mic_unavailable": "Microphone unavailable: %s",
+  "ui.mrs.common.undo": "Undo",
+  "ui.mrs.common.redo": "Redo",
+  "ui.mrs.mixer.status.master_remove": "Master channel cannot be removed",
+  "ui.mrs.mixer.status.removed_channel": "Removed %s",
+  "ui.mrs.mixer.status.selected_channel": "Selected %s • adjust volume, pan, mute, solo or add effects",
+  "ui.mrs.mixer.status.master_send": "Master cannot create sends",
+  "ui.mrs.mixer.status.send_selected": "Send to Master selected • +/- level • S pre/post • T target • R remove",
+  "ui.mrs.mixer.status.send_feedback": "Send rejected: routing would create feedback",
+  "ui.mrs.mixer.status.select_effect": "Select an effect chip first",
+  "ui.mrs.mixer.status.parameter_limit": "Parameter limit reached",
+  "ui.mrs.mixer.status.effect_boundary": "Effect is already at chain boundary",
+  "ui.mrs.mixer.status.effect_moved": "Effect moved to slot %s",
+  "ui.mrs.mixer.status.select_send": "Select a SEND button first",
+  "ui.mrs.mixer.status.no_send_targets": "No unused alternate send targets",
+  "ui.mrs.mixer.status.target_feedback": "Target rejected: routing would create feedback",
+  "ui.mrs.mixer.status.send_removed": "Send removed",
+  "ui.mrs.mixer.status.added_channel": "Added %s"
 }
