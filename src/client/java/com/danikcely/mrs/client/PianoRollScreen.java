@@ -41,7 +41,7 @@ public final class PianoRollScreen extends Screen {
     private long originalDuration;
     private int originalPitch;
     private boolean resizing;
-    private String status = "Left click: add / move   Right click: delete   Drag note edge: resize";
+    private String status = Component.translatable("ui.mrs.piano_roll.status_hint").getString();
 
     public PianoRollScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.translatable("ui.mrs.piano_roll.title"));
@@ -90,7 +90,7 @@ public final class PianoRollScreen extends Screen {
             if (x > gridRight) break;
             boolean bar = tick % 3840 == 0;
             g.fill(x, TOP, x + (bar ? 2 : 1), gridBottom, bar ? 0xFF555966 : 0xFF30343E);
-            if (bar) g.text(font, "BAR " + (tick / 3840 + 1), x + 3, TOP - 13, 0xFF9DA2AE, false);
+            if (bar) g.text(font, Component.translatable("ui.mrs.piano_roll.bar", tick / 3840 + 1), x + 3, TOP - 13, 0xFF9DA2AE, false);
         }
 
         for (MidiNote note : current.notes()) {
