@@ -169,3 +169,14 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Audio input/recording and microphone monitoring
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
 - [ ] Playback controls and live transport integration with the Minecraft studio UI
+
+
+### PCM playback transport
+
+- [x] Stereo float PCM transport implementing AudioRenderSource
+- [x] Play, pause, stop-to-start, seek and playhead state
+- [x] End-of-buffer handling and restart-from-beginning behavior
+- [x] Unit tests for transport controls, output silence and boundaries
+- [ ] Stream long projects without pre-rendering the entire arrangement
+- [ ] Loop regions, count-in, metronome and transport synchronization with DAW UI
+- [ ] Live MIDI event scheduling and real-time instrument rendering
