@@ -185,10 +185,10 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((file, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "WAV exported: " + file.getFileName();
+                status = tr("ui.mrs.studio.status.wav_exported", file.getFileName());
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                status = "Export failed: " + cause.getMessage();
+                status = tr("ui.mrs.studio.status.export_failed", cause.getMessage());
             }
         }));
     }
@@ -227,10 +227,10 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((files, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "Exported " + files.size() + " WAV stems + manifest to " + destination.getFileName();
+                status = tr("ui.mrs.studio.status.stems_exported", files.size(), destination.getFileName());
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                status = "Stem export failed: " + cause.getMessage();
+                status = tr("ui.mrs.studio.status.stems_failed", cause.getMessage());
             }
         }));
     }
@@ -269,10 +269,10 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((file, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "Master mix exported: " + file.getFileName();
+                status = tr("ui.mrs.studio.status.master_exported", file.getFileName());
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                status = "Master mix export failed: " + cause.getMessage();
+                status = tr("ui.mrs.studio.status.master_failed", cause.getMessage());
             }
         }));
     }
@@ -300,10 +300,10 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((ignored, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "MIDI session exported: " + destination.getFileName();
+                status = tr("ui.mrs.studio.status.midi_exported", destination.getFileName());
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                status = "MIDI export failed: " + cause.getMessage();
+                status = tr("ui.mrs.studio.status.midi_failed", cause.getMessage());
             }
         }));
     }
@@ -321,9 +321,9 @@ public final class StudioScreen extends Screen {
             }
             resetPlaybackController();
             document = ProjectArchive.load(latest);
-            status = "Opened: " + latest.getFileName();
+            status = tr("ui.mrs.studio.status.project_opened", latest.getFileName());
         } catch (IOException exception) {
-            status = "Open failed: " + exception.getMessage();
+            status = tr("ui.mrs.studio.status.open_failed", exception.getMessage());
         }
     }
 
@@ -335,9 +335,9 @@ public final class StudioScreen extends Screen {
                 .resolve(safeName + ".mcrap");
         try {
             ProjectArchive.save(destination, document);
-            status = "Saved: " + destination.getFileName();
+            status = tr("ui.mrs.studio.status.project_saved", destination.getFileName());
         } catch (IOException exception) {
-            status = "Save failed: " + exception.getMessage();
+            status = tr("ui.mrs.studio.status.save_failed", exception.getMessage());
         }
     }
 
@@ -357,7 +357,7 @@ public final class StudioScreen extends Screen {
                 microphoneRecorder = null;
                 if (failure == null) {
                     if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.importing_take"));
-                    status = "Recorded " + recording.file().getFileName() + " — importing take into Playlist...";
+                    status = tr("ui.mrs.studio.status.importing_take", recording.file().getFileName());
                     Path projectDirectory = client.gameDirectory.toPath().resolve("mrs").resolve("projects");
                     CompletableFuture.supplyAsync(() -> {
                         try {
@@ -371,8 +371,7 @@ public final class StudioScreen extends Screen {
                             microphoneOperationPending = false;
                             if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                             Throwable cause = importFailure.getCause() == null ? importFailure : importFailure.getCause();
-                            status = "Take recorded, but Playlist import failed: " + cause.getMessage()
-                                    + " — original WAV remains in mrs/recordings";
+                            status = tr("ui.mrs.studio.status.take_import_failed", cause.getMessage());
                             return;
                         }
                         try {
@@ -383,10 +382,9 @@ public final class StudioScreen extends Screen {
                                     java.util.List.of());
                             document = document.addSampleAsset(asset).addPlaylist(lane)
                                     .addAudioClip(lane.id(), asset.id(), microphoneStartTick, 0, lengthTicks);
-                            status = "Vocal take imported as Playlist lane: " + lane.name();
+                            status = tr("ui.mrs.studio.status.take_imported", lane.name());
                         } catch (RuntimeException exception) {
-                            status = "Take recorded, but arrangement insertion failed: " + exception.getMessage()
-                                    + " — WAV remains in mrs/recordings";
+                            status = tr("ui.mrs.studio.status.take_insert_failed", exception.getMessage());
                         } finally {
                             microphoneOperationPending = false;
                             if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
@@ -396,7 +394,7 @@ public final class StudioScreen extends Screen {
                     microphoneOperationPending = false;
                     if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                     Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                    status = "Microphone recording failed: " + cause.getMessage();
+                    status = tr("ui.mrs.studio.status.mic_failed", cause.getMessage());
                 }
             }));
             return;
@@ -422,12 +420,12 @@ public final class StudioScreen extends Screen {
             microphoneOperationPending = false;
             if (failure == null) {
                 if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.stop_recording"));
-                status = "Recording microphone to " + destination.getFileName() + " — press STOP RECORDING to finish";
+                status = tr("ui.mrs.studio.status.recording_mic", destination.getFileName());
             } else {
                 microphoneRecorder = null;
                 if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
-                status = "Microphone unavailable: " + cause.getMessage();
+                status = tr("ui.mrs.studio.status.mic_unavailable", cause.getMessage());
             }
         }));
     }
@@ -462,7 +460,7 @@ public final class StudioScreen extends Screen {
         DawPlaybackController.Metrics metrics = playbackController.metrics();
         String position = formatTime(metrics.positionFrames() / 44100.0);
         String duration = formatTime(metrics.frameCount() / 44100.0);
-        graphics.text(this.font, "PLAYHEAD  " + position + " / " + duration,
+        graphics.text(this.font, Component.translatable("ui.mrs.studio.playhead", position, duration),
                 18, 230, 0xFFB8BBC5, false);
 
         int barLeft = 18, barRight = this.width - 18;
@@ -526,12 +524,12 @@ public final class StudioScreen extends Screen {
         int gap = 10;
         int usableWidth = this.width - 36 - gap * 2;
         int panelWidth = Math.max(100, usableWidth / 3);
-        drawPanel(graphics, 18, panelTop, panelWidth, panelBottom, "PLAYLIST",
-                "Arrangement timeline", "MIDI / Audio clips");
-        drawPanel(graphics, 18 + panelWidth + gap, panelTop, panelWidth, panelBottom, "PIANO ROLL",
-                "MIDI note editor", "Velocity and note tools");
-        drawPanel(graphics, 18 + (panelWidth + gap) * 2, panelTop, panelWidth, panelBottom, "MIXER",
-                "Channels and routing", "Effects and automation");
+        drawPanel(graphics, 18, panelTop, panelWidth, panelBottom, tr("ui.mrs.studio.panel.playlist"),
+                tr("ui.mrs.studio.panel.playlist.line1"), tr("ui.mrs.studio.panel.playlist.line2"));
+        drawPanel(graphics, 18 + panelWidth + gap, panelTop, panelWidth, panelBottom, tr("ui.mrs.studio.panel.piano"),
+                tr("ui.mrs.studio.panel.piano.line1"), tr("ui.mrs.studio.panel.piano.line2"));
+        drawPanel(graphics, 18 + (panelWidth + gap) * 2, panelTop, panelWidth, panelBottom, tr("ui.mrs.studio.panel.mixer"),
+                tr("ui.mrs.studio.panel.mixer.line1"), tr("ui.mrs.studio.panel.mixer.line2"));
 
         graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
         graphics.text(this.font, Component.translatable("ui.mrs.studio.audio_backend"),
