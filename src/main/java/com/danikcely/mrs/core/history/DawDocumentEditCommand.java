@@ -3,6 +3,7 @@ package com.danikcely.mrs.core.history;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.sequencer.StepPattern;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -41,6 +42,13 @@ public final class DawDocumentEditCommand implements UndoableCommand {
         DawDocument before = state.get();
         return new DawDocumentEditCommand("Edit MIDI pattern", state, before,
                 before.replaceMidiPattern(replacement));
+    }
+
+    public static DawDocumentEditCommand replaceStepPattern(DawDocumentState state, StepPattern replacement) {
+        Objects.requireNonNull(state, "state");
+        DawDocument before = state.get();
+        return new DawDocumentEditCommand("Edit step pattern", state, before,
+                before.replaceStepPattern(replacement));
     }
 
     public static DawDocumentEditCommand removeMidiPattern(DawDocumentState state, UUID patternId) {
