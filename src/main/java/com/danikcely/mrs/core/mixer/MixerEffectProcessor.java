@@ -27,7 +27,8 @@ public final class MixerEffectProcessor {
 
     private static void processEq(float[] samples, MixerEffect effect, double sampleRate) {
         double a = Math.pow(10.0, effect.gainDb() / 40.0);
-        double omega = 2.0 * Math.PI * effect.frequencyHz() / sampleRate;
+        double safeFrequency = Math.min(effect.frequencyHz(), sampleRate * 0.49);
+        double omega = 2.0 * Math.PI * safeFrequency / sampleRate;
         double sin = Math.sin(omega);
         double cos = Math.cos(omega);
         double alpha = sin / (2.0 * 0.7071067811865476);
