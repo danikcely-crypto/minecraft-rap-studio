@@ -118,3 +118,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Instrument definitions persist ADSR attack, decay, sustain and release settings. The Sampler screen exposes three editable envelope presets.
 - A bounded Java Sound PCM loader converts mono/stereo assets to normalized float samples, with an 8-million-frame default cap.
 - This is the first functional sampler-rendering core, not yet the final lock-free low-latency audio callback engine.
+
+
+### MIDI-to-Sampler rendering
+
+- MIDI patterns can be rendered through a polyphonic sampler using the project's piecewise tempo map.
+- Note-on/note-off events are scheduled in sample frames, including tempo changes during a pattern.
+- Rendering produces interleaved stereo float PCM and is bounded to five minutes per offline render.
+- The sampler engine remains a core renderer; connecting it to the final low-latency device callback is a separate task.

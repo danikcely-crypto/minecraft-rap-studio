@@ -121,3 +121,12 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Lock-free real-time command queue and native audio callback integration
 - [ ] Editable key/velocity zone map, per-region envelope and modulation matrix
 - [ ] Voice stealing policies, sustain pedal and MIDI controller support
+
+
+### MIDI instrument rendering
+
+- [x] Offline MIDI pattern renderer connected to polyphonic sampler voices
+- [x] Tick-to-frame conversion across tempo-map changes
+- [x] Note-on/note-off event ordering and stereo float output
+- [x] Five-minute render safety limit and tempo-change tests
+- [ ] Playlist-wide instrument routing and realtime playback transport
