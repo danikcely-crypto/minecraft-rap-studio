@@ -1,0 +1,71 @@
+package com.danikcely.mrs.core.mixer;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MixerEffectProcessorTest {
+    @Test void delayCreatesAnEchoAtConfiguredTime() {
+        float[] audio = new float[162 * 2];
+        audio[0] = 1.0f;
+        MixerEffect delay = MixerEffect.delay(10.0, 0.5, 1.0);
+        MixerEffectProcessor.processStereo(audio, List.of(delay), 8000.0);
+
+        assertEquals(0.0f, audio[0], 0.0001f, "100% wet removes the dry impulse");
+        assertEquals(1.0f, audio[80 * 2], 0.0001f, "10 ms at 8 kHz is 80 frames");
+        assertEquals(0.5f, audio[160 * 2], 0.0001f, "Feedback produces a second echo");
+    }
+
+    @Test void disabledEffectLeavesAudioUnchanged() {
+        float[] audio = {0.25f, -0.5f, 0.75f, -1.0f};
+        float[] expected = audio.clone();
+        MixerEffect disabled = MixerEffect.delay(120.0, 0.5, 1.0).withEnabled(false);
+        MixerEffectProcessor.processStereo(audio, List.of(disabled), 44100.0);
+        assertArrayEquals(expected, audio);
+    }
+
+    @Test void reverbProducesAReverberantTail() {
+        float[] audio = new float[600 * 2];
+        audio[0] = 1.0f;
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.reverb(0.5, 1.0)), 8000.0);
+        assertTrue(Arrays.stream(toDoubles(audio, 1)).anyMatch(value -> Math.abs(value) > 0.0001),
+                "Reverb should create delayed energy after the dry impulse");
+    }
+
+    @Test void eqBoostsEnergyNearItsCenterFrequency() {
+        int frames = 44100;
+        float[] audio = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float sample = (float) Math.sin(2.0 * Math.PI * 1000.0 * frame / 44100.0);
+            audio[frame * 2] = sample;
+            audio[frame * 2 + 1] = sample;
+        }
+        double before = energy(audio, 1000, frames - 1000);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.eq(1000.0, 6.0, 1.0)), 44100.0);
+        double after = energy(audio, 1000, frames - 1000);
+        assertTrue(after > before * 1.5, "A +6 dB peaking EQ should boost a centered sine wave");
+    }
+
+    @Test void rejectsInvalidSampleRateAndOddStereoBuffers() {
+        assertThrows(IllegalArgumentException.class,
+                () -> MixerEffectProcessor.processStereo(new float[]{0.0f}, List.of(), 44100.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> MixerEffectProcessor.processStereo(new float[2], List.of(), 1000.0));
+    }
+
+    private static double energy(float[] samples, int firstFrame, int endFrame) {
+        double sum = 0.0;
+        for (int frame = firstFrame; frame < endFrame; frame++)
+            sum += samples[frame * 2] * samples[frame * 2];
+        return sum;
+    }
+
+    private static double[] toDoubles(float[] samples, int channel) {
+        double[] result = new double[samples.length / 2];
+        for (int frame = 0; frame < result.length; frame++) result[frame] = samples[frame * 2 + channel];
+        return result;
+    }
+}
