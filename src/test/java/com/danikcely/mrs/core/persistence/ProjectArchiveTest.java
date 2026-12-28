@@ -81,6 +81,24 @@ class ProjectArchiveTest {
 
 
 
+    @Test void savesAndLoadsPlaylistFadeEnvelopes() throws IOException {
+        UUID patternId = UUID.randomUUID();
+        UUID laneId = UUID.randomUUID();
+        var pattern = new com.danikcely.mrs.core.midi.MidiPattern(patternId, "Phrase", 960, List.of());
+        var clip = new com.danikcely.mrs.core.playlist.PlaylistClip(
+                UUID.randomUUID(), patternId, 0, 960, 1.0, false, 0, 120, 240);
+        var lane = new Playlist(laneId, "Vocal", List.of(clip));
+        var original = DawDocument.empty("Fades").addMidiPattern(pattern).addPlaylist(lane);
+        Path archive = tempDir.resolve("fades.mcrap");
+
+        ProjectArchive.save(archive, original);
+        var loaded = ProjectArchive.load(archive);
+
+        var restored = loaded.playlist(laneId).clips().getFirst();
+        assertEquals(120, restored.fadeInTicks());
+        assertEquals(240, restored.fadeOutTicks());
+    }
+
     @Test void rejectsPlaylistAssignmentToUnknownInstrument() {
         var lane = new Playlist(UUID.randomUUID(), "Broken lane", List.of())
                 .withInstrument(UUID.randomUUID());
