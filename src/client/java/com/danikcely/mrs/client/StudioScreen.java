@@ -338,6 +338,7 @@ public final class StudioScreen extends Screen {
         var client = this.minecraft;
         if (microphoneRecorder != null && microphoneRecorder.isRecording()) {
             MicrophoneRecorder active = microphoneRecorder;
+            int takeNumber = nextVocalTakeNumber();
             microphoneOperationPending = true;
             status = "Finalizing microphone WAV...";
             CompletableFuture.supplyAsync(() -> {
@@ -352,7 +353,7 @@ public final class StudioScreen extends Screen {
                     CompletableFuture.supplyAsync(() -> {
                         try {
                             return SampleImporter.importFile(recording.file(), projectDirectory,
-                                    "Vocal Take " + System.currentTimeMillis());
+                                    "Vocal Take " + takeNumber);
                         } catch (IOException exception) {
                             throw new java.util.concurrent.CompletionException(exception);
                         }
@@ -367,8 +368,6 @@ public final class StudioScreen extends Screen {
                             long durationSecondsFrames = recording.frames();
                             double durationSeconds = durationSecondsFrames / (double) recording.sampleRate();
                             long lengthTicks = ticksForDuration(document, durationSeconds);
-                            int takeNumber = (int) document.playlists().stream()
-                                    .filter(lane -> lane.name().startsWith("Vocal Take ")).count() + 1;
                             Playlist lane = new Playlist(UUID.randomUUID(), "Vocal Take " + takeNumber,
                                     java.util.List.of());
                             document = document.addSampleAsset(asset).addPlaylist(lane)
@@ -413,6 +412,19 @@ public final class StudioScreen extends Screen {
                 status = "Microphone unavailable: " + cause.getMessage();
             }
         }));
+    }
+
+    private int nextVocalTakeNumber() {
+        return document.playlists().stream()
+                .map(Playlist::name)
+                .filter(name -> name.startsWith("Vocal Take "))
+                .map(name -> name.substring("Vocal Take ".length()))
+                .mapToInt(suffix -> {
+                    try { return Integer.parseInt(suffix); }
+                    catch (NumberFormatException ignored) { return 0; }
+                })
+                .max()
+                .orElse(0) + 1;
     }
 
     private long ticksForDuration(DawDocument source, double seconds) {
