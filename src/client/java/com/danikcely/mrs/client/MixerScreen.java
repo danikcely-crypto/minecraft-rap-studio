@@ -43,6 +43,8 @@ public final class MixerScreen extends Screen {
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         super.extractRenderState(g);
         g.text(font, "MRS  /  MIXER", 16, 15, 0xFFFF963F, true);
+        g.fill(18, 52, 124, 84, 0xFFB85D22);
+        g.text(font, "+ ADD CHANNEL", 27, 65, 0xFFFFFFFF, true);
         g.text(font, "MASTER + " + (mixer().channels().size() - 1) + " CHANNELS",
                 20, 66, 0xFFE0E2E8, true);
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", width - 210, 66, 0xFF9297A3, false);
