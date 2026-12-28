@@ -21,5 +21,13 @@
   "ui.mrs.button.close": "ЗАКРЫТЬ",
   "ui.mrs.button.finalizing": "ЗАВЕРШЕНИЕ...",
   "ui.mrs.button.importing_take": "ИМПОРТ ДУБЛЯ...",
-  "ui.mrs.button.stop_recording": "ОСТАНОВИТЬ ЗАПИСЬ"
+  "ui.mrs.button.stop_recording": "ОСТАНОВИТЬ ЗАПИСЬ",
+  "ui.mrs.button.cancel": "ОТМЕНА",
+  "ui.mrs.playlist.title": "ПЛЕЙЛИСТ",
+  "ui.mrs.playlist.fit": "ВПИСАТЬ",
+  "ui.mrs.playlist.rename": "ПЕРЕИМЕНОВАТЬ",
+  "ui.mrs.playlist.add_track": "+ ДОРОЖКА",
+  "ui.mrs.playlist.import_audio": "ИМПОРТ АУДИО",
+  "ui.mrs.playlist.track_name": "Название дорожки",
+  "ui.mrs.playlist.rename_title": "ПЕРЕИМЕНОВАТЬ ДОРОЖКУ"
 }
