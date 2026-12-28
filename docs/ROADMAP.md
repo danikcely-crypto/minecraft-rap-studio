@@ -63,3 +63,11 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Sample library persistence in .mcrap documents and undoable document-level edits
 - [ ] Sample import pipeline, metadata probing and codec-backed preview playback
 - [ ] Sampler voice allocation, envelopes, interpolation, looping and native audio rendering
+
+
+### Sample import
+
+- [x] Managed project sample import with metadata probing, checksum and source-size/path validation
+- [x] Import tests using generated PCM WAV fixtures
+- [ ] Import progress/cancellation and broad codec provider integration
+- [ ] Waveform cache, preview playback and destructive/non-destructive editing

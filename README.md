@@ -70,3 +70,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Multi-region sampler instrument model with key/velocity zones, root-note mapping, gain, tuning, reverse flag and loop points.
 - Sample assets and sampler instruments are persisted as part of .mcrap project documents.
 - Audio decoding and playback are intentionally separate follow-up work; metadata support does not yet produce sound.
+
+
+### Sample import foundation
+
+- SampleImporter copies supported audio into a project's managed `samples/` directory, records decoded audio metadata and calculates SHA-256.
+- Codec availability depends on installed Java Sound providers; not every listed format is guaranteed on every platform.
+- The current importer requires a known decoded frame count and caps source files at 512 MiB.
