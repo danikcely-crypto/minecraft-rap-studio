@@ -32,8 +32,9 @@
 - [x] Initial Studio screen shell and configurable open-studio keybinding
 - [x] Basic Piano Roll screen: note creation, move, resize, velocity, deletion, zoom and undo/redo
 - [x] Local project save and open-latest workflow
+- [x] Basic interactive Playlist screen with MIDI clip creation, movement, duplication, deletion, zoom and undo/redo
 - [ ] Resizable panels and window docking
-- [ ] Playlist
+- [ ] Playlist advanced editing: trim edges, resize, clip gain/mute, multiple lanes and audio clips
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer
 - [ ] Mixer and browser panels
