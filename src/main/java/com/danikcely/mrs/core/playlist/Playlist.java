@@ -37,24 +37,47 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
     public Playlist move(UUID clipId, long newStartTick) {
         if (newStartTick < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), newStartTick,
-                clip.lengthTicks(), clip.gain(), clip.muted()));
+                clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks()));
     }
 
     /** Changes the arrangement duration without changing the source reference. */
     public Playlist resize(UUID clipId, long newLengthTicks) {
         if (newLengthTicks <= 0) throw new IllegalArgumentException("Clip length must be positive.");
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                newLengthTicks, clip.gain(), clip.muted()));
+                newLengthTicks, clip.gain(), clip.muted(), clip.sourceOffsetTicks()));
+    }
+
+    /** Trims the left edge, moving the clip right and advancing its source offset. */
+    public Playlist trimLeft(UUID clipId, long ticks) {
+        if (ticks <= 0) throw new IllegalArgumentException("Trim amount must be positive.");
+        return replace(clipId, clip -> {
+            if (ticks >= clip.lengthTicks())
+                throw new IllegalArgumentException("Trim must leave a positive clip length.");
+            return new PlaylistClip(clip.id(), clip.sourceId(), Math.addExact(clip.startTick(), ticks),
+                    clip.lengthTicks() - ticks, clip.gain(), clip.muted(),
+                    Math.addExact(clip.sourceOffsetTicks(), ticks));
+        });
+    }
+
+    /** Trims the right edge without changing the clip start or source offset. */
+    public Playlist trimRight(UUID clipId, long ticks) {
+        if (ticks <= 0) throw new IllegalArgumentException("Trim amount must be positive.");
+        return replace(clipId, clip -> {
+            if (ticks >= clip.lengthTicks())
+                throw new IllegalArgumentException("Trim must leave a positive clip length.");
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                    clip.lengthTicks() - ticks, clip.gain(), clip.muted(), clip.sourceOffsetTicks());
+        });
     }
 
     public Playlist setGain(UUID clipId, double gain) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                clip.lengthTicks(), gain, clip.muted()));
+                clip.lengthTicks(), gain, clip.muted(), clip.sourceOffsetTicks()));
     }
 
     public Playlist setMuted(UUID clipId, boolean muted) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                clip.lengthTicks(), clip.gain(), muted));
+                clip.lengthTicks(), clip.gain(), muted, clip.sourceOffsetTicks()));
     }
 
     /** Creates an independent arrangement instance with a fresh stable ID. */
@@ -62,7 +85,7 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
         if (newStartTick < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
         PlaylistClip source = find(clipId);
         PlaylistClip copy = new PlaylistClip(UUID.randomUUID(), source.sourceId(), newStartTick,
-                source.lengthTicks(), source.gain(), source.muted());
+                source.lengthTicks(), source.gain(), source.muted(), source.sourceOffsetTicks());
         return add(copy);
     }
 
