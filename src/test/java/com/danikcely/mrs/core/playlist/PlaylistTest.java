@@ -32,7 +32,8 @@ class PlaylistTest {
     }
 
     @Test void duplicateCreatesIndependentClipWithFreshId() {
-        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.25, false);
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960,
+                1.25, true, 120, 80, 160);
         var playlist = new Playlist(UUID.randomUUID(), "Main", List.of(clip));
         var duplicated = playlist.duplicate(clip.id(), 1920);
         assertEquals(2, duplicated.clips().size());
@@ -41,6 +42,12 @@ class PlaylistTest {
         assertEquals(clip.sourceId(), copy.sourceId());
         assertEquals(1920, copy.startTick());
         assertEquals(clip.lengthTicks(), copy.lengthTicks());
+        assertEquals(clip.gain(), copy.gain());
+        assertEquals(clip.muted(), copy.muted());
+        assertEquals(clip.sourceOffsetTicks(), copy.sourceOffsetTicks());
+        assertEquals(clip.fadeInTicks(), copy.fadeInTicks());
+        assertEquals(clip.fadeOutTicks(), copy.fadeOutTicks());
+        assertEquals(1, playlist.clips().size(), "Original playlist remains immutable");
     }
 
     @Test void trimsClipEdgesAndPreservesSourceOffset() {
