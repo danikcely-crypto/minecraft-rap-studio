@@ -185,7 +185,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -456,8 +456,10 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 boolean fadeIn = key == 70;
                 long current = fadeIn ? selected.fadeInTicks() : selected.fadeOutTicks();
+                long otherFade = fadeIn ? selected.fadeOutTicks() : selected.fadeInTicks();
+                long maximum = selected.lengthTicks() - otherFade;
                 long next = (modifiers & 1) != 0 ? Math.max(0, current - SNAP_TICKS)
-                        : Math.min(selected.lengthTicks(), current + SNAP_TICKS);
+                        : Math.min(maximum, current + SNAP_TICKS);
                 try {
                     history.execute(fadeIn
                             ? DawDocumentEditCommand.setPlaylistClipFadeIn(state, playlistId, activeClip, next)
