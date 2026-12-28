@@ -14,6 +14,7 @@ import com.danikcely.mrs.core.midi.MidiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -532,6 +533,8 @@ public final class StudioScreen extends Screen {
                 tr("ui.mrs.studio.panel.mixer.line1"), tr("ui.mrs.studio.panel.mixer.line2"));
 
         graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
+        graphics.text(this.font, Component.translatable("ui.mrs.studio.shortcuts"),
+                Math.max(18, this.width - 360), this.height - 40, 0xFF777B86, false);
         graphics.text(this.font, Component.translatable("ui.mrs.studio.audio_backend"),
                 18, this.height - 40, 0xFF777B86, false);
     }
@@ -568,6 +571,45 @@ public final class StudioScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
+        int modifiers = event.modifiers();
+        boolean control = (modifiers & 2) != 0;
+
+        if (key == 32 && !control) {
+            if (playbackController != null && playbackController.state() == DawPlaybackController.State.PLAYING) {
+                playbackController.pause();
+                status = tr("ui.mrs.studio.status.paused");
+            } else {
+                startPlayback();
+            }
+            return true;
+        }
+        if (control && (key == 83 || key == 79)) {
+            if (key == 83) saveProject();
+            else loadLatestProject();
+            return true;
+        }
+        if (control && key >= 49 && key <= 52) {
+            switch (key) {
+                case 49 -> this.minecraft.gui.setScreen(new PlaylistScreen(this, document,
+                        updated -> document = updated, () -> {
+                            if (playbackController == null) return -1L;
+                            playbackController.refreshMetrics();
+                            long frames = playbackController.metrics().positionFrames();
+                            return document.tempoMap().tickAtSeconds(frames / (double) DawAudioSession.DEFAULT_SAMPLE_RATE);
+                        }));
+                case 50 -> this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated));
+                case 51 -> this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated));
+                case 52 -> this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated));
+                default -> { return super.keyPressed(event); }
+            }
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
