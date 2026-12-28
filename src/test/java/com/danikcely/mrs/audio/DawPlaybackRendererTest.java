@@ -93,7 +93,7 @@ class DawPlaybackRendererTest {
         DawDocument document = DawDocument.empty("Audio only")
                 .addSampleAsset(asset)
                 .addPlaylist(new Playlist(playlistId, "Vocals", List.of()))
-                .addAudioClip(playlistId, assetId, 0, 0, 960);
+                .addAudioClip(playlistId, assetId, 0, 0, 1120);
         float[] source = new float[4000];
         java.util.Arrays.fill(source, 0.25f);
         var decoded = Map.of(assetId, new com.danikcely.mrs.core.sampler.SamplePcmData(8000, 1, source));
