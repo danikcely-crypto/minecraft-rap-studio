@@ -88,6 +88,50 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.setFadeIn(clip.id(), 1001));
     }
 
+    @Test void splitPreservesSourceContinuityGainMuteAndFadeSegments() {
+        UUID sourceId = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), sourceId, 100, 1000,
+                0.75, true, 40, 200, 300);
+        var lane = new Playlist(UUID.randomUUID(), "Split", List.of(clip));
+        var split = lane.splitAt(clip.id(), 600);
+        assertEquals(2, split.clips().size());
+        var left = split.clips().get(0);
+        var right = split.clips().get(1);
+        assertNotEquals(clip.id(), left.id());
+        assertNotEquals(clip.id(), right.id());
+        assertEquals(100, left.startTick());
+        assertEquals(500, left.lengthTicks());
+        assertEquals(40, left.sourceOffsetTicks());
+        assertEquals(200, left.fadeInTicks());
+        assertEquals(0, left.fadeOutTicks());
+        assertEquals(600, right.startTick());
+        assertEquals(500, right.lengthTicks());
+        assertEquals(540, right.sourceOffsetTicks());
+        assertEquals(0, right.fadeInTicks());
+        assertEquals(300, right.fadeOutTicks());
+        assertEquals(0.75, right.gain());
+        assertTrue(right.muted());
+        assertEquals(1, lane.clips().size(), "Original playlist remains unchanged");
+    }
+
+    @Test void splitInsideFadeOutKeepsBothRemainingFadeSegments() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000,
+                1.0, false, 0, 100, 400);
+        var split = new Playlist(UUID.randomUUID(), "Fade split", List.of(clip))
+                .splitAt(clip.id(), 800);
+        assertEquals(300, split.clips().get(0).fadeOutTicks());
+        assertEquals(200, split.clips().get(1).fadeOutTicks());
+        assertEquals(100, split.clips().get(0).fadeInTicks());
+        assertEquals(0, split.clips().get(1).fadeInTicks());
+    }
+
+    @Test void splitRejectsPointsOutsideClip() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Main", List.of(clip));
+        assertThrows(IllegalArgumentException.class, () -> lane.splitAt(clip.id(), 100));
+        assertThrows(IllegalArgumentException.class, () -> lane.splitAt(clip.id(), 1100));
+    }
+
     @Test void instrumentAssignmentSurvivesImmutableClipEdits() {
         UUID instrumentId = UUID.randomUUID();
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
