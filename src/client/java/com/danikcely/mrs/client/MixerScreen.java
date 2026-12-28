@@ -27,7 +27,9 @@ public final class MixerScreen extends Screen {
     private final Screen parent;
     private final Consumer<DawDocument> onClose;
     private final CommandHistory history = new CommandHistory();
-    private String status = "Click EQ / DLY / REV chips to toggle effects • Mute / Solo / Sends";
+    private UUID selectedChannelId;
+    private MixerEffect.Type selectedEffectType;
+    private String status = "Select EQ / DLY / REV • +/- wet • [ ] parameter • B bypass • X remove";
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.literal("MRS Mixer"));
@@ -114,9 +116,9 @@ public final class MixerScreen extends Screen {
         }
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         if (y >= TOP + index * ROW_HEIGHT + 41 && y < TOP + index * ROW_HEIGHT + 57) {
-            if (x >= 28 && x < 54) toggleEffect(channel, MixerEffect.Type.EQ);
-            else if (x >= 56 && x < 90) toggleEffect(channel, MixerEffect.Type.DELAY);
-            else if (x >= 92 && x < 124) toggleEffect(channel, MixerEffect.Type.REVERB);
+            if (x >= 28 && x < 54) selectOrAddEffect(channel, MixerEffect.Type.EQ);
+            else if (x >= 56 && x < 90) selectOrAddEffect(channel, MixerEffect.Type.DELAY);
+            else if (x >= 92 && x < 124) selectOrAddEffect(channel, MixerEffect.Type.REVERB);
             return true;
         }
 
@@ -164,8 +166,9 @@ public final class MixerScreen extends Screen {
     private void drawEffectChip(GuiGraphicsExtractor g, MixerChannel channel,
                                  MixerEffect.Type type, String label, int x, int y) {
         boolean active = channel.effects().stream().anyMatch(effect -> effect.type() == type && effect.enabled());
+        boolean selected = channel.id().equals(selectedChannelId) && type == selectedEffectType;
         g.fill(x, y + 42, x + (label.equals("DLY") ? 32 : 24), y + 56,
-                active ? 0xFF9A541F : 0xFF303640);
+                selected ? 0xFFFF963F : active ? 0xFF9A541F : 0xFF303640);
         g.text(font, label, x + 3, y + 45, active ? 0xFFFFFFFF : 0xFF9BA1AD, true);
     }
 
