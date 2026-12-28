@@ -108,3 +108,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - The Sampler screen can stream a selected sample to the system audio output using Java Sound.
 - Preview runs on a daemon worker thread, supports mono/stereo PCM conversion, and can be stopped when the screen closes.
 - Output device and codec availability depend on the host operating system and installed providers.
+
+
+### Polyphonic sampler engine
+
+- MIDI note-on/note-off drives multiple simultaneous sampler voices with a configurable voice ceiling.
+- Regions are selected by key and velocity ranges; pitch is transposed from each region's root key and tuning.
+- Voices support linear sample interpolation, reverse playback, optional loops, velocity scaling and per-region gain.
+- Instrument definitions persist ADSR attack, decay, sustain and release settings. The Sampler screen exposes three editable envelope presets.
+- A bounded Java Sound PCM loader converts mono/stereo assets to normalized float samples, with an 8-million-frame default cap.
+- This is the first functional sampler-rendering core, not yet the final lock-free low-latency audio callback engine.

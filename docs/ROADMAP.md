@@ -107,3 +107,17 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Reject symbolic-link sample directories in import and archive restore paths
 - [ ] Native low-latency playback backend, device selection and audio callback integration
 - [ ] Polyphonic sampler voices and instrument playback from MIDI events
+
+
+### Polyphonic sampler
+
+- [x] MIDI note-on/note-off voice lifecycle and configurable polyphony ceiling
+- [x] Key-zone and velocity-zone sample selection
+- [x] Root-key pitch tracking, tuning, velocity gain and linear interpolation
+- [x] Reverse playback and loop playback
+- [x] ADSR envelope settings persisted per sampler instrument
+- [x] Sampler UI cycles and displays envelope presets
+- [x] Bounded Java Sound PCM loader with generated-WAV tests
+- [ ] Lock-free real-time command queue and native audio callback integration
+- [ ] Editable key/velocity zone map, per-region envelope and modulation matrix
+- [ ] Voice stealing policies, sustain pedal and MIDI controller support
