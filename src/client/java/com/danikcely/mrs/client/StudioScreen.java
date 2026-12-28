@@ -45,13 +45,6 @@ public final class StudioScreen extends Screen {
         int columns = 3;
         int buttonWidth = Math.max(72, (this.width - margin * 2 - gap * (columns - 1)) / columns);
         int buttonHeight = 20;
-        int rowGap = 4;
-        int top = 52;
-        java.util.function.BiFunction<Integer, Integer, Integer> x = (column, row) ->
-                margin + column * (buttonWidth + gap);
-        java.util.function.BiFunction<Integer, Integer, Integer> y = (column, row) ->
-                top + row * (buttonHeight + rowGap);
-        java.util.function.Consumer<Button.Builder> unused = ignored -> {};
         addStudioButton("NEW PROJECT", 0, 0, buttonWidth, buttonHeight, button -> {
             resetPlaybackController();
             document = DawDocument.empty("Untitled Beat");
@@ -522,7 +515,7 @@ public final class StudioScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && event.y() >= 170 && event.y() <= 176
+        if (event.button() == 0 && event.y() >= 244 && event.y() <= 252
                 && event.x() >= 18 && event.x() <= this.width - 18 && playbackController != null) {
             DawPlaybackController.Metrics metrics = playbackController.metrics();
             if (metrics.frameCount() > 0) {
