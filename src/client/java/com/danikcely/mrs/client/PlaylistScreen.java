@@ -233,7 +233,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  N NORMALIZE  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  SHIFT+F/G REDUCE  •  N NORMALIZE  •  X SPLIT AT MIDPOINT  •  SNAP 1/32", width - 420, 52, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -453,6 +453,25 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
             status = next == null ? "Lane uses the first project instrument"
                     : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
+            return true;
+        }
+        if (key == 88 && activeClip != null) {
+            PlaylistClip selected = playlist().clips().stream()
+                    .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected != null) {
+                long splitTick = selected.startTick() + selected.lengthTicks() / 2;
+                try {
+                    history.execute(DawDocumentEditCommand.splitPlaylistClip(
+                            state, playlistId, activeClip, splitTick));
+                    activeClip = state.get().playlist(playlistId).clips().stream()
+                            .filter(clip -> clip.startTick() == splitTick
+                                    && clip.sourceId().equals(selected.sourceId()))
+                            .findFirst().map(PlaylistClip::id).orElse(null);
+                    status = "Clip split into two independent arrangement pieces";
+                } catch (IllegalArgumentException exception) {
+                    status = exception.getMessage();
+                }
+            }
             return true;
         }
         if (key == 78 && activeClip != null) {
