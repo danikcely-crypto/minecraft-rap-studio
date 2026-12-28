@@ -85,10 +85,10 @@ public final class StepSequencerScreen extends Screen {
         selectedStep = step;
         if (event.button() == 1) {
             replace(pattern().setStep(step, 0));
-            status = "Step " + (step + 1) + " cleared";
+            status = Component.translatable("ui.mrs.sequencer.status.step_cleared", step + 1).getString();
         } else if (event.button() == 0) {
             replace(pattern().toggleStep(step));
-            status = "Step " + (step + 1) + (pattern().isActive(step) ? " enabled" : " disabled");
+            status = Component.translatable(pattern().isActive(step) ? "ui.mrs.sequencer.status.step_enabled" : "ui.mrs.sequencer.status.step_disabled", step + 1).getString();
         } else {
             return super.mouseClicked(event, doubleClick);
         }
@@ -104,7 +104,7 @@ public final class StepSequencerScreen extends Screen {
                     .mapToInt(e -> e.velocity()).findFirst().orElse(100);
             int next = Math.max(1, Math.min(127, current + (verticalAmount > 0 ? 5 : -5)));
             replace(pattern().setStep(step, next));
-            status = "Step " + (step + 1) + " velocity: " + next;
+            status = Component.translatable("ui.mrs.sequencer.status.velocity", step + 1, next).getString();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
