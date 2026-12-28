@@ -74,6 +74,13 @@ public final class DawDocumentEditCommand implements UndoableCommand {
                 before.removeMidiPattern(patternId));
     }
 
+
+    public static DawDocumentEditCommand renamePlaylist(DawDocumentState state,
+            UUID playlistId, String replacementName) {
+        return editPlaylist("Rename playlist lane", state, playlistId,
+                playlist -> playlist.rename(replacementName));
+    }
+
     public static DawDocumentEditCommand removePlaylistClip(DawDocumentState state,
             UUID playlistId, UUID clipId) {
         return editPlaylist("Remove playlist clip", state, playlistId, playlist -> playlist.remove(clipId));
