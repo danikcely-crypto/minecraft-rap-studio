@@ -108,7 +108,9 @@ public final class StudioScreen extends Screen {
         if (playbackController == null) createPlaybackController();
         DawDocument snapshot = document;
         var playlistId = snapshot.playlists().getFirst().id();
-        var instrumentId = snapshot.sampleLibrary().instruments().getFirst().id();
+        var instrumentId = snapshot.playlist(playlistId).instrumentId() == null
+                ? snapshot.sampleLibrary().instruments().getFirst().id()
+                : snapshot.playlist(playlistId).instrumentId();
         var projectDirectory = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
         if (playbackController.state() == DawPlaybackController.State.IDLE
                 || playbackController.state() == DawPlaybackController.State.FAILED) {
@@ -129,7 +131,9 @@ public final class StudioScreen extends Screen {
         }
         DawDocument snapshot = document;
         var playlist = snapshot.playlists().getFirst();
-        var instrument = snapshot.sampleLibrary().instruments().getFirst();
+        var instrument = snapshot.playlist(playlist.id()).instrumentId() == null
+                ? snapshot.sampleLibrary().instruments().getFirst()
+                : snapshot.sampleLibrary().instrument(snapshot.playlist(playlist.id()).instrumentId());
         Path gameDirectory = this.minecraft.gameDirectory.toPath();
         Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
         String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
