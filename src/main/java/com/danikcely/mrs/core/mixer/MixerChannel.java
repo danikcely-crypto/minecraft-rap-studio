@@ -4,9 +4,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Immutable mixer channel control state. */
+/** Immutable mixer channel control state and ordered insert-effect chain. */
 public record MixerChannel(UUID id, String name, double volume, double pan,
-                           boolean muted, boolean solo, List<MixerSend> sends) {
+                           boolean muted, boolean solo, List<MixerSend> sends,
+                           List<MixerEffect> effects) {
+    /** Backwards-compatible constructor for projects and callers predating effect chains. */
+    public MixerChannel(UUID id, String name, double volume, double pan,
+                        boolean muted, boolean solo, List<MixerSend> sends) {
+        this(id, name, volume, pan, muted, solo, sends, List.of());
+    }
+
     public MixerChannel {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
@@ -17,32 +24,55 @@ public record MixerChannel(UUID id, String name, double volume, double pan,
         if (!Double.isFinite(pan) || pan < -1.0 || pan > 1.0)
             throw new IllegalArgumentException("Pan must be between -1 and 1.");
         sends = List.copyOf(sends);
+        effects = effects == null ? List.of() : List.copyOf(effects);
         if (sends.stream().map(MixerSend::targetChannelId).distinct().count() != sends.size())
             throw new IllegalArgumentException("Duplicate send targets are not allowed.");
+        if (effects.stream().map(MixerEffect::id).distinct().count() != effects.size())
+            throw new IllegalArgumentException("Duplicate effect IDs are not allowed.");
     }
 
     public MixerChannel withVolume(double value) {
-        return new MixerChannel(id, name, value, pan, muted, solo, sends);
+        return copy(value, pan, muted, solo, sends, effects);
     }
     public MixerChannel withPan(double value) {
-        return new MixerChannel(id, name, volume, value, muted, solo, sends);
+        return copy(volume, value, muted, solo, sends, effects);
     }
     public MixerChannel withMute(boolean value) {
-        return new MixerChannel(id, name, volume, pan, value, solo, sends);
+        return copy(volume, pan, value, solo, sends, effects);
     }
     public MixerChannel withSolo(boolean value) {
-        return new MixerChannel(id, name, volume, pan, muted, value, sends);
+        return copy(volume, pan, muted, value, sends, effects);
     }
     public MixerChannel withSend(MixerSend send) {
         Objects.requireNonNull(send, "send");
         var updated = new java.util.ArrayList<>(sends);
         updated.removeIf(existing -> existing.targetChannelId().equals(send.targetChannelId()));
         updated.add(send);
-        return new MixerChannel(id, name, volume, pan, muted, solo, updated);
+        return copy(volume, pan, muted, solo, updated, effects);
     }
     public MixerChannel withoutSend(UUID targetChannelId) {
         Objects.requireNonNull(targetChannelId, "targetChannelId");
-        return new MixerChannel(id, name, volume, pan, muted, solo,
-                sends.stream().filter(send -> !send.targetChannelId().equals(targetChannelId)).toList());
+        return copy(volume, pan, muted, solo,
+                sends.stream().filter(send -> !send.targetChannelId().equals(targetChannelId)).toList(), effects);
+    }
+    public MixerChannel withEffect(MixerEffect effect) {
+        Objects.requireNonNull(effect, "effect");
+        var updated = new java.util.ArrayList<>(effects);
+        updated.removeIf(existing -> existing.id().equals(effect.id()));
+        updated.add(effect);
+        return copy(volume, pan, muted, solo, sends, updated);
+    }
+    public MixerChannel withoutEffect(UUID effectId) {
+        Objects.requireNonNull(effectId, "effectId");
+        return copy(volume, pan, muted, solo, sends,
+                effects.stream().filter(effect -> !effect.id().equals(effectId)).toList());
+    }
+    public MixerChannel withEffects(List<MixerEffect> value) {
+        return copy(volume, pan, muted, solo, sends, value);
+    }
+
+    private MixerChannel copy(double nextVolume, double nextPan, boolean nextMuted, boolean nextSolo,
+                              List<MixerSend> nextSends, List<MixerEffect> nextEffects) {
+        return new MixerChannel(id, name, nextVolume, nextPan, nextMuted, nextSolo, nextSends, nextEffects);
     }
 }
