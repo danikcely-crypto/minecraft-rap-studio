@@ -20,7 +20,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - Controllers, pitch bend, program changes, markers, plugin state and audio clip interchange remain unsupported.
 
 ## WAV export
-- `DawAudioExporter` renders one Playlist lane through a selected sampler instrument to stereo 44.1 kHz 32-bit float WAV.
+- `DawAudioExporter` renders one Playlist lane through a selected sampler instrument to stereo 44.1 kHz WAV. The exporter supports 32-bit float, signed PCM16 and packed PCM24 output formats.
 - Stem export writes one WAV per audible Playlist lane into a destination folder; muted and silent lanes are skipped.
 - The current stem action applies the first sampler instrument to every lane because per-lane instrument assignment is not implemented.
 - Export runs asynchronously from the Studio screen. PCM16/PCM24, mixed master output, audio clips and DSP mixer processing remain future work.
