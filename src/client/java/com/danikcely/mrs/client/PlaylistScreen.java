@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /** First interactive arrangement editor for MIDI-backed Playlist clips. */
 public final class PlaylistScreen extends Screen {
-    private static final int HEADER = 76;
+    private static final int HEADER = 88;
     private static final int LABEL_WIDTH = 112;
     private static final int LANE_HEIGHT = 48;
     private static final long SNAP_TICKS = 120;
@@ -67,7 +67,7 @@ public final class PlaylistScreen extends Screen {
         g.text(font, "MRS  /  PLAYLIST", 16, 15, 0xFFFF963F, true);
         g.text(font, playlist().name() + "   •   " + state.get().project().bpm() + " BPM",
                 16, 52, 0xFFE0E2E8, true);
-        String instrumentLabel = playlist().instrumentId() == null ? "DEFAULT INSTRUMENT"
+        String instrumentLabel = playlist().instrumentId() == null ? "FIRST PROJECT INSTRUMENT"
                 : state.get().sampleLibrary().instruments().stream()
                     .filter(item -> item.id().equals(playlist().instrumentId()))
                     .map(item -> item.name()).findFirst().orElse("MISSING INSTRUMENT");
@@ -203,7 +203,7 @@ public final class PlaylistScreen extends Screen {
             DawDocument before = state.get();
             DawDocument after = before.replacePlaylist(before.playlist(playlistId).withInstrument(next));
             history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
-            status = next == null ? "Lane uses default export instrument"
+            status = next == null ? "Lane uses the first project instrument"
                     : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
             return true;
         }
