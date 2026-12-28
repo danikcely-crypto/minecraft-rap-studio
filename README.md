@@ -10,6 +10,7 @@ Implemented:
 - Project-level immutable editing: rename, tempo/time-signature changes, add/replace/remove tracks and stable track lookup, with duplicate-ID validation.
 - Musical timeline using integer ticks at 960 PPQ.
 - MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
+- Standard MIDI File (SMF) type-1 import/export for MIDI patterns, with PPQ resolution conversion and initial tempo handling.
 - Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
 - Playlist arrangement clips with immutable move/resize/trim/gain/mute/duplicate operations and source-offset preservation.
 - Automation lanes with STEP, LINEAR, EXPONENTIAL and LOGARITHMIC interpolation, plus immutable point insertion/replacement/removal/movement.
