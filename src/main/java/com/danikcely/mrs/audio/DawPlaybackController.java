@@ -22,7 +22,21 @@ public final class DawPlaybackController implements AutoCloseable {
         void pause();
         void stop();
         void seek(long frame);
+        default long positionFrames() { return 0L; }
+        default long frameCount() { return 0L; }
+        default StereoLevelMeter.Snapshot levels() { return StereoLevelMeter.Snapshot.silence(); }
         @Override void close();
+    }
+
+    public record Metrics(long positionFrames, long frameCount, StereoLevelMeter.Snapshot levels) {
+        public Metrics {
+            if (positionFrames < 0 || frameCount < 0)
+                throw new IllegalArgumentException("Transport metrics cannot be negative.");
+            Objects.requireNonNull(levels, "levels");
+        }
+        public static Metrics empty() {
+            return new Metrics(0, 0, StereoLevelMeter.Snapshot.silence());
+        }
     }
 
     @FunctionalInterface
@@ -35,6 +49,7 @@ public final class DawPlaybackController implements AutoCloseable {
     private final Consumer<State> stateListener;
     private final AtomicBoolean closeRequested = new AtomicBoolean();
     private volatile State state = State.IDLE;
+    private volatile Metrics metrics = Metrics.empty();
     private Session session;
 
     public DawPlaybackController(Executor callbackExecutor, Consumer<State> stateListener) {
@@ -65,6 +80,7 @@ public final class DawPlaybackController implements AutoCloseable {
                     return;
                 }
                 session = opened;
+                captureMetrics();
                 publish(State.READY);
             } catch (IOException | RuntimeException exception) {
                 publish(State.FAILED);
@@ -77,6 +93,7 @@ public final class DawPlaybackController implements AutoCloseable {
             if (session == null) return;
             try {
                 session.play();
+                captureMetrics();
                 publish(State.PLAYING);
             } catch (RuntimeException exception) {
                 publish(State.FAILED);
@@ -89,6 +106,7 @@ public final class DawPlaybackController implements AutoCloseable {
             if (session == null) return;
             try {
                 session.pause();
+                captureMetrics();
                 publish(State.PAUSED);
             } catch (RuntimeException exception) {
                 publish(State.FAILED);
@@ -101,6 +119,7 @@ public final class DawPlaybackController implements AutoCloseable {
             if (session == null) return;
             try {
                 session.stop();
+                captureMetrics();
                 publish(State.STOPPED);
             } catch (RuntimeException exception) {
                 publish(State.FAILED);
@@ -114,6 +133,7 @@ public final class DawPlaybackController implements AutoCloseable {
             if (session == null) return;
             try {
                 session.seek(frame);
+                captureMetrics();
                 publish(State.PAUSED);
             } catch (RuntimeException exception) {
                 publish(State.FAILED);
@@ -122,6 +142,20 @@ public final class DawPlaybackController implements AutoCloseable {
     }
 
     public State state() { return state; }
+    public Metrics metrics() { return metrics; }
+
+    /** Requests a fresh transport/meter snapshot without touching the audio render thread. */
+    public void refreshMetrics() {
+        enqueue(this::captureMetrics);
+    }
+
+    private void captureMetrics() {
+        if (session == null) {
+            metrics = Metrics.empty();
+            return;
+        }
+        metrics = new Metrics(session.positionFrames(), session.frameCount(), session.levels());
+    }
 
     private void enqueue(Runnable action) {
         if (closeRequested.get()) return;
@@ -146,6 +180,7 @@ public final class DawPlaybackController implements AutoCloseable {
                     if (session != null) session.close();
                 } finally {
                     session = null;
+                    metrics = Metrics.empty();
                     state = State.CLOSED;
                     callbackExecutor.execute(() -> stateListener.accept(State.CLOSED));
                 }
