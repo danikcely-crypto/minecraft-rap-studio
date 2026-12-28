@@ -648,6 +648,24 @@ public final class PlaylistScreen extends Screen {
             status = "Duplicated lane: " + duplicateName;
             return true;
         }
+        if ((modifiers & 6) == 6 && !selectedClips.isEmpty() && (key == 263 || key == 262)) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            Set<UUID> targetIds = beforeLane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
+                    .map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet());
+            long delta = key == 263 ? -snapTicks : snapTicks;
+            try {
+                Playlist afterLane = beforeLane.slipSources(targetIds, delta);
+                if (!beforeLane.equals(afterLane)) {
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(afterLane);
+                    history.execute(new DawDocumentEditCommand("Slip selected Playlist sources", state, before, after));
+                }
+                status = "Slipped source windows for " + targetIds.size() + " selected clip(s) by " + delta + " ticks";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Group source slip rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 67 && !selectedClips.isEmpty()) {
             Playlist lane = state.get().playlist(playlistId);
             clipClipboard = lane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
