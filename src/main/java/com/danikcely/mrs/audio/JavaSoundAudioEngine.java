@@ -97,6 +97,10 @@ public final class JavaSoundAudioEngine implements AudioEngine {
                     if (written <= 0) break;
                     offset += written;
                 }
+                if (source.isFinished()) {
+                    running.set(false);
+                    break;
+                }
             } catch (RuntimeException exception) {
                 running.set(false);
                 break;
