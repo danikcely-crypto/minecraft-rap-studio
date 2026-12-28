@@ -132,9 +132,13 @@ public final class MixerScreen extends Screen {
                     apply(mixer().withoutSend(channel.id(), mixer().masterChannelId()));
                     status = channel.name() + " send to Master disabled";
                 } else {
-                    apply(mixer().withSend(channel.id(),
-                            new MixerSend(mixer().masterChannelId(), 0.5, false)));
-                    status = channel.name() + " send to Master enabled at -6 dB";
+                    try {
+                        apply(mixer().withSend(channel.id(),
+                                new MixerSend(mixer().masterChannelId(), 0.5, false)));
+                        status = channel.name() + " send to Master enabled at -6 dB";
+                    } catch (IllegalArgumentException exception) {
+                        status = "Send rejected: routing would create feedback";
+                    }
                 }
             }
         } else if (x >= width - 140 && x < width - 74) {
