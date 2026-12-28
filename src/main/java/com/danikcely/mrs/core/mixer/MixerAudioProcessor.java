@@ -21,7 +21,7 @@ public final class MixerAudioProcessor {
             throw new IllegalArgumentException("Stereo buffer must contain complete frames.");
         MixerChannel current = state.channel(channel.id());
         MixerChannel master = state.channel(state.masterChannelId());
-        if (!state.isAudible(current.id()) || !state.isAudible(master.id())) {
+        if (!state.isAudible(current.id()) || master.muted()) {
             java.util.Arrays.fill(interleaved, 0.0f);
             return;
         }
