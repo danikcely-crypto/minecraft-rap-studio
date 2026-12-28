@@ -46,7 +46,8 @@ public final class DawAudioExporter {
         UUID channelId = playlist.mixerChannelId() == null
                 ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
         try {
-            rendered = MixerGraphProcessor.mix(document.mixerState(), Map.of(channelId, rendered));
+            rendered = MixerGraphProcessor.mix(document.mixerState(), Map.of(channelId, rendered),
+                    DEFAULT_SAMPLE_RATE, document.tempoMap(), document.automationLanes());
         } catch (IllegalArgumentException exception) {
             throw new IOException("Could not process mixer routing: " + exception.getMessage(), exception);
         }
@@ -96,7 +97,8 @@ public final class DawAudioExporter {
         }
         float[] mix;
         try {
-            mix = MixerGraphProcessor.mix(document.mixerState(), laneInputs);
+            mix = MixerGraphProcessor.mix(document.mixerState(), laneInputs, DEFAULT_SAMPLE_RATE,
+                    document.tempoMap(), document.automationLanes());
         } catch (IllegalArgumentException exception) {
             throw new IOException("Could not process mixer routing: " + exception.getMessage(), exception);
         }
