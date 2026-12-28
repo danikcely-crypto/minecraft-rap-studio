@@ -31,7 +31,7 @@ public final class MixerScreen extends Screen {
     private MixerEffect.Type selectedEffectType;
     private UUID selectedSendChannelId;
     private UUID selectedSendTargetId;
-    private String status = "FX: +/- wet, [ ] param, B bypass, X remove, ↑↓ order • SEND: +/- level, S mode, T target, R remove";
+    private String status = Component.translatable("ui.mrs.mixer.status_hint").getString();
 
     public MixerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         super(Component.translatable("ui.mrs.mixer.title"));
@@ -51,7 +51,7 @@ public final class MixerScreen extends Screen {
         g.text(font, Component.translatable("ui.mrs.mixer.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.fill(18, 52, 132, 84, 0xFFB85D22);
         g.text(font, Component.translatable("ui.mrs.mixer.add_channel"), 27, 65, 0xFFFFFFFF, true);
-        g.text(font, "MASTER  /  " + (mixer().channels().size() - 1) + " INSERTS",
+        g.text(font, Component.translatable("ui.mrs.mixer.master_inserts", mixer().channels().size() - 1),
                 146, 65, 0xFFE0E2E8, true);
         g.text(font, Component.translatable("ui.mrs.common.undo_redo"), Math.max(18, width - 210), 65, 0xFF9297A3, false);
         g.text(font, Component.translatable("ui.mrs.mixer.help"),
@@ -94,7 +94,7 @@ public final class MixerScreen extends Screen {
             g.fill(width - 132, y + 9, width - 78, y + 48, channel.muted() ? 0xFF9B3F37 : 0xFF303640);
             g.text(font, Component.translatable(channel.muted() ? "ui.mrs.mixer.muted" : "ui.mrs.mixer.mute"), width - 124, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 70, y + 9, width - 18, y + 48, channel.solo() ? 0xFFB87924 : 0xFF303640);
-            g.text(font, channel.solo() ? "SOLO" : "SOLO", width - 62, y + 24, 0xFFFFFFFF, true);
+            g.text(font, Component.translatable("ui.mrs.mixer.solo"), width - 62, y + 24, 0xFFFFFFFF, true);
         }
         g.text(font, status, 16, height - 18, 0xFFB8BBC5, false);
     }
