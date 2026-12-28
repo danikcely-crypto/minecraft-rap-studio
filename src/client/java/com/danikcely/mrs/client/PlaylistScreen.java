@@ -277,6 +277,11 @@ public final class PlaylistScreen extends Screen {
 
         int right = width - 18;
         int bottom = height - 34;
+        if (renameDialogOpen) {
+            g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 + 48, 0xFF252832);
+            g.fill(width / 2 - 132, height / 2 - 42, width / 2 + 132, height / 2 - 40, 0xFFFF7A18);
+            g.text(font, "RENAME PLAYLIST TRACK", width / 2 - 116, height / 2 - 31, 0xFFFFA45C, true);
+        }
         g.fill(0, HEADER, LABEL_WIDTH, bottom, 0xFF191B22);
         g.fill(LABEL_WIDTH, HEADER, right, bottom, 0xFF171920);
         List<Playlist> lanes = state.get().playlists();
