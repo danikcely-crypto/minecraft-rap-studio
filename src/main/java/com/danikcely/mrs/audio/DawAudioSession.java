@@ -143,6 +143,7 @@ public final class DawAudioSession implements DawPlaybackController.Session {
 
     public long positionFrames() { return transport.positionFrames(); }
     public long frameCount() { return transport.frameCount(); }
+    public StereoLevelMeter.Snapshot levels() { return transport.levels(); }
     public boolean isPlaying() { return transport.isPlaying(); }
     public synchronized boolean isOutputRunning() { return engine.isRunning(); }
 
