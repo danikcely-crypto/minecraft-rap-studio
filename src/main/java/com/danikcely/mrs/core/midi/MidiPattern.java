@@ -107,7 +107,8 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
             long offset = maxTimingOffsetTicks == 0 ? 0
                     : random.nextLong(-maxTimingOffsetTicks, maxTimingOffsetTicks + 1);
             long maxStart = lengthTicks - note.durationTicks();
-            long start = offset > maxStart - note.startTick() ? maxStart\n                    : offset < -note.startTick() ? 0 : note.startTick() + offset;
+            long start = offset > maxStart - note.startTick() ? maxStart
+                    : offset < -note.startTick() ? 0 : note.startTick() + offset;
             int velocityOffset = maxVelocityOffset == 0 ? 0
                     : random.nextInt(-maxVelocityOffset, maxVelocityOffset + 1);
             int velocity = Math.max(0, Math.min(127, note.velocity() + velocityOffset));
