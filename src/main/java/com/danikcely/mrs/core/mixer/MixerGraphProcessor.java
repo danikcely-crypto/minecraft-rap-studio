@@ -64,7 +64,7 @@ public final class MixerGraphProcessor {
 
             for (MixerSend send : channel.sends()) {
                 float[] source = send.preFader() ? incoming : post;
-                float[] target = accumulated.computeIfAbsent(send.targetChannelId(), ignored -> new float[length]);
+                float[] target = accumulated.computeIfAbsent(send.targetChannelId(), ignored -> new float[bufferLength]);
                 addScaled(target, source, send.level());
             }
         }
