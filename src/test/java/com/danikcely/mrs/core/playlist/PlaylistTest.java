@@ -224,6 +224,35 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.adjustGain(clip.id(), 10));
     }
 
+    @Test void quantizeSelectedClipsSnapsStartsAndPreservesClipProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 113, 777,
+                0.65, true, 44, 80, 90);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 251, 500,
+                1.0, false, 12, 0, 0);
+        var lane = new Playlist(UUID.randomUUID(), "Quantize", List.of(first, second));
+        var quantized = lane.quantizeStarts(java.util.Set.of(first.id()), 120);
+        var moved = quantized.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var untouched = quantized.clips().stream().filter(c -> c.id().equals(second.id())).findFirst().orElseThrow();
+        assertEquals(120, moved.startTick());
+        assertEquals(first.lengthTicks(), moved.lengthTicks());
+        assertEquals(first.sourceOffsetTicks(), moved.sourceOffsetTicks());
+        assertEquals(first.gain(), moved.gain());
+        assertEquals(first.muted(), moved.muted());
+        assertEquals(first.fadeInTicks(), moved.fadeInTicks());
+        assertEquals(first.fadeOutTicks(), moved.fadeOutTicks());
+        assertEquals(second, untouched);
+        assertEquals(113, lane.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow().startTick());
+    }
+
+    @Test void quantizeValidatesGridAndSelectedIdsAndHandlesEmptySelection() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 90, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Quantize", List.of(clip));
+        assertSame(lane, lane.quantizeStarts(java.util.Set.of(), 120));
+        assertThrows(IllegalArgumentException.class, () -> lane.quantizeStarts(java.util.Set.of(clip.id()), 0));
+        assertThrows(IllegalArgumentException.class, () -> lane.quantizeStarts(java.util.Set.of(UUID.randomUUID()), 120));
+        assertEquals(120, lane.quantizeStarts(java.util.Set.of(clip.id()), 120).clips().getFirst().startTick());
+    }
+
     @Test void durationAndIntersectionQueriesUseHalfOpenTimelineRanges() {
         var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 200, 1, false);
         var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 300, 100, 1, false);
