@@ -9,6 +9,7 @@ import com.danikcely.mrs.core.midi.MidiFileIO;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -383,6 +384,22 @@ public final class StudioScreen extends Screen {
         graphics.text(this.font, heading, x + 12, top + 16, 0xFFFF9A45, true);
         graphics.text(this.font, lineOne, x + 12, top + 42, 0xFFB8BBC5, false);
         graphics.text(this.font, lineTwo, x + 12, top + 58, 0xFF858A96, false);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && event.y() >= 170 && event.y() <= 176
+                && event.x() >= 18 && event.x() <= this.width - 18 && playbackController != null) {
+            DawPlaybackController.Metrics metrics = playbackController.metrics();
+            if (metrics.frameCount() > 0) {
+                double fraction = (event.x() - 18.0) / (this.width - 36.0);
+                long targetFrame = Math.round(metrics.frameCount() * Math.max(0.0, Math.min(1.0, fraction)));
+                playbackController.seek(targetFrame);
+                status = "Seeking to " + formatTime(targetFrame / 44100.0);
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
