@@ -1,7 +1,6 @@
 package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.midi.MidiPattern;
-import com.danikcely.mrs.core.mixer.MixerAudioProcessor;
 import com.danikcely.mrs.core.mixer.MixerGraphProcessor;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sampler.PlaylistSamplerRenderer;
