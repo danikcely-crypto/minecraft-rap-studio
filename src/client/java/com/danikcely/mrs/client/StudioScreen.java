@@ -1,5 +1,7 @@
 package com.danikcely.mrs.client;
 
+import com.danikcely.mrs.audio.DawAudioSession;
+import com.danikcely.mrs.audio.DawPlaybackController;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,6 +17,7 @@ import java.util.Comparator;
 public final class StudioScreen extends Screen {
     private DawDocument document = DawDocument.empty("Untitled Beat");
     private String status = "Ready";
+    private DawPlaybackController playbackController;
 
     public StudioScreen() {
         super(Component.literal("Minecraft Rap Studio"));
@@ -22,6 +25,10 @@ public final class StudioScreen extends Screen {
 
     @Override
     protected void init() {
+        if (playbackController == null) {
+            playbackController = new DawPlaybackController(this.minecraft::execute, state ->
+                    this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
+        }
         int left = Math.max(12, this.width / 2 - 190);
         this.addRenderableWidget(Button.builder(Component.literal("NEW PROJECT"), button -> {
             this.document = DawDocument.empty("Untitled Beat");
@@ -31,9 +38,18 @@ public final class StudioScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
                 .bounds(left + 120, 52, 112, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("PLAY"), button -> startPlayback())
+                .bounds(left + 240, 52, 58, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("PAUSE"), button -> {
+            if (playbackController != null) playbackController.pause();
+        }).bounds(left + 302, 52, 58, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("STOP"), button -> {
+            if (playbackController != null) playbackController.stop();
+        }).bounds(left + 364, 52, 58, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("OPEN PIANO ROLL"), button ->
                 this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)))
-                .bounds(left + 240, 52, 132, 20).build());
+                .bounds(left + 240, 80, 132, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("OPEN LATEST PROJECT"), button -> loadLatestProject())
                 .bounds(left, 80, 160, 20).build());
@@ -57,6 +73,30 @@ public final class StudioScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
+    }
+
+    private void startPlayback() {
+        if (document.playlists().isEmpty()) {
+            status = "Add a playlist before playback";
+            return;
+        }
+        if (document.sampleLibrary().instruments().isEmpty()) {
+            status = "Add a sampler instrument and sample first";
+            return;
+        }
+        if (playbackController == null) {
+            playbackController = new DawPlaybackController(this.minecraft::execute, state ->
+                    this.status = "Audio: " + state.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        DawDocument snapshot = document;
+        var playlistId = snapshot.playlists().getFirst().id();
+        var instrumentId = snapshot.sampleLibrary().instruments().getFirst().id();
+        var projectDirectory = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
+        if (playbackController.state() == DawPlaybackController.State.IDLE
+                || playbackController.state() == DawPlaybackController.State.FAILED) {
+            playbackController.open(() -> DawAudioSession.open(snapshot, playlistId, instrumentId, projectDirectory));
+        }
+        playbackController.play();
     }
 
     private void loadLatestProject() {
@@ -118,7 +158,7 @@ public final class StudioScreen extends Screen {
                 "Channels and routing", "Effects and automation");
 
         graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
-        graphics.text(this.font, "Foundation build  •  Audio engine is not connected yet",
+        graphics.text(this.font, "Desktop audio backend  •  PLAY / PAUSE / STOP",
                 18, this.height - 40, 0xFF777B86, false);
     }
 
@@ -134,6 +174,10 @@ public final class StudioScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (playbackController != null) {
+            playbackController.close();
+            playbackController = null;
+        }
         this.minecraft.gui.setScreen(null);
     }
 
