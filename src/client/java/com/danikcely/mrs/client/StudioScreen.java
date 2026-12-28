@@ -318,14 +318,24 @@ public final class StudioScreen extends Screen {
         var levels = metrics.levels();
         int meterLeft = Math.max(180, this.width - 190);
         int meterRight = this.width - 18;
-        graphics.fill(meterLeft, 157, meterRight, 161, 0xFF30343E);
-        graphics.fill(meterLeft, 164, meterRight, 168, 0xFF30343E);
+        graphics.fill(meterLeft, 155, meterRight, 158, 0xFF30343E);
+        graphics.fill(meterLeft, 159, meterRight, 162, 0xFF30343E);
+        graphics.fill(meterLeft, 164, meterRight, 167, 0xFF30343E);
+        graphics.fill(meterLeft, 168, meterRight, 171, 0xFF30343E);
         int available = meterRight - meterLeft;
-        int leftWidth = (int) (available * Math.min(1.0, levels.leftPeak()));
-        int rightWidth = (int) (available * Math.min(1.0, levels.rightPeak()));
+        int leftPeakWidth = (int) (available * Math.min(1.0, levels.leftPeak()));
+        int leftRmsWidth = (int) (available * Math.min(1.0, levels.leftRms()));
+        int rightPeakWidth = (int) (available * Math.min(1.0, levels.rightPeak()));
+        int rightRmsWidth = (int) (available * Math.min(1.0, levels.rightRms()));
         int meterColor = levels.clipping() ? 0xFFE34D4D : 0xFFFF963F;
-        graphics.fill(meterLeft, 157, meterLeft + leftWidth, 161, meterColor);
-        graphics.fill(meterLeft, 164, meterLeft + rightWidth, 168, meterColor);
+        graphics.fill(meterLeft, 155, meterLeft + leftPeakWidth, 158, meterColor);
+        graphics.fill(meterLeft, 159, meterLeft + leftRmsWidth, 162, 0xFFB9682B);
+        graphics.fill(meterLeft, 164, meterLeft + rightPeakWidth, 167, meterColor);
+        graphics.fill(meterLeft, 168, meterLeft + rightRmsWidth, 171, 0xFFB9682B);
+        int leftHold = meterLeft + (int) (available * Math.min(1.0, levels.leftPeakHold()));
+        int rightHold = meterLeft + (int) (available * Math.min(1.0, levels.rightPeakHold()));
+        graphics.fill(leftHold, 154, leftHold + 1, 159, 0xFFFFFFFF);
+        graphics.fill(rightHold, 163, rightHold + 1, 168, 0xFFFFFFFF);
     }
 
     private String formatTime(double seconds) {
