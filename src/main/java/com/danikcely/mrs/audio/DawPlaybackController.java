@@ -112,9 +112,7 @@ public final class DawPlaybackController implements AutoCloseable {
     private void enqueue(Runnable action) {
         if (closeRequested.get()) return;
         try {
-            worker.execute(() -> {
-                if (!closeRequested.get()) action.run();
-            });
+            worker.execute(action);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // Close raced with a UI command; the controller is already shutting down.
         }
