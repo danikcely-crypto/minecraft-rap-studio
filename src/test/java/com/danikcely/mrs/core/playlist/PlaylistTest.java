@@ -190,4 +190,79 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> playlist.move(clip.id(), -1));
         assertThrows(IllegalArgumentException.class, () -> playlist.resize(UUID.randomUUID(), 120));
     }
+
+    @Test void slipSourceChangesOnlySourceWindowAndPreservesArrangementAndFades() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960,
+                0.8, false, 120, 100, 200);
+        var lane = new Playlist(UUID.randomUUID(), "Vocal", List.of(clip));
+        var slipped = lane.slipSource(clip.id(), 240).clips().getFirst();
+        assertEquals(480, slipped.startTick());
+        assertEquals(960, slipped.lengthTicks());
+        assertEquals(360, slipped.sourceOffsetTicks());
+        assertEquals(100, slipped.fadeInTicks());
+        assertEquals(200, slipped.fadeOutTicks());
+        assertEquals(120, clip.sourceOffsetTicks());
+        assertThrows(IllegalArgumentException.class, () -> lane.slipSource(clip.id(), -121));
+    }
+
+    @Test void nudgeMovesClipRelativelyAndRejectsUnderflowAndOverflow() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Beat", List.of(clip));
+        assertEquals(600, lane.nudge(clip.id(), 120).clips().getFirst().startTick());
+        assertEquals(360, lane.nudge(clip.id(), -120).clips().getFirst().startTick());
+        assertThrows(IllegalArgumentException.class, () -> lane.nudge(clip.id(), -481));
+        assertThrows(ArithmeticException.class, () -> lane.nudge(clip.id(), Long.MAX_VALUE));
+    }
+
+    @Test void gainAdjustmentIsMultiplicativeAndValidatesRange() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 0.5, false);
+        var lane = new Playlist(UUID.randomUUID(), "Beat", List.of(clip));
+        assertEquals(1.0, lane.adjustGain(clip.id(), 2).clips().getFirst().gain());
+        assertEquals(0.25, lane.adjustGain(clip.id(), 0.5).clips().getFirst().gain());
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustGain(clip.id(), Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustGain(clip.id(), -1));
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustGain(clip.id(), 10));
+    }
+
+    @Test void durationAndIntersectionQueriesUseHalfOpenTimelineRanges() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 200, 1, false);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 300, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Arrangement", List.of(first, second));
+        assertEquals(400, lane.durationTicks());
+        assertEquals(List.of(first), lane.clipsIntersecting(150, 300));
+        assertTrue(lane.clipsIntersecting(300, 300).isEmpty());
+        assertTrue(lane.overlaps(new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 250, 100, 1, false))
+                .contains(second));
+        assertFalse(lane.overlaps(new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 100, 1, false))
+                .contains(second));
+    }
+
+    @Test void regionExtractsAndTrimsClipsWithoutMutatingSourceLane() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 1000,
+                0.75, false, 40, 200, 300);
+        var lane = new Playlist(UUID.randomUUID(), "Full", List.of(clip));
+        var region = lane.region(250, 850);
+        assertEquals(1, region.clips().size());
+        var extracted = region.clips().getFirst();
+        assertEquals(0, extracted.startTick());
+        assertEquals(600, extracted.lengthTicks());
+        assertEquals(190, extracted.sourceOffsetTicks());
+        assertEquals(50, extracted.fadeInTicks());
+        assertEquals(0, extracted.fadeOutTicks());
+        assertEquals(100, lane.clips().getFirst().startTick());
+        assertEquals(1000, lane.clips().getFirst().lengthTicks());
+    }
+
+    @Test void regionPreservesRoutingAndReturnsEmptyLaneForEmptySelection() {
+        UUID instrument = UUID.randomUUID(), mixer = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Routed", List.of(clip))
+                .withInstrument(instrument).withMixerChannel(mixer);
+        var empty = lane.region(500, 700);
+        assertTrue(empty.clips().isEmpty());
+        assertEquals(instrument, empty.instrumentId());
+        assertEquals(mixer, empty.mixerChannelId());
+        assertThrows(IllegalArgumentException.class, () -> lane.region(200, 200));
+    }
+
 }
