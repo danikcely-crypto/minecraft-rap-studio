@@ -92,7 +92,7 @@ class MidiPatternTest {
         var note = new MidiNote(UUID.randomUUID(), 60, 100, 0, 899, 61);
         var pattern = new MidiPattern(UUID.randomUUID(), "Verse", 960, List.of(note));
         var quantized = pattern.quantizeStarts(120);
-        assertEquals(899, quantized.notes().getFirst().startTick());
+        assertEquals(840, quantized.notes().getFirst().startTick());
         assertEquals(61, quantized.notes().getFirst().durationTicks());
     }
 }
