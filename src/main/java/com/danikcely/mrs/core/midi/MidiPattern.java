@@ -131,4 +131,4 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
         }).toList();
         return withNotes(updated);
     }
-}\n
+}
