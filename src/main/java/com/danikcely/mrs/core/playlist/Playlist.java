@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /** Immutable arrangement lane. Overlapping clips are allowed intentionally. */
@@ -207,6 +208,27 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
                 clip.lengthTicks(), clip.gain() * multiplier, clip.muted(), clip.sourceOffsetTicks(),
                 clip.fadeInTicks(), clip.fadeOutTicks()));
+    }
+
+    /**
+     * Quantizes selected clip starts to the nearest grid division. Clip lengths,
+     * source offsets, fades, gain and mute state are left untouched.
+     */
+    public Playlist quantizeStarts(Set<UUID> clipIds, long gridTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (gridTicks <= 0) throw new IllegalArgumentException("Grid size must be positive.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long quotient = clip.startTick() / gridTicks;
+            long remainder = clip.startTick() % gridTicks;
+            if (remainder >= (gridTicks / 2 + gridTicks % 2)) quotient = Math.addExact(quotient, 1);
+            long snappedStart = Math.multiplyExact(quotient, gridTicks);
+            return new PlaylistClip(clip.id(), clip.sourceId(), snappedStart, clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
     }
 
     /** Returns the clip with the greatest end tick, or zero for an empty lane. */
