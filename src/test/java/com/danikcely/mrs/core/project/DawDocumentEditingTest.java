@@ -1,5 +1,8 @@
 package com.danikcely.mrs.core.project;
 
+import com.danikcely.mrs.core.automation.AutomationLane;
+import com.danikcely.mrs.core.automation.AutomationPoint;
+import com.danikcely.mrs.core.automation.CurveType;
 import com.danikcely.mrs.core.history.CommandHistory;
 import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
@@ -101,6 +104,39 @@ class DawDocumentEditingTest {
         history.redo();
         assertEquals(2, state.get().mixerState().channels().size());
         assertEquals(0.8, state.get().mixerState().channel(insert.id()).volume());
+    }
+
+    @Test void addsEditsAndRemovesAutomationLanesWithUndoRedo() {
+        var initial = DawDocument.empty("Automation");
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+        var lane = new AutomationLane(UUID.randomUUID(), "Beat Volume", "mixer:beat:volume",
+                CurveType.LINEAR, List.of(new AutomationPoint(0, 0.25), new AutomationPoint(960, 1.0)));
+
+        history.execute(DawDocumentEditCommand.addAutomationLane(state, lane));
+        assertEquals(lane, state.get().automationLane(lane.id()));
+        var edited = lane.withPoint(new AutomationPoint(480, 0.6));
+        history.execute(DawDocumentEditCommand.replaceAutomationLane(state, edited));
+        assertEquals(3, state.get().automationLane(lane.id()).points().size());
+
+        history.undo();
+        assertEquals(2, state.get().automationLane(lane.id()).points().size());
+        history.redo();
+        assertEquals(3, state.get().automationLane(lane.id()).points().size());
+
+        history.execute(DawDocumentEditCommand.removeAutomationLane(state, lane.id()));
+        assertTrue(state.get().automationLanes().isEmpty());
+        history.undo();
+        assertEquals(3, state.get().automationLane(lane.id()).points().size());
+    }
+
+    @Test void rejectsMultipleAutomationLanesForTheSameTarget() {
+        var initial = DawDocument.empty("Automation");
+        var first = new AutomationLane(UUID.randomUUID(), "Volume A", "mixer:abc:volume",
+                CurveType.LINEAR, List.of());
+        var second = new AutomationLane(UUID.randomUUID(), "Volume B", "mixer:abc:volume",
+                CurveType.LINEAR, List.of());
+        assertThrows(IllegalArgumentException.class, () -> initial.addAutomationLane(first).addAutomationLane(second));
     }
 
     @Test void sampleLibrarySurvivesDocumentEditsAndSupportsUndoRedo() {
