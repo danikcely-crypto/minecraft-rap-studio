@@ -1,6 +1,7 @@
 package com.danikcely.mrs.core.persistence;
 
 import com.danikcely.mrs.core.mixer.MixerChannel;
+import com.danikcely.mrs.core.mixer.MixerEffect;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.sampler.AdsrEnvelope;
@@ -40,7 +41,9 @@ class ProjectArchiveTest {
     @Test void savesAndLoadsMixerChannels() throws IOException {
         var original = DawDocument.empty("Mixer Beat");
         var channel = new MixerChannel(UUID.randomUUID(), "Lead", 0.75, -0.3,
-                false, true, List.of());
+                false, true, List.of())
+                .withEffect(MixerEffect.eq(1800.0, 3.0, 0.8))
+                .withEffect(MixerEffect.delay(240.0, 0.35, 0.2));
         original = original.withMixerState(original.mixerState().addChannel(channel));
         var lane = new Playlist(UUID.randomUUID(), "Lead", List.of()).withMixerChannel(channel.id());
         original = original.addPlaylist(lane);
