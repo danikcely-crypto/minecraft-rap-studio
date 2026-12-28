@@ -2,6 +2,7 @@ package com.danikcely.mrs.core.project;
 
 import com.danikcely.mrs.core.automation.AutomationLane;
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.sequencer.StepPattern;
 import com.danikcely.mrs.core.time.TempoMap;
@@ -12,7 +13,7 @@ import java.util.Objects;
 /** Aggregate DAW document. Persistence and migration are handled by a separate project service. */
 public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPattern> midiPatterns,
                           List<StepPattern> stepPatterns, List<Playlist> playlists,
-                          List<AutomationLane> automationLanes) {
+                          List<AutomationLane> automationLanes, MixerState mixerState) {
     public DawDocument {
         Objects.requireNonNull(project, "project");
         Objects.requireNonNull(tempoMap, "tempoMap");
@@ -20,12 +21,20 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         Objects.requireNonNull(stepPatterns, "stepPatterns");
         Objects.requireNonNull(playlists, "playlists");
         Objects.requireNonNull(automationLanes, "automationLanes");
+        if (mixerState == null) mixerState = MixerState.empty();
         if (tempoMap.changes().getFirst().bpm() != project.bpm())
             throw new IllegalArgumentException("Initial tempo map BPM must match project BPM.");
         midiPatterns = List.copyOf(midiPatterns);
         stepPatterns = List.copyOf(stepPatterns);
         playlists = List.copyOf(playlists);
         automationLanes = List.copyOf(automationLanes);
+    }
+
+    /** Backwards-compatible constructor for documents created before mixer state was persisted. */
+    public DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPattern> midiPatterns,
+                       List<StepPattern> stepPatterns, List<Playlist> playlists,
+                       List<AutomationLane> automationLanes) {
+        this(project, tempoMap, midiPatterns, stepPatterns, playlists, automationLanes, MixerState.empty());
     }
 
     public static DawDocument empty(String name) {
@@ -39,7 +48,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("MIDI pattern already exists: " + pattern.id());
         var updated = new java.util.ArrayList<>(midiPatterns);
         updated.add(pattern);
-        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes);
+        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes, mixerState);
     }
 
     public DawDocument replaceMidiPattern(MidiPattern replacement) {
@@ -64,7 +73,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("Step pattern already exists: " + pattern.id());
         var updated = new java.util.ArrayList<>(stepPatterns);
         updated.add(pattern);
-        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes);
+        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes, mixerState);
     }
 
     public DawDocument replaceStepPattern(StepPattern replacement) {
@@ -82,6 +91,11 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
                 .orElseThrow(() -> new IllegalArgumentException("Step pattern not found: " + patternId));
     }
 
+    public DawDocument withMixerState(MixerState replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, playlists, automationLanes, replacement);
+    }
+
     /** Adds a playlist lane, rejecting duplicate lane IDs. */
     public DawDocument addPlaylist(Playlist playlist) {
         Objects.requireNonNull(playlist, "playlist");
@@ -89,7 +103,7 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
             throw new IllegalArgumentException("Playlist already exists: " + playlist.id());
         var updated = new java.util.ArrayList<>(playlists);
         updated.add(playlist);
-        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes, mixerState);
     }
 
     public DawDocument replacePlaylist(Playlist replacement) {
@@ -128,6 +142,6 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         if (referenced) throw new IllegalStateException("Cannot remove a MIDI pattern used by a playlist clip.");
         return new DawDocument(project, tempoMap,
                 midiPatterns.stream().filter(pattern -> !pattern.id().equals(patternId)).toList(),
-                stepPatterns, playlists, automationLanes);
+                stepPatterns, playlists, automationLanes, mixerState);
     }
 }
