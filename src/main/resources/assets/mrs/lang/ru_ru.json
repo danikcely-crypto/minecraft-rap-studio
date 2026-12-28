@@ -193,7 +193,7 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Выбранный клип удалён",
   "ui.mrs.playlist.status.fit_view": "Аранжировка вписана в область просмотра",
   "ui.mrs.playlist.help.edit": "ЛКМ ПО ПУСТОМУ МЕСТУ: ДОБАВИТЬ ПАТТЕРН • ПЕРЕТАЩИТЬ: ПЕРЕМЕСТИТЬ • КРАЙ: ОБРЕЗАТЬ • ПКМ: УДАЛИТЬ",
-  "ui.mrs.playlist.help.shortcuts": "X РАЗДЕЛИТЬ • D ДУБЛИРОВАТЬ • B MUTE • N НОРМАЛИЗАЦИЯ • +/- GAIN • CTRL+A ВЫБРАТЬ ВСЁ • CTRL+K РАЗДЕЛИТЬ ПО КУРСОРУ • CTRL+SHIFT+K РАЗДЕЛИТЬ ДОРОЖКУ",
+  "ui.mrs.playlist.help.shortcuts": "X РАЗДЕЛИТЬ • D ДУБЛИРОВАТЬ • B MUTE • N НОРМАЛИЗАЦИЯ • +/- GAIN • CTRL+A ВЫБРАТЬ ВСЁ • CTRL+K РАЗДЕЛИТЬ ПО КУРСОРУ • CTRL+SHIFT+K РАЗДЕЛИТЬ ДОРОЖКУ  •  CTRL+ALT+D КОПИРОВАТЬ ВЫДЕЛЕНИЕ В НОВУЮ ДОРОЖКУ",
   "ui.mrs.playlist.status.comp_start": "Начало области компинга: %s",
   "ui.mrs.playlist.status.comp_end": "Конец области компинга: %s",
   "ui.mrs.playlist.status.comp_region_added": "Область дорожки %s добавлена в компинг (%s)",
