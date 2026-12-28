@@ -78,8 +78,12 @@ public final class DawAudioSession implements DawPlaybackController.Session {
                 .map(com.danikcely.mrs.core.midi.MidiPattern::id).collect(java.util.stream.Collectors.toSet());
         for (var playlist : document.playlists()) {
             boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> midiPatternIds.contains(clip.sourceId()));
-            if (hasMidiClips)
-                instrumentIds.add(playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId());
+            if (hasMidiClips) {
+                UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
+                if (instrumentId == null)
+                    throw new IllegalArgumentException("MIDI clips require a sampler instrument.");
+                instrumentIds.add(instrumentId);
+            }
         }
         Map<UUID, SamplePcmData> decoded = loadSamples(document, instrumentIds, projectDirectory);
         PcmTransport transport = DawPlaybackRenderer.renderMasterMix(document, fallbackInstrumentId,
