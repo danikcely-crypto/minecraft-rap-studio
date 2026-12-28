@@ -36,7 +36,7 @@ import java.util.function.LongSupplier;
 
 /** Multi-track arrangement editor for MIDI patterns and imported audio clips. */
 public final class PlaylistScreen extends Screen {
-    private static final int HEADER = 142;
+    private static final int HEADER = 158;
     private static final int LABEL_WIDTH = 112;
     private static final int LANE_HEIGHT = 48;
     private long snapTicks = 120;
