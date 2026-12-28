@@ -94,7 +94,7 @@ public final class StudioScreen extends Screen {
         addStudioButton("EXPORT MIDI", 2, 4, buttonWidth, buttonHeight, button -> exportMidi());
         addStudioButton("EXPORT STEMS", 0, 5, buttonWidth, buttonHeight, button -> exportStems());
         addStudioButton("EXPORT MIX", 1, 5, buttonWidth, buttonHeight, button -> exportMasterMix());
-        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.close"), button -> onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
 
@@ -104,7 +104,7 @@ public final class StudioScreen extends Screen {
         int x = 18 + column * (buttonWidth + gap);
         int groupOffset = (row / 2) * 16;
         int y = 52 + row * (buttonHeight + 4) + groupOffset;
-        Button control = Button.builder(Component.literal(label), action::accept)
+        Button control = Button.builder(Component.translatable("ui.mrs.button." + label.toLowerCase(java.util.Locale.ROOT).replace(' ', '_')), action::accept)
                 .bounds(x, y, buttonWidth, buttonHeight).build();
         addRenderableWidget(control);
         return control;
@@ -344,7 +344,7 @@ public final class StudioScreen extends Screen {
             MicrophoneRecorder active = microphoneRecorder;
             int takeNumber = nextVocalTakeNumber();
             microphoneOperationPending = true;
-            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("FINALIZING..."));
+            if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.finalizing"));
             status = "Finalizing microphone WAV...";
             CompletableFuture.supplyAsync(() -> {
                 try { return active.stop(); }
@@ -352,7 +352,7 @@ public final class StudioScreen extends Screen {
             }).whenComplete((recording, failure) -> client.execute(() -> {
                 microphoneRecorder = null;
                 if (failure == null) {
-                    if (microphoneButton != null) microphoneButton.setMessage(Component.literal("IMPORTING TAKE..."));
+                    if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.importing_take"));
                     status = "Recorded " + recording.file().getFileName() + " — importing take into Playlist...";
                     Path projectDirectory = client.gameDirectory.toPath().resolve("mrs").resolve("projects");
                     CompletableFuture.supplyAsync(() -> {
@@ -365,7 +365,7 @@ public final class StudioScreen extends Screen {
                     }).whenComplete((asset, importFailure) -> client.execute(() -> {
                         if (importFailure != null) {
                             microphoneOperationPending = false;
-                            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
+                            if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                             Throwable cause = importFailure.getCause() == null ? importFailure : importFailure.getCause();
                             status = "Take recorded, but Playlist import failed: " + cause.getMessage()
                                     + " — original WAV remains in mrs/recordings";
@@ -385,12 +385,12 @@ public final class StudioScreen extends Screen {
                                     + " — WAV remains in mrs/recordings";
                         } finally {
                             microphoneOperationPending = false;
-                            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
+                            if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                         }
                     }));
                 } else {
                     microphoneOperationPending = false;
-                    if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
+                    if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                     Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                     status = "Microphone recording failed: " + cause.getMessage();
                 }
@@ -417,11 +417,11 @@ public final class StudioScreen extends Screen {
         }).whenComplete((ignored, failure) -> client.execute(() -> {
             microphoneOperationPending = false;
             if (failure == null) {
-                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("STOP RECORDING"));
+                if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.stop_recording"));
                 status = "Recording microphone to " + destination.getFileName() + " — press STOP RECORDING to finish";
             } else {
                 microphoneRecorder = null;
-                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
+                if (microphoneButton != null) microphoneButton.setMessage(Component.translatable("ui.mrs.button.record_mic"));
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "Microphone unavailable: " + cause.getMessage();
             }
