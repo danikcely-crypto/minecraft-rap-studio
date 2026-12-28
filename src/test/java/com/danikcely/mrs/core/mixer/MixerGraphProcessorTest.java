@@ -58,6 +58,22 @@ class MixerGraphProcessorTest {
         assertArrayEquals(new float[]{0.5f, 0.5f}, output, 0.0001f);
     }
 
+    @Test void mutedSourceStopsItsDryAndSendPathsWithoutMutatingInputs() {
+        UUID masterId = UUID.randomUUID();
+        UUID sourceId = UUID.randomUUID();
+        UUID returnId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel source = new MixerChannel(sourceId, "Source", 1, 0, true, false,
+                List.of(new MixerSend(returnId, 1, true)));
+        MixerChannel returned = new MixerChannel(returnId, "Return", 1, 0, false, false, List.of());
+        MixerState state = new MixerState(List.of(master, source, returned), masterId);
+        float[] original = {0.6f, -0.6f};
+        float[] output = MixerGraphProcessor.mix(state, Map.of(sourceId, original));
+        assertArrayEquals(new float[]{0, 0}, output);
+        assertArrayEquals(new float[]{0.6f, -0.6f}, original,
+                "The graph renderer must not mutate caller-owned lane buffers");
+    }
+
     @Test void rejectsMismatchedBuffersAndMasterOutgoingSends() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
