@@ -38,8 +38,12 @@ public final class DawPlaybackRenderer {
         Map<UUID, float[]> laneInputs = new java.util.HashMap<>();
         UUID masterId = document.mixerState().masterChannelId();
         for (var playlist : document.playlists()) {
-            UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
-            SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
+            boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> patterns.containsKey(clip.sourceId()));
+            SamplerInstrument instrument = null;
+            if (hasMidiClips) {
+                UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
+                instrument = document.sampleLibrary().instrument(instrumentId);
+            }
             float[] lane = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
                     decodedSamples, audioAssetIds, document.tempoMap(), sampleRate, maxVoices);
             if (lane.length == 0) continue;
@@ -68,7 +72,6 @@ public final class DawPlaybackRenderer {
                                               double sampleRate, int maxVoices) {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(playlistId, "playlistId");
-        Objects.requireNonNull(instrument, "instrument");
         Objects.requireNonNull(decodedSamples, "decodedSamples");
 
         var playlist = document.playlist(playlistId);
