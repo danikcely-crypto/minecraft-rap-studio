@@ -85,6 +85,31 @@ class DawPlaybackRendererTest {
         for (int i = 0; i < values.length; i++) result[i] = values[i];
         return result;
     }
+    @Test void rendersAudioOnlyPlaylistWithoutSamplerInstrument() {
+        UUID playlistId = UUID.randomUUID();
+        UUID assetId = UUID.randomUUID();
+        var asset = new com.danikcely.mrs.core.sampler.SampleAsset(assetId, "Vocal", "samples/vocal.wav",
+                com.danikcely.mrs.core.sampler.SampleFormat.WAV, 8000, 1, 4000, "b".repeat(64));
+        DawDocument document = DawDocument.empty("Audio only")
+                .addSampleAsset(asset)
+                .addPlaylist(new Playlist(playlistId, "Vocals", List.of()))
+                .addAudioClip(playlistId, assetId, 0, 0, 960);
+        float[] source = new float[4000];
+        java.util.Arrays.fill(source, 0.25f);
+        var decoded = Map.of(assetId, new com.danikcely.mrs.core.sampler.SamplePcmData(8000, 1, source));
+
+        PcmTransport lane = DawPlaybackRenderer.renderPlaylist(document, playlistId, null, decoded, 8000, 8);
+        PcmTransport master = DawPlaybackRenderer.renderMasterMix(document, null, decoded, 8000, 8);
+
+        assertEquals(4000, lane.frameCount());
+        assertEquals(4000, master.frameCount());
+        lane.play();
+        float[] output = new float[8000];
+        lane.render(output, 4000);
+        assertEquals(0.25f, output[0], 1.0e-5f);
+        assertEquals(0.25f, output[1], 1.0e-5f);
+    }
+
     @Test void rejectsUnknownPlaylist() {
         DawDocument document = DawDocument.empty("Playback test");
         assertThrows(IllegalArgumentException.class, () -> DawPlaybackRenderer.renderPlaylist(
