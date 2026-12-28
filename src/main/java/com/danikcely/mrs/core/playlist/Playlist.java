@@ -184,6 +184,20 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
                 clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
+    /** Sets every clip in this lane to the same mute state without changing clip data. */
+    public Playlist setAllMuted(boolean muted) {
+        if (clips.isEmpty() || clips.stream().allMatch(clip -> clip.muted() == muted)) return this;
+        return new Playlist(id, name, clips.stream().map(clip -> new PlaylistClip(
+                clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                clip.gain(), muted, clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks()
+        )).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** True only when the lane contains clips and every clip is muted. */
+    public boolean allMuted() {
+        return !clips.isEmpty() && clips.stream().allMatch(PlaylistClip::muted);
+    }
+
     public Playlist setMuted(UUID clipId, boolean muted) {
         return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
                 clip.lengthTicks(), clip.gain(), muted, clip.sourceOffsetTicks(),
