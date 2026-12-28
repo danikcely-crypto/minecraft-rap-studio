@@ -297,15 +297,17 @@ class MixerGraphProcessorTest {
         UUID masterId = UUID.randomUUID();
         AutomationLane lane = new AutomationLane(UUID.randomUUID(), "Clip gain", "clip:example:gain",
                 CurveType.STEP, List.of(new AutomationPoint(0, 0.0)));
-        float[] output = MixerGraphProcessor.mix(MixerState.empty(), Map.of(masterId, new float[]{0.3f, -0.3f}),
+        MixerState state = MixerState.empty();
+        float[] output = MixerGraphProcessor.mix(state, Map.of(state.masterChannelId(), new float[]{0.3f, -0.3f}),
                 44100.0, TempoMap.constant(120), List.of(lane));
         assertArrayEquals(new float[]{0.3f, -0.3f}, output, 0.0001f);
     }
 
     @Test void sanitizesNonFiniteInputSamplesAtMasterOutput() {
         UUID masterId = UUID.randomUUID();
-        float[] output = MixerGraphProcessor.mix(MixerState.empty(),
-                Map.of(masterId, new float[]{Float.NaN, Float.POSITIVE_INFINITY}));
+        MixerState state = MixerState.empty();
+        float[] output = MixerGraphProcessor.mix(state,
+                Map.of(state.masterChannelId(), new float[]{Float.NaN, Float.POSITIVE_INFINITY}));
         assertArrayEquals(new float[]{0.0f, 0.0f}, output);
     }
 
