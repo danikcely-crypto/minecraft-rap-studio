@@ -235,18 +235,18 @@ public final class PlaylistScreen extends Screen {
                 int fadeWidth = Math.min(r - left - 2, Math.max(1, (int) Math.round(clip.fadeInTicks() * pixelsPerTick)));
                 for (int step = 0; step < 6; step++) {
                     int x1 = left + 1 + fadeWidth * step / 6;
-                    int x2 = left + 1 + fadeWidth * (step + 1) / 6;
+                    int fadeSegmentRight = left + 1 + fadeWidth * (step + 1) / 6;
                     int height = 3 + step * 4;
-                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, x2), y + 15 + height / 2, 0xFFFFE0C8);
+                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 15 + height / 2, 0xFFFFE0C8);
                 }
             }
             if (clip.fadeOutTicks() > 0) {
                 int fadeWidth = Math.min(r - left - 2, Math.max(1, (int) Math.round(clip.fadeOutTicks() * pixelsPerTick)));
                 for (int step = 0; step < 6; step++) {
                     int x1 = r - 1 - fadeWidth + fadeWidth * step / 6;
-                    int x2 = r - 1 - fadeWidth + fadeWidth * (step + 1) / 6;
+                    int fadeSegmentRight = r - 1 - fadeWidth + fadeWidth * (step + 1) / 6;
                     int height = 23 - step * 4;
-                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, x2), y + 15 + height / 2, 0xFFFFE0C8);
+                    g.fill(x1, y + 15 - height / 2, Math.max(x1 + 1, fadeSegmentRight), y + 15 + height / 2, 0xFFFFE0C8);
                 }
             }
             if (audioClip && peaks != null) {
