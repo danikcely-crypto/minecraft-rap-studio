@@ -47,7 +47,7 @@ public final class SamplerScreen extends Screen {
     private String status = "Import a sample, select it, then create a sampler instrument";
 
     public SamplerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose, Path projectDirectory) {
-        super(Component.literal("MRS Sampler"));
+        super(Component.translatable("ui.mrs.sampler.title"));
         this.parent = parent;
         this.onClose = onClose;
         this.state = new DawDocumentState(initial);
@@ -68,7 +68,7 @@ public final class SamplerScreen extends Screen {
         addSamplerButton("PREVIEW", 2, 0, buttonWidth, button -> previewSelected());
         addSamplerButton("SAVE PROJECT", 0, 1, buttonWidth, button -> saveProject());
         addSamplerButton("ADSR", 1, 1, buttonWidth, button -> cycleEnvelope());
-        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.close"), button -> onClose())
                 .bounds(width - 92, height - 30, 80, 20).build());
     }
 
@@ -76,7 +76,7 @@ public final class SamplerScreen extends Screen {
                                   java.util.function.Consumer<Button> action) {
         int x = 18 + column * (buttonWidth + 8);
         int y = 52 + row * 26;
-        addRenderableWidget(Button.builder(Component.literal(label), action::accept)
+        addRenderableWidget(Button.builder(Component.translatable("ui.mrs.sampler.button." + label.toLowerCase(java.util.Locale.ROOT).replace(' ', '_')), action::accept)
                 .bounds(x, y, buttonWidth, 22).build());
     }
 
@@ -256,11 +256,11 @@ public final class SamplerScreen extends Screen {
         g.fill(0, 0, width, 42, 0xFF1A1C22);
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         super.extractRenderState(g);
-        g.text(font, "MRS  /  SAMPLER & SAMPLE LIBRARY", 16, 15, 0xFFFF963F, true);
+        g.text(font, Component.translatable("ui.mrs.sampler.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.text(font, "SAMPLES  " + document().sampleLibrary().assets().size()
                 + "     INSTRUMENTS  " + document().sampleLibrary().instruments().size(),
                 18, 112, 0xFFE0E2E8, true);
-        g.text(font, "SAMPLE LIBRARY", 20, LIST_TOP - 18, 0xFFFF9A45, true);
+        g.text(font, Component.translatable("ui.mrs.sampler.library"), 20, LIST_TOP - 18, 0xFFFF9A45, true);
 
         int index = 0;
         for (SampleAsset asset : document().sampleLibrary().assets()) {
@@ -283,7 +283,7 @@ public final class SamplerScreen extends Screen {
         g.outline(panelLeft, panelTop, panelRight - panelLeft, panelBottom - panelTop, 0xFF3B3E49);
         SampleAsset selected = selectedAsset();
         if (selected == null) {
-            g.text(font, "No sample selected", panelLeft + 16, panelTop + 18, 0xFFB8BBC5, false);
+            g.text(font, Component.translatable("ui.mrs.sampler.no_sample"), panelLeft + 16, panelTop + 18, 0xFFB8BBC5, false);
         } else {
             g.text(font, selected.name(), panelLeft + 16, panelTop + 14, 0xFFFFA45C, true);
             g.text(font, waveformStatus, panelLeft + 16, panelTop + 34, 0xFFB8BBC5, false);
@@ -304,17 +304,17 @@ public final class SamplerScreen extends Screen {
                     .filter(item -> item.id().equals(selectedInstrumentId)).findFirst().orElse(null);
             if (instrument != null) {
                 AdsrEnvelope env = instrument.envelope();
-                g.text(font, "INSTRUMENT  " + instrument.name(), panelLeft + 16, panelTop + 58, 0xFFFFA45C, true);
+                g.text(font, Component.translatable("ui.mrs.sampler.instrument", instrument.name()), panelLeft + 16, panelTop + 58, 0xFFFFA45C, true);
                 g.text(font, String.format("A %.3fs   D %.3fs   S %.2f   R %.3fs",
                         env.attackSeconds(), env.decaySeconds(), env.sustainLevel(), env.releaseSeconds()),
                         panelLeft + 16, panelTop + 76, 0xFFB8BBC5, false);
-                g.text(font, "ADSR cycles envelope presets  •  K splits keys  •  V splits velocity",
+                g.text(font, Component.translatable("ui.mrs.sampler.help"),
                         panelLeft + 16, panelTop + 96, 0xFF858A96, false);
                 g.text(font, "REGIONS  " + instrument.regions().size(), panelLeft + 16, panelTop + 114,
                         0xFFB8BBC5, false);
             }
         }
-        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", 18, height - 52, 0xFF858A96, false);
+        g.text(font, Component.translatable("ui.mrs.common.undo_redo"), 18, height - 52, 0xFF858A96, false);
         String previewError = previewPlayer.lastError();
         g.text(font, previewError.isBlank() ? status : "Preview: " + previewError, 18, height - 18, 0xFFFFA45C, false);
     }
