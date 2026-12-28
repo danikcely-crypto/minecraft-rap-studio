@@ -78,6 +78,18 @@ class PlaylistTest {
         assertNull(new Playlist(UUID.randomUUID(), "Legacy", List.of()).instrumentId());
     }
 
+    @Test void mixerAssignmentSurvivesInstrumentAndClipEdits() {
+        UUID instrumentId = UUID.randomUUID();
+        UUID mixerChannelId = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Lead", List.of(clip))
+                .withInstrument(instrumentId).withMixerChannel(mixerChannelId);
+        var edited = lane.move(clip.id(), 480).setGain(clip.id(), 0.6);
+        assertEquals(instrumentId, edited.instrumentId());
+        assertEquals(mixerChannelId, edited.mixerChannelId());
+        assertNull(new Playlist(UUID.randomUUID(), "Legacy", List.of()).mixerChannelId());
+    }
+
     @Test void rejectsDuplicateClipIdsAndInvalidEdits() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         assertThrows(IllegalArgumentException.class,
