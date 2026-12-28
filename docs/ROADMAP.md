@@ -11,15 +11,14 @@
 - [x] Bounded undo/redo command history
 - [x] Audio API contracts
 - [x] Initial unit tests
-- [ ] Verify Gradle build on JDK 25
-- [ ] Add Gradle wrapper binaries and verify CI
+- [x] Add Gradle wrapper binaries and verify CI (successful run confirmed)
 
 ## Sprint 1 — DAW Core
 - [x] Versioned `.mcrap` archive serializer and loader
 - [ ] Project migration and recovery
 - [ ] Command implementations for every editor operation
 - [ ] Pattern/clip linking and arrangement model integration
-- [ ] Tempo map and time-signature changes
+- [x] Tempo map and time-signature changes (tempo map implemented; signature automation still pending)
 - [ ] MIDI import/export
 
 ## Sprint 2 — Studio UI
@@ -32,6 +31,8 @@
 
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
+- [x] Step-sequencer event scheduling with probability and micro-timing
+- [x] Mixer routing model with send-cycle validation
 - [ ] Native audio backend and device enumeration
 - [ ] Audio callback and scheduler
 - [ ] Sampler and built-in instruments

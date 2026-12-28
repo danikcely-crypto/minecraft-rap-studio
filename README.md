@@ -16,6 +16,8 @@ Implemented:
 - Tempo map with tick-to-seconds conversion across tempo changes.
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
+- Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
+- Mixer channel model with volume, pan, mute/solo and validated send routing.
 - Audio-device/format API contracts (no native audio backend yet).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.

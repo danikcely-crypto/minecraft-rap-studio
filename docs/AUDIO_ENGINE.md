@@ -9,7 +9,7 @@ MRS separates music production audio from Minecraft's positional sound system.
 - Plugin host: VST3 on the local client only.
 - Export: offline rendering and format encoders.
 
-The Java interface in `audio/api` is only a contract; it does not yet produce sound. The `audio/scheduling` package converts MIDI notes into sample-frame events and accounts for tempo-map changes. A native backend must be selected after licensing, OS support, device-driver and packaging evaluation.
+The Java interface in `audio/api` is only a contract; it does not yet produce sound. The `audio/scheduling` package converts MIDI notes and step-sequencer hits into sample-frame events, accounting for tempo changes, hit probability and micro-timing. The core mixer model validates send targets and rejects feedback cycles; it does not yet process audio. A native backend must be selected after licensing, OS support, device-driver and packaging evaluation.
 
 ## Real-time safety
 The audio callback must not allocate unpredictably, wait on locks, access disk, call network APIs, or touch UI state. Project changes should be transferred as immutable snapshots or bounded real-time-safe events.
