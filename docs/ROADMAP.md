@@ -148,3 +148,12 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Validate RIFF size, channel count, sample rate and finite PCM values
 - [x] Atomic destination replacement where supported
 - [ ] PCM16/PCM24 WAV and complete Playlist/stem export workflow
+
+
+### Playlist rendering
+
+- [x] Offline render of MIDI-backed Playlist clips through a polyphonic sampler
+- [x] Arrangement clip positions, source offsets, trim boundaries, gain and mute handling
+- [x] Independent sampler voice pool per clip instance
+- [x] Missing source and out-of-range clip validation with tests
+- [ ] Multi-track instrument assignment, audio clips, mixer DSP/routing and live transport
