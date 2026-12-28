@@ -1,6 +1,7 @@
 package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.playlist.PlaylistClip;
 import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
@@ -92,6 +93,21 @@ class DawAudioExporterTest {
                 .order(ByteOrder.LITTLE_ENDIAN).getShort(20)));
         assertEquals(24, Short.toUnsignedInt(ByteBuffer.wrap(integerWave)
                 .order(ByteOrder.LITTLE_ENDIAN).getShort(34)));
+
+        Path masterMix = directory.resolve("exports/master-mix.wav");
+        DawAudioExporter.exportMasterMix(document, instrumentId, projectDirectory, masterMix);
+        assertEquals(peakFloat32(output), peakFloat32(masterMix), 0.0001f,
+                "A one-lane master mix should match its direct-to-master lane export");
+
+        UUID insertId = UUID.randomUUID();
+        MixerChannel insert = new MixerChannel(insertId, "Insert 1", 0.25, 0,
+                false, false, List.of());
+        DawDocument routed = document.withMixerState(document.mixerState().addChannel(insert))
+                .replacePlaylist(playlist.withMixerChannel(insertId));
+        Path routedMix = directory.resolve("exports/routed-mix.wav");
+        DawAudioExporter.exportMasterMix(routed, instrumentId, projectDirectory, routedMix);
+        assertEquals(peakFloat32(output) * 0.25f, peakFloat32(routedMix), 0.001f,
+                "Master mix must apply the assigned insert channel gain");
     }
 
 
