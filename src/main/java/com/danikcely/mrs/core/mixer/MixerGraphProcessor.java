@@ -2,6 +2,7 @@ package com.danikcely.mrs.core.mixer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +88,7 @@ public final class MixerGraphProcessor {
             if (!channel.id().equals(state.masterChannelId()))
                 visit(channel.id(), state, visited, ordered);
         }
+        Collections.reverse(ordered);
         return ordered;
     }
 
