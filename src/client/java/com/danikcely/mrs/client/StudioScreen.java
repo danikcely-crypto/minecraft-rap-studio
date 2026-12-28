@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 
 public final class StudioScreen extends Screen {
@@ -159,17 +158,16 @@ public final class StudioScreen extends Screen {
             return;
         }
         DawDocument snapshot = document;
-        var playlist = snapshot.playlists().getFirst();
-        var patterns = new HashMap<java.util.UUID, MidiPattern>();
-        snapshot.midiPatterns().forEach(pattern -> patterns.put(pattern.id(), pattern));
         Path destination = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("exports")
-                .resolve(snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_") + "_"
-                        + playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_") + ".mid");
+                .resolve(snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_") + "_full_session.mid");
+        var patterns = snapshot.midiPatterns().stream()
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(MidiPattern::id,
+                        java.util.function.Function.identity()));
         var client = this.minecraft;
-        status = "Exporting MIDI...";
+        status = "Exporting all MIDI tracks...";
         CompletableFuture.runAsync(() -> {
             try {
-                MidiFileIO.writePlaylist(destination, playlist, patterns, snapshot.tempoMap(),
+                MidiFileIO.writePlaylists(destination, snapshot.playlists(), patterns, snapshot.tempoMap(),
                         snapshot.project().timeSignatureNumerator(),
                         snapshot.project().timeSignatureDenominator());
             } catch (IOException | javax.sound.midi.InvalidMidiDataException exception) {
@@ -177,7 +175,7 @@ public final class StudioScreen extends Screen {
             }
         }).whenComplete((ignored, failure) -> client.execute(() -> {
             if (failure == null) {
-                status = "MIDI exported: " + destination.getFileName();
+                status = "MIDI session exported: " + destination.getFileName();
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "MIDI export failed: " + cause.getMessage();
