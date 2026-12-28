@@ -25,17 +25,23 @@ public final class DawPlaybackController implements AutoCloseable {
         default long positionFrames() { return 0L; }
         default long frameCount() { return 0L; }
         default StereoLevelMeter.Snapshot levels() { return StereoLevelMeter.Snapshot.silence(); }
+        default boolean isLoopEnabled() { return false; }
+        default long loopStartFrame() { return 0L; }
+        default long loopEndFrame() { return 0L; }
+        default void setLoopRegion(long startFrame, long endFrame) {}
+        default void clearLoopRegion() {}
         @Override void close();
     }
 
-    public record Metrics(long positionFrames, long frameCount, StereoLevelMeter.Snapshot levels) {
+    public record Metrics(long positionFrames, long frameCount, StereoLevelMeter.Snapshot levels,
+                          boolean loopEnabled, long loopStartFrame, long loopEndFrame) {
         public Metrics {
             if (positionFrames < 0 || frameCount < 0)
                 throw new IllegalArgumentException("Transport metrics cannot be negative.");
             Objects.requireNonNull(levels, "levels");
         }
         public static Metrics empty() {
-            return new Metrics(0, 0, StereoLevelMeter.Snapshot.silence());
+            return new Metrics(0, 0, StereoLevelMeter.Snapshot.silence(), false, 0, 0);
         }
     }
 
@@ -128,6 +134,32 @@ public final class DawPlaybackController implements AutoCloseable {
         });
     }
 
+    public void setLoopRegion(long startFrame, long endFrame) {
+        if (startFrame < 0 || endFrame <= startFrame)
+            throw new IllegalArgumentException("Loop region must be a non-empty positive range.");
+        enqueue(() -> {
+            if (session == null) return;
+            try {
+                session.setLoopRegion(startFrame, endFrame);
+                captureMetrics();
+            } catch (RuntimeException exception) {
+                publish(State.FAILED);
+            }
+        });
+    }
+
+    public void clearLoopRegion() {
+        enqueue(() -> {
+            if (session == null) return;
+            try {
+                session.clearLoopRegion();
+                captureMetrics();
+            } catch (RuntimeException exception) {
+                publish(State.FAILED);
+            }
+        });
+    }
+
     public void seek(long frame) {
         if (frame < 0) throw new IllegalArgumentException("Frame position cannot be negative.");
         enqueue(() -> {
@@ -162,7 +194,8 @@ public final class DawPlaybackController implements AutoCloseable {
             metrics = Metrics.empty();
             return;
         }
-        metrics = new Metrics(session.positionFrames(), session.frameCount(), session.levels());
+        metrics = new Metrics(session.positionFrames(), session.frameCount(), session.levels(),
+                session.isLoopEnabled(), session.loopStartFrame(), session.loopEndFrame());
     }
 
     private void enqueue(Runnable action) {
