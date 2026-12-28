@@ -49,6 +49,15 @@ class MixerEffectProcessorTest {
         assertTrue(after > before * 1.5, "A +6 dB peaking EQ should boost a centered sine wave");
     }
 
+    @Test void effectParametersAreValidatedAndWetAmountCanBeEdited() {
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.delay(0.0, 0.2, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.reverb(1.2, 0.5));
+        MixerEffect effect = MixerEffect.eq(1200.0, 3.0, 0.25);
+        assertEquals(0.75, effect.withWet(0.75).wet());
+        assertEquals(effect.id(), effect.withEnabled(false).id());
+        assertFalse(effect.withEnabled(false).enabled());
+    }
+
     @Test void rejectsInvalidSampleRateAndOddStereoBuffers() {
         assertThrows(IllegalArgumentException.class,
                 () -> MixerEffectProcessor.processStereo(new float[]{0.0f}, List.of(), 44100.0));
