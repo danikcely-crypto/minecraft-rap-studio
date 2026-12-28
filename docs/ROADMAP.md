@@ -24,7 +24,8 @@
 - [ ] Pattern/clip linking and arrangement model integration
 - [x] Tempo map
 - [x] Time-signature map and bar-boundary lookup
-- [ ] MIDI import/export
+- [x] Standard MIDI File import/export for MIDI patterns
+- [ ] MIDI tempo-map and multi-pattern arrangement interchange
 
 ## Sprint 2 — Studio UI
 - [x] Initial Studio screen shell and configurable open-studio keybinding
