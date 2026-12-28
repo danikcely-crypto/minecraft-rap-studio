@@ -58,7 +58,7 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
                 : note).toList());
     }
 
-    /** Changes a note's velocity, clamped to the standard MIDI range. */
+    /** Changes a note's velocity within the standard MIDI range. */
     public MidiPattern setVelocity(UUID noteId, int velocity) {
         Objects.requireNonNull(noteId, "noteId");
         if (velocity < 0 || velocity > 127) throw new IllegalArgumentException("Velocity must be 0..127.");
@@ -72,6 +72,47 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
     public MidiPattern transpose(int semitones) {
         if (semitones == 0) return this;
         var updated = notes.stream().map(note -> note.withPitch(Math.addExact(note.pitch(), semitones))).toList();
+        return withNotes(updated);
+    }
+
+    /** Creates a copy of one note at a new position with a fresh identity. */
+    public MidiPattern duplicateNote(UUID noteId, long newStartTick) {
+        Objects.requireNonNull(noteId, "noteId");
+        if (newStartTick < 0) throw new IllegalArgumentException("Start tick cannot be negative.");
+        MidiNote source = notes.stream().filter(note -> note.id().equals(noteId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("MIDI note not found: " + noteId));
+        return addNote(new MidiNote(UUID.randomUUID(), source.pitch(), source.velocity(), source.channel(),
+                newStartTick, source.durationTicks()));
+    }
+
+    /** Mirrors pitches around a MIDI pivot note (e.g. 60 mirrors around middle C). */
+    public MidiPattern invert(int pivotPitch) {
+        if (pivotPitch < 0 || pivotPitch > 127)
+            throw new IllegalArgumentException("Pivot pitch must be 0..127.");
+        var updated = notes.stream().map(note -> note.withPitch(2 * pivotPitch - note.pitch())).toList();
+        return withNotes(updated);
+    }
+
+    /**
+     * Applies deterministic timing and velocity variation. Supplying the same seed
+     * always produces the same result, which keeps project edits reproducible.
+     */
+    public MidiPattern humanize(long maxTimingOffsetTicks, int maxVelocityOffset, long seed) {
+        if (maxTimingOffsetTicks < 0 || maxTimingOffsetTicks > lengthTicks)
+            throw new IllegalArgumentException("Timing variation must be between 0 and pattern length.");
+        if (maxVelocityOffset < 0 || maxVelocityOffset > 127)
+            throw new IllegalArgumentException("Velocity variation must be 0..127.");
+        var random = new java.util.SplittableRandom(seed);
+        var updated = notes.stream().map(note -> {
+            long offset = maxTimingOffsetTicks == 0 ? 0
+                    : random.nextLong(-maxTimingOffsetTicks, maxTimingOffsetTicks + 1);
+            long maxStart = lengthTicks - note.durationTicks();
+            long start = Math.max(0, Math.min(maxStart, note.startTick() + offset));
+            int velocityOffset = maxVelocityOffset == 0 ? 0
+                    : random.nextInt(-maxVelocityOffset, maxVelocityOffset + 1);
+            int velocity = Math.max(0, Math.min(127, note.velocity() + velocityOffset));
+            return new MidiNote(note.id(), note.pitch(), velocity, note.channel(), start, note.durationTicks());
+        }).toList();
         return withNotes(updated);
     }
 
