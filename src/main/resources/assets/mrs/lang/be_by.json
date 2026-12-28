@@ -139,5 +139,10 @@
   "ui.mrs.mixer.status.no_send_targets": "Няма свабодных альтэрнатыўных мэт Send",
   "ui.mrs.mixer.status.target_feedback": "Мэта адхілена: маршрутызацыя створыць зваротную сувязь",
   "ui.mrs.mixer.status.send_removed": "Send выдалены",
-  "ui.mrs.mixer.status.added_channel": "Дададзены канал %s"
+  "ui.mrs.mixer.status.added_channel": "Дададзены канал %s",
+  "ui.mrs.piano_roll.status.end_of_pattern": "Канец патэрна",
+  "ui.mrs.sequencer.status.step_cleared": "Крок %s ачышчаны",
+  "ui.mrs.sequencer.status.step_enabled": "Крок %s уключаны",
+  "ui.mrs.sequencer.status.step_disabled": "Крок %s выключаны",
+  "ui.mrs.sequencer.status.velocity": "Velocity кроку %s: %s"
 }
