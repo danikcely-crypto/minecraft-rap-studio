@@ -349,10 +349,9 @@ public final class StudioScreen extends Screen {
                 try { return active.stop(); }
                 catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
             }).whenComplete((recording, failure) -> client.execute(() -> {
-                microphoneOperationPending = false;
                 microphoneRecorder = null;
-                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                 if (failure == null) {
+                    if (microphoneButton != null) microphoneButton.setMessage(Component.literal("IMPORTING TAKE..."));
                     status = "Recorded " + recording.file().getFileName() + " — importing take into Playlist...";
                     Path projectDirectory = client.gameDirectory.toPath().resolve("mrs").resolve("projects");
                     CompletableFuture.supplyAsync(() -> {
@@ -364,6 +363,8 @@ public final class StudioScreen extends Screen {
                         }
                     }).whenComplete((asset, importFailure) -> client.execute(() -> {
                         if (importFailure != null) {
+                            microphoneOperationPending = false;
+                            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                             Throwable cause = importFailure.getCause() == null ? importFailure : importFailure.getCause();
                             status = "Take recorded, but Playlist import failed: " + cause.getMessage()
                                     + " — original WAV remains in mrs/recordings";
@@ -381,9 +382,14 @@ public final class StudioScreen extends Screen {
                         } catch (RuntimeException exception) {
                             status = "Take recorded, but arrangement insertion failed: " + exception.getMessage()
                                     + " — WAV remains in mrs/recordings";
+                        } finally {
+                            microphoneOperationPending = false;
+                            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                         }
                     }));
                 } else {
+                    microphoneOperationPending = false;
+                    if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                     Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                     status = "Microphone recording failed: " + cause.getMessage();
                 }
