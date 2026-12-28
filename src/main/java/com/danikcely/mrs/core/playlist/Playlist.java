@@ -162,6 +162,17 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(id, name, updated, instrumentId, mixerChannelId);
     }
 
+    /** Creates a new independent lane with fresh clip IDs and identical arrangement/routing data. */
+    public Playlist duplicateAs(UUID replacementId, String replacementName) {
+        Objects.requireNonNull(replacementId, "replacementId");
+        Objects.requireNonNull(replacementName, "replacementName");
+        List<PlaylistClip> copies = clips.stream().map(clip -> new PlaylistClip(
+                UUID.randomUUID(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                clip.gain(), clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks()
+        )).toList();
+        return new Playlist(replacementId, replacementName, copies, instrumentId, mixerChannelId);
+    }
+
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
         return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
