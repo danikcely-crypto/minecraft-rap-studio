@@ -68,7 +68,7 @@ public final class MidiFileIO {
                             .addLast(new ActiveNote(tick, shortMessage.getData2()));
                 } else if (command == ShortMessage.NOTE_OFF
                         || (command == ShortMessage.NOTE_ON && shortMessage.getData2() == 0)) {
-                    ArrayDeque<Long> starts = active.get(key);
+                    ArrayDeque<ActiveNote> starts = active.get(key);
                     if (starts == null || starts.isEmpty()) continue;
                     ActiveNote activeNote = starts.removeFirst();
                     long start = activeNote.startTick();
