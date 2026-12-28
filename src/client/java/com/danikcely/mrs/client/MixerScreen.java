@@ -172,25 +172,40 @@ public final class MixerScreen extends Screen {
         g.text(font, label, x + 3, y + 45, active ? 0xFFFFFFFF : 0xFF9BA1AD, true);
     }
 
-    private void toggleEffect(MixerChannel channel, MixerEffect.Type type) {
-        MixerEffect existing = channel.effects().stream()
-                .filter(effect -> effect.type() == type).findFirst().orElse(null);
-        MixerChannel updated;
+    private void selectOrAddEffect(MixerChannel channel, MixerEffect.Type type) {
+        MixerEffect existing = channel.effects().stream().filter(effect -> effect.type() == type).findFirst().orElse(null);
+        selectedChannelId = channel.id();
+        selectedEffectType = type;
         if (existing == null) {
             MixerEffect effect = switch (type) {
                 case EQ -> MixerEffect.eq(1200.0, 3.0, 0.65);
                 case DELAY -> MixerEffect.delay(250.0, 0.35, 0.25);
                 case REVERB -> MixerEffect.reverb(0.55, 0.22);
             };
-            updated = channel.withEffect(effect);
-            status = channel.name() + " " + type.name() + " added";
+            apply(mixer().replaceChannel(channel.withEffect(effect)));
+            status = channel.name() + " / " + type.name() + " added and selected";
         } else {
-            updated = channel.withoutEffect(existing.id());
-            status = channel.name() + " " + type.name() + " removed";
+            status = channel.name() + " / " + type.name() + " selected";
         }
-        apply(mixer().replaceChannel(updated));
     }
 
+    private MixerEffect selectedEffect() {
+        if (selectedChannelId == null || selectedEffectType == null) return null;
+        try {
+            return mixer().channel(selectedChannelId).effects().stream()
+                    .filter(effect -> effect.type() == selectedEffectType).findFirst().orElse(null);
+        } catch (IllegalArgumentException ignored) { return null; }
+    }
+
+    private void updateSelectedEffect(java.util.function.UnaryOperator<MixerEffect> update, String description) {
+        MixerEffect current = selectedEffect();
+        if (current == null) { status = "Select an effect chip first"; return; }
+        try {
+            MixerEffect updated = update.apply(current);
+            apply(mixer().replaceChannel(mixer().channel(selectedChannelId).withEffect(updated)));
+            status = selectedEffectType.name() + " / " + description;
+        } catch (IllegalArgumentException exception) { status = "Parameter limit reached"; }
+    }
     private void addChannel() {
         int number = mixer().channels().size();
         UUID id = UUID.randomUUID();
