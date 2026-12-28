@@ -56,7 +56,8 @@
 - [x] Polyphonic sampler instrument and offline MIDI/Playlist rendering
 - [ ] Built-in synthesizer instruments
 - [x] Tested stereo mixer channel DSP primitive (gain, pan, mute/solo, master gain)
-- [ ] Integrate Playlist mixer routing and channel processing into playback/export; execute sends and add effect chains
+- [x] Apply Playlist mixer routing, channel gain/pan/mute/solo and master gain/mute/solo to offline WAV/stem export
+- [ ] Integrate mixer processing into live playback; execute sends and add effect chains
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
