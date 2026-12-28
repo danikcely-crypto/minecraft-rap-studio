@@ -154,8 +154,8 @@ class MixerGraphProcessorTest {
                 List.of(new AutomationPoint(0, 3)));
         float[] output = MixerGraphProcessor.mix(state, Map.of(insertId, new float[]{1, 1}), 44100.0,
                 TempoMap.constant(120), List.of(pan));
-        assertEquals(1.0f, output[0], 0.0001f, "Pan is clamped to full right");
-        assertEquals(0.0f, output[1], 0.0001f);
+        assertEquals(0.0f, output[0], 0.0001f, "Pan is clamped to full right");
+        assertEquals(1.0f, output[1], 0.0001f);
     }
 
     @Test void rejectsDuplicateMixerAutomationTargets() {
