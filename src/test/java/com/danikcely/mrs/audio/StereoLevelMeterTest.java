@@ -25,7 +25,7 @@ class StereoLevelMeterTest {
         meter.process(new float[]{1.0f, 0.5f}, 1);
         meter.process(new float[80], 40);
         assertEquals(1.0, meter.snapshot().leftPeakHold(), 0.00001);
-        meter.process(new float[80], 41);
+        meter.process(new float[82], 41);
         meter.process(new float[2], 1);
         assertTrue(meter.snapshot().leftPeakHold() < 1.0);
         assertTrue(meter.snapshot().leftPeakHold() > 0.8);
