@@ -10,15 +10,14 @@ Implemented:
 - Musical timeline using integer ticks at 960 PPQ.
 - MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
 - Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
-- Playlist arrangement clips with immutable move/resize/trim/gain/mute/duplicate operations, source offsets and unique clip identity.
-- Automation lanes with step, linear, exponential and logarithmic interpolation.
+- Playlist arrangement clips with immutable move/resize/trim/gain/mute/duplicate operations and source-offset preservation.
+- Automation lanes with STEP, LINEAR, EXPONENTIAL and LOGARITHMIC interpolation, plus immutable point insertion/replacement/removal/movement.
 - Bounded undo/redo command history.
 - Tempo map with tick-to-seconds conversion across tempo changes.
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
-- Immutable Step Sequencer editing operations: toggle, set velocity, replace events and clear patterns.
-- Mixer channel model with volume, pan, mute/solo and validated send routing.
+- Mixer channel model with volume, pan, mute/solo and send validation.
 - Audio-device/format API contracts (no native audio backend yet).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
@@ -33,17 +32,15 @@ Implemented:
 - Fabric API: 0.170.1+26.4.1
 - Fabric Loom: 1.20-SNAPSHOT
 
-These are the current Fabric development recommendations for this Minecraft release. Keep them aligned with the official Fabric develop page.
-
 ## Build
 
-Install JDK 25, then build with the included Gradle 9.9.4 wrapper:
+Install JDK 25, then build with the included Gradle wrapper:
 
 ```bash
 ./gradlew clean build
 ```
 
-Windows: `gradlew.bat build`.
+Windows: `gradlew.bat clean build`.
 
 GitHub Actions runs the build and unit tests on pushes and pull requests.
 
