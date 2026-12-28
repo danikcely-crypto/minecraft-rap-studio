@@ -14,7 +14,7 @@ class SampleLibraryTest {
     }
 
     @Test void validatesSampleMetadataAndSafeRelativePaths() {
-        assertEquals(1.0, asset(UUID.randomUUID(), "samples/kick.wav").durationSeconds());
+        assertEquals(1.0, asset(UUID.randomUUID(), "samples/kick.wav").durationSeconds(), 1.0e-9);
         assertThrows(IllegalArgumentException.class, () -> asset(UUID.randomUUID(), "../kick.wav"));
         assertThrows(IllegalArgumentException.class, () -> asset(UUID.randomUUID(), "C:/samples/kick.wav"));
         assertThrows(IllegalArgumentException.class, () -> new SampleAsset(UUID.randomUUID(), "Bad", "samples/a.wav",
