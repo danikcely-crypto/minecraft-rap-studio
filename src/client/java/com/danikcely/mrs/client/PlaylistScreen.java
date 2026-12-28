@@ -244,9 +244,7 @@ public final class PlaylistScreen extends Screen {
             double applied = Math.max(0.0, Math.min(4.0, requested));
             DawDocument before = state.get();
             history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, laneId, clipId, applied));
-            status = normalizationGain == 1.0 ? "Clip is silent or already at target peak"
-                    : "Peak normalized to -1 dBFS target"
-                        + (requested > 4.0 ? " (gain limited to +12 dB)" : "");
+            status = Component.translatable(normalizationGain == 1.0 ? "ui.mrs.playlist.status.normalize_noop" : "ui.mrs.playlist.status.normalize_done", requested > 4.0).getString();
         }));
     }
 
@@ -480,9 +478,9 @@ public final class PlaylistScreen extends Screen {
             dragMode = event.x() <= clipLeft + 6 ? DragMode.TRIM_LEFT
                     : event.x() >= clipRight - 6 ? DragMode.TRIM_RIGHT : DragMode.MOVE;
             status = switch (dragMode) {
-                case TRIM_LEFT -> "Drag left edge to trim clip start";
-                case TRIM_RIGHT -> "Drag right edge to trim clip end";
-                case MOVE -> "Drag clip to move";
+                case TRIM_LEFT -> Component.translatable("ui.mrs.playlist.status.drag_trim_start").getString();
+                case TRIM_RIGHT -> Component.translatable("ui.mrs.playlist.status.drag_trim_end").getString();
+                case MOVE -> Component.translatable("ui.mrs.playlist.status.drag_move").getString();
             };
         }
         return true;
@@ -526,9 +524,9 @@ public final class PlaylistScreen extends Screen {
             }
             dragPreview = null;
             status = switch (dragMode) {
-                case MOVE -> "Clip moved";
-                case TRIM_LEFT -> "Clip start trimmed";
-                case TRIM_RIGHT -> "Clip end trimmed";
+                case MOVE -> Component.translatable("ui.mrs.playlist.status.clip_moved").getString();
+                case TRIM_LEFT -> Component.translatable("ui.mrs.playlist.status.clip_start_trimmed").getString();
+                case TRIM_RIGHT -> Component.translatable("ui.mrs.playlist.status.clip_end_trimmed").getString();
             };
             dragMode = DragMode.MOVE;
         }
@@ -629,8 +627,8 @@ public final class PlaylistScreen extends Screen {
             DawDocument before = state.get();
             DawDocument after = before.replacePlaylist(before.playlist(playlistId).withInstrument(next));
             history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
-            status = next == null ? "Lane uses the first project instrument"
-                    : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
+            status = next == null ? Component.translatable("ui.mrs.playlist.status.default_instrument").getString()
+                    : Component.translatable("ui.mrs.playlist.status.instrument_assigned", after.sampleLibrary().instrument(next).name()).getString();
             return true;
         }
         if (key == 88 && activeClip != null) {
@@ -682,7 +680,7 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 history.execute(DawDocumentEditCommand.setPlaylistClipMuted(
                         state, playlistId, activeClip, !selected.muted()));
-                status = selected.muted() ? "Clip unmuted" : "Clip muted";
+                status = Component.translatable(selected.muted() ? "ui.mrs.playlist.status.clip_unmuted" : "ui.mrs.playlist.status.clip_muted").getString();
             }
             return true;
         }
@@ -708,8 +706,8 @@ public final class PlaylistScreen extends Screen {
             DawDocument before = state.get();
             DawDocument after = before.replacePlaylist(before.playlist(playlistId).withMixerChannel(next));
             history.execute(new DawDocumentEditCommand("Route Playlist mixer channel", state, before, after));
-            status = next == null ? "Lane routed directly to Master"
-                    : "Lane routed to " + after.mixerState().channel(next).name();
+            status = next == null ? Component.translatable("ui.mrs.playlist.status.route_master").getString()
+                    : Component.translatable("ui.mrs.playlist.status.route_channel", after.mixerState().channel(next).name()).getString();
             return true;
         }
         if (activeClip != null && (key == 61 || key == 45)) {
@@ -754,7 +752,7 @@ public final class PlaylistScreen extends Screen {
                     history.execute(fadeIn
                             ? DawDocumentEditCommand.setPlaylistClipFadeIn(state, playlistId, activeClip, next)
                             : DawDocumentEditCommand.setPlaylistClipFadeOut(state, playlistId, activeClip, next));
-                    status = (fadeIn ? "Fade-in: " : "Fade-out: ") + next + " ticks";
+                    status = Component.translatable(fadeIn ? "ui.mrs.playlist.status.fade_in" : "ui.mrs.playlist.status.fade_out", next).getString();
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
                 }
@@ -767,7 +765,7 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 history.execute(DawDocumentEditCommand.setPlaylistClipMuted(
                         state, playlistId, activeClip, !selected.muted()));
-                status = selected.muted() ? "Clip unmuted" : "Clip muted";
+                status = Component.translatable(selected.muted() ? "ui.mrs.playlist.status.clip_unmuted" : "ui.mrs.playlist.status.clip_muted").getString();
             }
             return true;
         }
