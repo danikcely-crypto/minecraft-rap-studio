@@ -28,9 +28,9 @@ class LocalizationConsistencyTest {
         Set<String> reference = null;
         for (String locale : LOCALES) {
             JsonNode root = JSON.readTree(Files.readString(LANG_DIR.resolve(locale + ".json")));
+            assertTrue(root.isObject(), locale + " locale must be a JSON object");
             Set<String> keys = new HashSet<>();
             root.fieldNames().forEachRemaining(keys::add);
-            assertTrue(root.isObject(), locale + " locale must be a JSON object");
             if (reference == null) reference = keys;
             else assertEquals(reference, keys, locale + " has missing or extra translation keys");
         }
@@ -45,9 +45,28 @@ class LocalizationConsistencyTest {
                 Matcher matcher = TRANSLATION_KEY.matcher(code);
                 while (matcher.find()) {
                     String key = matcher.group(1);
+                    if (key.endsWith(".")) continue; // Runtime-composed translation prefixes are validated by their owning UI tests.
                     assertTrue(english.has(key), source.getFileName() + " references missing key " + key);
                 }
             }
         }
     }
+    @Test
+    void translationPlaceholdersMatchAcrossLocales() throws IOException {
+        JsonNode english = JSON.readTree(Files.readString(LANG_DIR.resolve("en_us.json")));
+        for (String locale : LOCALES) {
+            JsonNode translated = JSON.readTree(Files.readString(LANG_DIR.resolve(locale + ".json")));
+            english.fields().forEachRemaining(entry -> {
+                String key = entry.getKey();
+                assertEquals(placeholderCount(entry.getValue().asText()),
+                        placeholderCount(translated.get(key).asText()),
+                        locale + " has mismatched placeholders for " + key);
+            });
+        }
+    }
+
+    private static long placeholderCount(String value) {
+        return Pattern.compile("%s").matcher(value).results().count();
+    }
+
 }
