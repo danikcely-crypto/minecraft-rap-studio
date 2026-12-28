@@ -86,7 +86,8 @@ public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
         List<MixerChannel> updated = channels.stream().filter(channel -> !channel.id().equals(channelId))
                 .map(channel -> new MixerChannel(channel.id(), channel.name(), channel.volume(), channel.pan(),
                         channel.muted(), channel.solo(),
-                        channel.sends().stream().filter(send -> !send.targetChannelId().equals(channelId)).toList()))
+                        channel.sends().stream().filter(send -> !send.targetChannelId().equals(channelId)).toList(),
+                        channel.effects()))
                 .toList();
         return new MixerState(updated, masterChannelId);
     }
