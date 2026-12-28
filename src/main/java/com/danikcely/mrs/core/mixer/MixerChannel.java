@@ -62,6 +62,18 @@ public record MixerChannel(UUID id, String name, double volume, double pan,
         updated.add(effect);
         return copy(volume, pan, muted, solo, sends, updated);
     }
+    /** Replaces an existing effect in place without changing its chain position. */
+    public MixerChannel replaceEffect(MixerEffect replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        var updated = new java.util.ArrayList<>(effects);
+        for (int i = 0; i < updated.size(); i++) {
+            if (updated.get(i).id().equals(replacement.id())) {
+                updated.set(i, replacement);
+                return copy(volume, pan, muted, solo, sends, updated);
+            }
+        }
+        throw new IllegalArgumentException("Effect not found: " + replacement.id());
+    }
     public MixerChannel withoutEffect(UUID effectId) {
         Objects.requireNonNull(effectId, "effectId");
         return copy(volume, pan, muted, solo, sends,
