@@ -54,10 +54,23 @@ public final class VocalComping {
             if (region.startTick() < source.startTick() || region.endTick() > source.endTick())
                 throw new IllegalArgumentException("Comp region must fit entirely inside its source clip.");
 
-            long offset = Math.addExact(source.sourceOffsetTicks(), region.startTick() - source.startTick());
+            long relativeStart = region.startTick() - source.startTick();
+            long relativeEnd = region.endTick() - source.startTick();
+            long offset = Math.addExact(source.sourceOffsetTicks(), relativeStart);
             long length = region.endTick() - region.startTick();
+
+            // Preserve the portion of the source clip's fades that intersects this comp region.
+            long fadeIn = Math.max(0, source.fadeInTicks() - relativeStart);
+            long fadeOut = Math.max(0, relativeEnd - (source.lengthTicks() - source.fadeOutTicks()));
+            fadeIn = Math.min(length, fadeIn);
+            fadeOut = Math.min(length, fadeOut);
+            if (fadeIn + fadeOut > length) {
+                double scale = (double) length / (fadeIn + fadeOut);
+                fadeIn = Math.round(fadeIn * scale);
+                fadeOut = length - fadeIn;
+            }
             output.add(new PlaylistClip(UUID.randomUUID(), source.sourceId(), region.startTick(), length,
-                    source.gain(), source.muted(), offset));
+                    source.gain(), source.muted(), offset, fadeIn, fadeOut));
             previousEnd = region.endTick();
         }
         return new Playlist(compId, name, output);
