@@ -1,6 +1,7 @@
 package com.danikcely.mrs.client;
 
 import com.danikcely.mrs.audio.DawAudioSession;
+import com.danikcely.mrs.audio.DawAudioExporter;
 import com.danikcely.mrs.audio.DawPlaybackController;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.concurrent.CompletableFuture;
 
 public final class StudioScreen extends Screen {
     private DawDocument document = DawDocument.empty("Untitled Beat");
@@ -69,6 +71,9 @@ public final class StudioScreen extends Screen {
                         this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects"))))
                 .bounds(left + 310, 108, 132, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("EXPORT WAV"), button -> exportWav())
+                .bounds(left, 136, 112, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
@@ -102,6 +107,44 @@ public final class StudioScreen extends Screen {
             playbackController.open(() -> DawAudioSession.open(snapshot, playlistId, instrumentId, projectDirectory));
         }
         playbackController.play();
+    }
+
+
+    private void exportWav() {
+        if (document.playlists().isEmpty()) {
+            status = "Add a playlist before exporting";
+            return;
+        }
+        if (document.sampleLibrary().instruments().isEmpty()) {
+            status = "Add a sampler instrument and sample first";
+            return;
+        }
+        DawDocument snapshot = document;
+        var playlist = snapshot.playlists().getFirst();
+        var instrument = snapshot.sampleLibrary().instruments().getFirst();
+        Path gameDirectory = this.minecraft.gameDirectory.toPath();
+        Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
+        String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
+        String safePlaylist = playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_");
+        Path destination = gameDirectory.resolve("mrs").resolve("exports")
+                .resolve(safeProject + "_" + safePlaylist + ".wav");
+        var client = this.minecraft;
+        status = "Exporting WAV...";
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return DawAudioExporter.exportPlaylist(snapshot, playlist.id(), instrument.id(),
+                        projectDirectory, destination);
+            } catch (IOException exception) {
+                throw new java.util.concurrent.CompletionException(exception);
+            }
+        }).whenComplete((file, failure) -> client.execute(() -> {
+            if (failure == null) {
+                status = "WAV exported: " + file.getFileName();
+            } else {
+                Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                status = "Export failed: " + cause.getMessage();
+            }
+        }));
     }
 
     private void loadLatestProject() {
