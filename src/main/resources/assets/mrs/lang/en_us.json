@@ -205,5 +205,22 @@
   "ui.mrs.playlist.status.duplicated": "Clip duplicated",
   "ui.mrs.playlist.status.gain": "Clip gain: %s%%",
   "ui.mrs.playlist.status.trim_start": "Trimmed clip start",
-  "ui.mrs.playlist.status.trim_end": "Trimmed clip end"
+  "ui.mrs.playlist.status.trim_end": "Trimmed clip end",
+  "ui.mrs.playlist.status.normalize_noop": "Clip is silent or already at target peak",
+  "ui.mrs.playlist.status.normalize_done": "Peak normalized to -1 dBFS target",
+  "ui.mrs.playlist.status.normalize_done_limited": "Peak normalized to -1 dBFS target (gain limited to +12 dB)",
+  "ui.mrs.playlist.status.drag_trim_start": "Drag left edge to trim clip start",
+  "ui.mrs.playlist.status.drag_trim_end": "Drag right edge to trim clip end",
+  "ui.mrs.playlist.status.drag_move": "Drag clip to move",
+  "ui.mrs.playlist.status.clip_moved": "Clip moved",
+  "ui.mrs.playlist.status.clip_start_trimmed": "Clip start trimmed",
+  "ui.mrs.playlist.status.clip_end_trimmed": "Clip end trimmed",
+  "ui.mrs.playlist.status.default_instrument": "Lane uses the first project instrument",
+  "ui.mrs.playlist.status.instrument_assigned": "Assigned instrument: %s",
+  "ui.mrs.playlist.status.clip_unmuted": "Clip unmuted",
+  "ui.mrs.playlist.status.clip_muted": "Clip muted",
+  "ui.mrs.playlist.status.route_master": "Lane routed directly to Master",
+  "ui.mrs.playlist.status.route_channel": "Lane routed to %s",
+  "ui.mrs.playlist.status.fade_in": "Fade-in: %s ticks",
+  "ui.mrs.playlist.status.fade_out": "Fade-out: %s ticks"
 }
