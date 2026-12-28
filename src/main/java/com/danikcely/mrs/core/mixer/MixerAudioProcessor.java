@@ -3,7 +3,7 @@ package com.danikcely.mrs.core.mixer;
 import java.util.Objects;
 
 /**
- * Deterministic stereo channel processing shared by live and offline render paths.
+ * Reusable deterministic stereo channel processing for live and offline render paths.
  * Send routing is intentionally handled by the mixer graph, not by this channel stage.
  */
 public final class MixerAudioProcessor {
@@ -33,6 +33,23 @@ public final class MixerAudioProcessor {
         for (int i = 0; i < interleaved.length; i += 2) {
             interleaved[i] = finiteSample(interleaved[i] * leftGain * masterGain);
             interleaved[i + 1] = finiteSample(interleaved[i + 1] * rightGain * masterGain);
+        }
+    }
+
+    /** Applies only the master bus to a lane routed directly to Master. */
+    public static void processMasterStereo(float[] interleaved, MixerState state) {
+        Objects.requireNonNull(interleaved, "interleaved");
+        Objects.requireNonNull(state, "state");
+        if ((interleaved.length & 1) != 0)
+            throw new IllegalArgumentException("Stereo buffer must contain complete frames.");
+        MixerChannel master = state.channel(state.masterChannelId());
+        if (!state.isAudible(master.id())) {
+            java.util.Arrays.fill(interleaved, 0.0f);
+            return;
+        }
+        double gain = master.volume();
+        for (int i = 0; i < interleaved.length; i++) {
+            interleaved[i] = finiteSample(interleaved[i] * gain);
         }
     }
 
