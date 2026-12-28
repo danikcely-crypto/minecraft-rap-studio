@@ -57,6 +57,42 @@ class PcmTransportTest {
         assertTrue(levels.clipping());
         assertEquals(2, levels.framesAnalyzed());
     }
+    @Test void loopRegionWrapsAtItsExclusiveEndAndCanBeCleared() {
+        PcmTransport transport = new PcmTransport(new float[]{
+                0.1f, 0.1f, 0.2f, 0.2f, 0.3f, 0.3f, 0.4f, 0.4f
+        }, 8000);
+        transport.setLoopRegion(1, 3);
+        assertTrue(transport.isLoopEnabled());
+        transport.play();
+        float[] output = new float[10];
+        transport.render(output, 5);
+        assertArrayEquals(new float[]{
+                0.2f, 0.2f, 0.3f, 0.3f, 0.2f, 0.2f, 0.3f, 0.3f, 0.2f, 0.2f
+        }, output);
+        assertEquals(2, transport.positionFrames());
+        assertFalse(transport.isFinished());
+        transport.clearLoopRegion();
+        assertFalse(transport.isLoopEnabled());
+        float[] tail = new float[4];
+        transport.render(tail, 2);
+        assertArrayEquals(new float[]{0.3f, 0.3f, 0.4f, 0.4f}, tail);
+        assertTrue(transport.isFinished());
+        assertFalse(transport.isPlaying());
+    }
+
+    @Test void loopRegionValidatesBoundsAndPlayStartsAtLoopStart() {
+        PcmTransport transport = new PcmTransport(new float[12], 8000);
+        assertThrows(IllegalArgumentException.class, () -> transport.setLoopRegion(0, 0));
+        assertThrows(IllegalArgumentException.class, () -> transport.setLoopRegion(-1, 2));
+        assertThrows(IllegalArgumentException.class, () -> transport.setLoopRegion(1, 7));
+        transport.seek(2);
+        transport.setLoopRegion(4, 6);
+        assertEquals(4, transport.positionFrames());
+        transport.play();
+        float[] output = new float[2];
+        transport.render(output, 1);
+        assertEquals(5, transport.positionFrames());
+    }
     @Test void restartAfterEndStartsFromBeginning() {
         PcmTransport transport = new PcmTransport(new float[]{0.75f, -0.75f});
         transport.play();
