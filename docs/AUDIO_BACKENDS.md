@@ -13,7 +13,7 @@ The first desktop output backend uses the Java Sound API and writes signed littl
 
 ## Current limitations
 
-- The renderer currently has no lock-free command queue, device hot-swap policy, input capture, loopback capture, latency measurement or underrun telemetry.
+- Microphone input capture is available through `MicrophoneRecorder`: it opens the default Java Sound `TargetDataLine`, streams mono 44.1 kHz / 16-bit PCM into a WAV file without buffering the whole take in memory, and finalizes RIFF/data sizes when stopped. The Studio UI runs start/stop off the render/UI thread and writes files to `mrs/recordings`. Input monitoring, loopback capture, device selection, latency measurement and underrun telemetry are not implemented.
 - Java Sound device names/indices can change between launches; device IDs are discovery-session identifiers, not persistent hardware identities.
 - A render-source exception stops the worker. A future diagnostics surface should expose the failure rather than silently ending playback.
 - A production engine still needs a native backend evaluation, platform driver strategy, callback-safe DSP graph and dedicated audio integration tests on Windows, Linux and macOS.
@@ -27,7 +27,7 @@ AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioE
 
 `PcmTransport` is the first playback-control source for a pre-rendered stereo float buffer. It exposes play, pause, stop-to-start, seek, playhead and end-of-buffer state. The desktop output worker observes the source completion signal and exits after writing the final buffer instead of looping forever in silence. It implements `AudioRenderSource`, so it can be supplied directly to `JavaSoundAudioEngine.setRenderSource`. Cursor updates use compare-and-set so a concurrent seek or stop is not blindly overwritten by the render worker. `DawPlaybackRenderer` now bridges a selected `DawDocument` playlist and its MIDI patterns to this transport, while decoded sample PCM is supplied by the caller so decoding and file I/O remain outside the audio worker.
 
-This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, loop regions, punch-in recording and live MIDI scheduling remain future work.
+This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, punch-in recording and live MIDI scheduling remain future work. Loop regions are supported by the PCM transport; microphone takes can be captured to standalone WAV files but are not yet inserted as Playlist audio clips.
 
 
 ## Managed DAW playback session

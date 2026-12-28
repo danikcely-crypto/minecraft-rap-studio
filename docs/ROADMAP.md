@@ -72,7 +72,8 @@
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
 - [x] PCM16 and packed PCM24 integer WAV writer formats
 - [x] Optional deterministic TPDF dither for PCM16 and packed PCM24 WAV export
-- [ ] Recording and mixer DSP execution
+- [x] Microphone capture to streaming PCM16 WAV files
+- [ ] Import recorded takes as Playlist audio clips; input monitoring and live mixer DSP execution
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
@@ -192,7 +193,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Signed 16/24/32-bit PCM conversion and output format validation
 - [x] Unit tests for PCM encoding and format construction
 - [ ] Lock-free real-time command queue and callback-safe DSP processing
-- [ ] Audio input/recording and microphone monitoring
+- [x] Audio input recording to standalone WAV takes
+- [ ] Microphone monitoring and direct recording into Playlist audio clips
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
 - [x] PLAY MIX / PAUSE / STOP controls connected to asynchronous full-arrangement desktop playback transport
 - [x] Studio playhead visualization, transport time readout and click-to-seek for pre-rendered PCM

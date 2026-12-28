@@ -151,5 +151,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Initial Java Sound output backend enumerates desktop output devices and streams interleaved PCM from a dedicated worker thread.
 - Supports requested mono/stereo 16/24/32-bit signed PCM and 44.1/48/96 kHz formats when the selected device driver accepts them.
 - Audio output is a first compatibility backend, not a final low-latency or ASIO engine; see [Audio backends](docs/AUDIO_BACKENDS.md).
-- A render-source contract separates audio rendering from device output. Real-time lock-free command delivery, input recording and native backend integration remain future work.
+- Studio's `RECORD MIC` captures the default Java Sound input as streaming mono 44.1 kHz / 16-bit PCM WAV files under `mrs/recordings`; capture is written incrementally and the WAV header is finalized on stop. Importing takes as Playlist audio clips, input monitoring and real-time lock-free command delivery remain future work.
 - Offline WAV output supports IEEE float32, signed PCM16 and packed PCM24. Integer output currently does not add dither.

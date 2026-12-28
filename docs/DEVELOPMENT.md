@@ -35,7 +35,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - Metering currently observes the final Master output only. Per-insert meters, loop regions, live MIDI scheduling and streaming playback remain future work.
 
 ## Known incomplete areas
-- Native low-latency audio backend, recording and VST3 host are not implemented. Desktop playback currently pre-renders the complete arrangement to a bounded PCM buffer before starting Java Sound.
+- `MicrophoneRecorder` captures the default Java Sound input to a streaming mono 44.1 kHz / 16-bit PCM WAV in `mrs/recordings`. The Studio `RECORD MIC` button toggles capture/stop; capture is performed off the UI thread and the RIFF header is patched with the final data length. Takes are currently standalone WAV files, not Playlist clips. Native low-latency playback, microphone monitoring and VST3 hosting remain unimplemented; desktop playback still pre-renders the arrangement.
 - Mixer graph is a validated immutable domain model. Offline WAV rendering executes insert routing, sends, EQ, Delay and Reverb. Live mixer processing and real-time-safe DSP are not implemented.
 - Automation currently supports STEP, LINEAR, EXPONENTIAL and LOGARITHMIC curves plus immutable point insertion/replacement/removal/movement. Bezier handles, automation recording and lane UI remain future work.
 - Version 1 .mcrap ZIP/JSON save/load exists with SHA-256 validation and embedded sample assets; schema migrations and recovery remain future work.
