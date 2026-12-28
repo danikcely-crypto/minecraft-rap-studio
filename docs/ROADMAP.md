@@ -30,9 +30,11 @@
 
 ## Sprint 2 — Studio UI
 - [x] Initial Studio screen shell and configurable open-studio keybinding
+- [x] Basic Piano Roll screen: note creation, move, resize, velocity, deletion, zoom and undo/redo
+- [x] Local project save and open-latest workflow
 - [ ] Resizable panels and window docking
 - [ ] Playlist
-- [ ] Piano Roll
+- [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer
 - [ ] Mixer and browser panels
 
