@@ -30,7 +30,7 @@ public final class StudioScreen extends Screen {
                 .bounds(left + 120, 52, 112, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("OPEN PIANO ROLL"), button ->
-                this.minecraft.gui.setScreen(new PianoRollScreen(document, updated -> document = updated)))
+                this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)))
                 .bounds(left + 240, 52, 132, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
