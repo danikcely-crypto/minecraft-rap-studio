@@ -8,6 +8,8 @@ import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.pianoroll.NoteGrid;
 import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -114,7 +116,10 @@ public final class PianoRollScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         int gridBottom = Math.max(TOP + ROW_HEIGHT * 12, height - VELOCITY_HEIGHT - 24);
         int visibleRows = Math.max(1, (gridBottom - TOP) / ROW_HEIGHT);
         if (mouseY >= gridBottom + 12 && mouseY < height - 20 && mouseX >= KEY_WIDTH) {
@@ -128,7 +133,7 @@ public final class PianoRollScreen extends Screen {
             return true;
         }
         if (mouseX < KEY_WIDTH || mouseX >= width - 18 || mouseY < TOP || mouseY >= gridBottom)
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(event, doubleClick);
 
         long tick = snap(viewStartTick + Math.max(0, Math.round((mouseX - KEY_WIDTH) / pixelsPerTick)));
         int row = (int)((mouseY - TOP) / ROW_HEIGHT);
@@ -167,8 +172,11 @@ public final class PianoRollScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (activeNote == null || button != 0) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        if (activeNote == null || button != 0) return super.mouseDragged(event, dragX, dragY);
         MidiNote current = pattern().notes().stream().filter(n -> n.id().equals(activeNote)).findFirst().orElse(null);
         if (current == null) return true;
         long tick = snap(viewStartTick + Math.max(0, Math.round((mouseX - KEY_WIDTH) / pixelsPerTick)));
@@ -206,7 +214,9 @@ public final class PianoRollScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int modifiers = event.modifiers();
         if (keyCode == 90 && (modifiers & 2) != 0) { history.undo(); activeNote = null; return true; }
         if (keyCode == 89 && (modifiers & 2) != 0) { history.redo(); activeNote = null; return true; }
         if (keyCode == 261 && activeNote != null) {
@@ -214,7 +224,7 @@ public final class PianoRollScreen extends Screen {
             activeNote = null;
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private MidiNote noteAt(double x, double y) {
