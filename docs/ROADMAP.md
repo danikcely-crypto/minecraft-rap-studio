@@ -45,8 +45,10 @@
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer advanced editing: configurable step count, multiple drum lanes, probability/microtiming controls and pattern chaining
 - [x] Offline mixer effect chains: parametric EQ, feedback Delay and algorithmic Reverb on inserts and Master
-- [x] Basic EQ / DLY / REV effect toggles in Mixer UI with persistent channel state
-- [ ] Mixer advanced: editable effect parameters, sends UI, metering, routing matrix, groups, sidechain and browser panels
+- [x] Basic EQ / DLY / REV effect controls in Mixer UI with persistent channel state
+- [x] Keyboard editing for effect wet amount, EQ frequency/gain, Delay time/feedback and Reverb room size
+- [x] Reorder effects in an insert chain and bypass/remove selected effects
+- [ ] Mixer advanced: interactive send targets/levels, live metering, routing matrix, groups, sidechain and browser panels
 
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
