@@ -15,7 +15,6 @@ public record SampleLibrary(List<SampleAsset> assets, List<SamplerInstrument> in
             throw new IllegalArgumentException("Sample asset IDs must be unique.");
         if (instruments.stream().map(SamplerInstrument::id).distinct().count() != instruments.size())
             throw new IllegalArgumentException("Sampler instrument IDs must be unique.");
-        var assetIds = assets.stream().map(SampleAsset::id).collect(java.util.stream.Collectors.toSet());
         for (SamplerInstrument instrument : instruments) {
             for (SampleRegion region : instrument.regions()) {
                 SampleAsset asset = assets.stream().filter(item -> item.id().equals(region.assetId()))
