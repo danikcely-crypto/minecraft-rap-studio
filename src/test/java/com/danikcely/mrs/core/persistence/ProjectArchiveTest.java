@@ -1,6 +1,9 @@
 package com.danikcely.mrs.core.persistence;
 
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.mixer.MixerChannel;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,6 +29,20 @@ class ProjectArchiveTest {
         assertEquals(original.project().name(), loaded.project().name());
         assertEquals(original.project().bpm(), loaded.project().bpm());
         assertEquals(original.tempoMap(), loaded.tempoMap());
+    }
+
+    @Test void savesAndLoadsMixerChannels() throws IOException {
+        var original = DawDocument.empty("Mixer Beat");
+        var channel = new MixerChannel(UUID.randomUUID(), "Lead", 0.75, -0.3,
+                false, true, List.of());
+        original = original.withMixerState(original.mixerState().addChannel(channel));
+        Path archive = tempDir.resolve("mixer.mcrap");
+
+        ProjectArchive.save(archive, original);
+        var loaded = ProjectArchive.load(archive);
+
+        assertEquals(original.mixerState(), loaded.mixerState());
+        assertEquals(channel, loaded.mixerState().channel(channel.id()));
     }
 
     @Test void rejectsPathTraversalEntries() throws IOException {
