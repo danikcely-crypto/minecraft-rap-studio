@@ -182,6 +182,10 @@ public final class DawAudioExporter {
                         && Math.min(note.endTick(), sourceEnd) > Math.max(note.startTick(), sourceStart));
             });
             if (!audible) continue;
+            UUID laneChannelId = playlist.mixerChannelId() == null
+                    ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
+            if (document.mixerState().channel(document.mixerState().masterChannelId()).muted()
+                    || !document.mixerState().isAudible(laneChannelId)) continue;
 
             String base = playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_");
             if (base.isBlank() || base.equals(".") || base.equals("..")) base = "track";
