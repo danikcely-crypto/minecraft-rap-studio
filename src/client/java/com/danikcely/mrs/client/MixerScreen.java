@@ -137,6 +137,10 @@ public final class MixerScreen extends Screen {
             apply(mixer().replaceChannel(channel.withPan(pan)));
             status = channel.name() + " pan " + String.format("%+.2f", pan);
         } else if (x >= width - 214 && x < width - 164) {
+            selectedChannelId = null;
+            selectedEffectType = null;
+            selectedSendChannelId = null;
+            selectedSendTargetId = null;
             if (channel.id().equals(mixer().masterChannelId())) {
                 status = "Master cannot create sends";
             } else if (channel.sends().isEmpty()) {
@@ -176,6 +180,8 @@ public final class MixerScreen extends Screen {
         MixerEffect existing = channel.effects().stream().filter(effect -> effect.type() == type).findFirst().orElse(null);
         selectedChannelId = channel.id();
         selectedEffectType = type;
+        selectedSendChannelId = null;
+        selectedSendTargetId = null;
         if (existing == null) {
             MixerEffect effect = switch (type) {
                 case EQ -> MixerEffect.eq(1200.0, 3.0, 0.65);
