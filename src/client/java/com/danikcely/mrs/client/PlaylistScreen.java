@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /** First interactive arrangement editor for MIDI-backed Playlist clips. */
 public final class PlaylistScreen extends Screen {
-    private static final int HEADER = 88;
+    private static final int HEADER = 100;
     private static final int LABEL_WIDTH = 112;
     private static final int LANE_HEIGHT = 48;
     private static final long SNAP_TICKS = 120;
@@ -72,6 +72,11 @@ public final class PlaylistScreen extends Screen {
                     .filter(item -> item.id().equals(playlist().instrumentId()))
                     .map(item -> item.name()).findFirst().orElse("MISSING INSTRUMENT");
         g.text(font, "INSTRUMENT: " + instrumentLabel + "  [I] CHANGE", 16, 68, 0xFFFFA45C, false);
+        String mixerLabel = playlist().mixerChannelId() == null ? "MASTER"
+                : state.get().mixerState().channels().stream()
+                    .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
+                    .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
+        g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO   SNAP 1/32", width - 260, 52, 0xFF9297A3, false);
 
         int right = width - 18;
@@ -205,6 +210,21 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Assign Playlist instrument", state, before, after));
             status = next == null ? "Lane uses the first project instrument"
                     : "Assigned instrument: " + after.sampleLibrary().instrument(next).name();
+            return true;
+        }
+        if (key == 77) {
+            var channels = state.get().mixerState().channels().stream()
+                    .filter(channel -> !channel.id().equals(state.get().mixerState().masterChannelId())).toList();
+            int current = -1;
+            for (int i = 0; i < channels.size(); i++) {
+                if (channels.get(i).id().equals(playlist().mixerChannelId())) current = i;
+            }
+            UUID next = current + 1 >= channels.size() ? null : channels.get(current + 1).id();
+            DawDocument before = state.get();
+            DawDocument after = before.replacePlaylist(before.playlist(playlistId).withMixerChannel(next));
+            history.execute(new DawDocumentEditCommand("Route Playlist mixer channel", state, before, after));
+            status = next == null ? "Lane routed directly to Master"
+                    : "Lane routed to " + after.mixerState().channel(next).name();
             return true;
         }
         if (key == 261 && activeClip != null) {
