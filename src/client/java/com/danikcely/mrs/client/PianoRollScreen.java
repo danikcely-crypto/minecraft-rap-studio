@@ -154,7 +154,7 @@ public final class PianoRollScreen extends Screen {
 
         if (hit == null) {
             long duration = Math.min(480, pattern().lengthTicks() - tick);
-            if (duration <= 0) { status = "End of pattern"; return true; }
+            if (duration <= 0) { status = Component.translatable("ui.mrs.piano_roll.status.end_of_pattern").getString(); return true; }
             var note = new MidiNote(UUID.randomUUID(), pitch, 100, 0, tick, duration);
             replace(pattern().addNote(note), "Add MIDI note");
             activeNote = note.id();
