@@ -33,10 +33,11 @@
 - [x] Basic Piano Roll screen: note creation, move, resize, velocity, deletion, zoom and undo/redo
 - [x] Local project save and open-latest workflow
 - [x] Basic interactive Playlist screen with MIDI clip creation, movement, duplication, deletion, zoom and undo/redo
+- [x] Basic interactive 16-step sequencer with velocity editing and undo/redo
 - [ ] Resizable panels and window docking
 - [ ] Playlist advanced editing: trim edges, resize, clip gain/mute, multiple lanes and audio clips
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
-- [ ] Step Sequencer
+- [ ] Step Sequencer advanced editing: configurable step count, multiple drum lanes, probability/microtiming controls and pattern chaining
 - [ ] Mixer and browser panels
 
 ## Sprint 3 — Audio
