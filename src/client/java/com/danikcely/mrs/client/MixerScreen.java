@@ -49,20 +49,24 @@ public final class MixerScreen extends Screen {
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         super.extractRenderState(g);
         g.text(font, "MRS  /  MIXER", 16, 15, 0xFFFF963F, true);
-        g.fill(18, 52, 124, 84, 0xFFB85D22);
+        g.fill(18, 52, 132, 84, 0xFFB85D22);
         g.text(font, "+ ADD CHANNEL", 27, 65, 0xFFFFFFFF, true);
-        g.text(font, "MASTER + " + (mixer().channels().size() - 1) + " CHANNELS",
-                20, 66, 0xFFE0E2E8, true);
-        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", width - 210, 66, 0xFF9297A3, false);
+        g.text(font, "MASTER  /  " + (mixer().channels().size() - 1) + " INSERTS",
+                146, 65, 0xFFE0E2E8, true);
+        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", Math.max(18, width - 210), 65, 0xFF9297A3, false);
+        g.text(font, "SELECT CHANNEL NAME  •  CLICK VOL/PAN TO SET  •  RIGHT CLICK CHANNEL TO REMOVE",
+                18, 91, 0xFF858B98, false);
 
         int index = 0;
         for (MixerChannel channel : mixer().channels()) {
             int y = TOP + index++ * ROW_HEIGHT;
             if (y + ROW_HEIGHT > height - 32) break;
-            g.fill(16, y, width - 16, y + ROW_HEIGHT - 5, channel.id().equals(mixer().masterChannelId())
-                    ? 0xFF29232A : 0xFF1B1E26);
-            g.fill(16, y, 19, y + ROW_HEIGHT - 5, channel.id().equals(mixer().masterChannelId())
-                    ? 0xFFFF963F : 0xFF555B68);
+            boolean selected = channel.id().equals(selectedChannelId);
+            g.fill(16, y, width - 16, y + ROW_HEIGHT - 5, selected ? 0xFF30313A
+                    : channel.id().equals(mixer().masterChannelId()) ? 0xFF29232A : 0xFF1B1E26);
+            g.fill(16, y, 20, y + ROW_HEIGHT - 5, selected ? 0xFFFFB05C
+                    : channel.id().equals(mixer().masterChannelId()) ? 0xFFFF963F : 0xFF555B68);
+            if (selected) g.outline(16, y, width - 32, ROW_HEIGHT - 5, 0xFFB87924);
             g.text(font, channel.name(), 28, y + 9, 0xFFF0F1F4, true);
             drawEffectChip(g, channel, MixerEffect.Type.EQ, "EQ", 28, y);
             drawEffectChip(g, channel, MixerEffect.Type.DELAY, "DLY", 56, y);
@@ -117,6 +121,14 @@ public final class MixerScreen extends Screen {
             return true;
         }
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (x < LABEL_WIDTH && y < TOP + index * ROW_HEIGHT + 40) {
+            selectedChannelId = channel.id();
+            selectedEffectType = null;
+            selectedSendChannelId = null;
+            selectedSendTargetId = null;
+            status = "Selected " + channel.name() + " • adjust volume, pan, mute, solo or add effects";
+            return true;
+        }
         if (y >= TOP + index * ROW_HEIGHT + 41 && y < TOP + index * ROW_HEIGHT + 57) {
             if (x >= 28 && x < 54) selectOrAddEffect(channel, MixerEffect.Type.EQ);
             else if (x >= 56 && x < 90) selectOrAddEffect(channel, MixerEffect.Type.DELAY);
