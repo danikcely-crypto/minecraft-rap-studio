@@ -741,6 +741,26 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 2) != 0 && key == 75 && !selectedClips.isEmpty()) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            Set<UUID> originals = Set.copyOf(selectedClips);
+            try {
+                Playlist afterLane = beforeLane.splitSelectedAt(originals, editCursorTick);
+                Set<UUID> resultingIds = afterLane.clips().stream().map(PlaylistClip::id)
+                        .filter(id -> !beforeLane.clips().stream().anyMatch(clip -> clip.id().equals(id)))
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(afterLane);
+                history.execute(new DawDocumentEditCommand("Split selected Playlist clips", state, before, after));
+                selectedClips.clear();
+                selectedClips.addAll(resultingIds);
+                activeClip = resultingIds.stream().findFirst().orElse(null);
+                status = "Split selected clips at cursor: " + resultingIds.size() + " new clip(s)";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Group split rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 67 && !selectedClips.isEmpty()) {
             Playlist lane = state.get().playlist(playlistId);
             clipClipboard = lane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
