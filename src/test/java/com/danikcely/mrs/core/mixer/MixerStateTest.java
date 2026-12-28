@@ -106,6 +106,17 @@ class MixerStateTest {
         assertEquals(1, routed.channel(lead).sends().size());
     }
 
+    @Test void sendParametersCanBeEditedImmutably() {
+        UUID target = UUID.randomUUID();
+        MixerSend original = new MixerSend(target, 0.4, false);
+        MixerSend changed = original.withLevel(0.75).withPreFader(true);
+        assertEquals(target, changed.targetChannelId());
+        assertEquals(0.75, changed.level());
+        assertTrue(changed.preFader());
+        assertEquals(0.4, original.level());
+        assertFalse(original.preFader());
+        assertThrows(IllegalArgumentException.class, () -> original.withLevel(1.1));
+    }
     @Test void rejectsSendRoutingThatCreatesFeedback() {
         UUID master = UUID.randomUUID();
         UUID insert = UUID.randomUUID();
