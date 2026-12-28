@@ -205,5 +205,22 @@
   "ui.mrs.playlist.status.duplicated": "Кліп прадубляваны",
   "ui.mrs.playlist.status.gain": "Узмацненне кліпа: %s%%",
   "ui.mrs.playlist.status.trim_start": "Пачатак кліпа абрэзаны",
-  "ui.mrs.playlist.status.trim_end": "Канец кліпа абрэзаны"
+  "ui.mrs.playlist.status.trim_end": "Канец кліпа абрэзаны",
+  "ui.mrs.playlist.status.normalize_noop": "Кліп без гуку або ўжо дасягнуў мэтавага піка",
+  "ui.mrs.playlist.status.normalize_done": "Пік нармалізаваны да -1 dBFS",
+  "ui.mrs.playlist.status.normalize_done_limited": "Пік нармалізаваны да -1 dBFS (узмацненне абмежавана +12 dB)",
+  "ui.mrs.playlist.status.drag_trim_start": "Пацягні левы край, каб абрэзаць пачатак кліпа",
+  "ui.mrs.playlist.status.drag_trim_end": "Пацягні правы край, каб абрэзаць канец кліпа",
+  "ui.mrs.playlist.status.drag_move": "Перацягні кліп, каб перамясціць",
+  "ui.mrs.playlist.status.clip_moved": "Кліп перамешчаны",
+  "ui.mrs.playlist.status.clip_start_trimmed": "Пачатак кліпа абрэзаны",
+  "ui.mrs.playlist.status.clip_end_trimmed": "Канец кліпа абрэзаны",
+  "ui.mrs.playlist.status.default_instrument": "Выкарыстоўваецца першы інструмент праекта",
+  "ui.mrs.playlist.status.instrument_assigned": "Прызначаны інструмент: %s",
+  "ui.mrs.playlist.status.clip_unmuted": "Гук кліпа ўключаны",
+  "ui.mrs.playlist.status.clip_muted": "Кліп заглушаны",
+  "ui.mrs.playlist.status.route_master": "Дарожка накіравана непасрэдна ў Master",
+  "ui.mrs.playlist.status.route_channel": "Дарожка накіравана ў %s",
+  "ui.mrs.playlist.status.fade_in": "Плаўнае з'яўленне: %s тыкаў",
+  "ui.mrs.playlist.status.fade_out": "Плаўнае згасанне: %s тыкаў"
 }
