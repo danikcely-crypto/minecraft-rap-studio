@@ -22,7 +22,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 ## WAV export
 - `DawAudioExporter` renders one Playlist lane through a selected sampler instrument to stereo 44.1 kHz WAV. The exporter supports 32-bit float, signed PCM16 and packed PCM24 output formats.
 - Stem export writes one WAV per audible Playlist lane plus `stems_manifest.csv` with lane, instrument, filename, sample rate and format metadata; muted and silent lanes are skipped.
-- Each Playlist can store a sampler instrument UUID. The Playlist editor cycles assignments with the `I` key; assignments survive immutable clip edits and `.mcrap` save/load.
+- Each Playlist can store a sampler instrument UUID and an optional mixer insert UUID; the Playlist editor cycles instrument assignment with `I` and mixer routing with `M` (null routes directly to Master). Mixer references are validated and saved in `.mcrap` archives. The Playlist editor cycles assignments with the `I` key; assignments survive immutable clip edits and `.mcrap` save/load.
 - Playback, single-lane WAV export and stem export use the assigned lane instrument, falling back to the first project instrument when no assignment is set.
 - Export runs asynchronously from the Studio screen. Mixed master output, audio clips and DSP mixer processing remain future work.
 
