@@ -44,13 +44,12 @@ public final class DawAudioExporter {
         float[] rendered = renderPlaylist(document, playlist, instrumentId, projectDirectory);
         if (rendered.length == 0)
             throw new IOException("Playlist contains no audible MIDI notes to export.");
-        if (playlist.mixerChannelId() == null) {
-            if (!document.mixerState().isAudible(document.mixerState().masterChannelId()))
-                java.util.Arrays.fill(rendered, 0.0f);
-            MixerAudioProcessor.processMasterStereo(rendered, document.mixerState());
-        } else {
-            MixerAudioProcessor.processStereo(rendered, document.mixerState(),
-                    document.mixerState().channel(playlist.mixerChannelId()));
+        UUID channelId = playlist.mixerChannelId() == null
+                ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
+        try {
+            rendered = MixerGraphProcessor.mix(document.mixerState(), Map.of(channelId, rendered));
+        } catch (IllegalArgumentException exception) {
+            throw new IOException("Could not process mixer routing: " + exception.getMessage(), exception);
         }
         writeWav(destination, rendered, format);
         return destination.toAbsolutePath().normalize();
