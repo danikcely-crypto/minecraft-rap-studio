@@ -130,7 +130,7 @@ class MixerGraphProcessorTest {
         MixerState state = new MixerState(List.of(master, insert), masterId);
         AutomationLane volume = new AutomationLane(UUID.randomUUID(), "Volume",
                 MixerAutomation.targetKey(insertId, MixerAutomation.Parameter.VOLUME), CurveType.LINEAR,
-                List.of(new AutomationPoint(0, 0), new AutomationPoint(960, 1)));
+                List.of(new AutomationPoint(0, 0), new AutomationPoint(1920, 1)));
         float[] input = new float[44100 * 2];
         java.util.Arrays.fill(input, 1.0f);
 
