@@ -761,6 +761,33 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 6) == 6 && key == 75) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            try {
+                Playlist afterLane = beforeLane.splitAllAt(editCursorTick);
+                Set<UUID> newIds = afterLane.clips().stream().map(PlaylistClip::id)
+                        .filter(id -> beforeLane.clips().stream().noneMatch(clip -> clip.id().equals(id)))
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(afterLane);
+                history.execute(new DawDocumentEditCommand("Split Playlist lane at cursor", state, before, after));
+                selectedClips.clear();
+                selectedClips.addAll(newIds);
+                activeClip = newIds.stream().findFirst().orElse(null);
+                status = "Split lane at cursor into " + newIds.size() + " new clips";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Lane split rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 2) != 0 && key == 65) {
+            selectedClips.clear();
+            selectedClips.addAll(state.get().playlist(playlistId).clips().stream()
+                    .map(PlaylistClip::id).toList());
+            activeClip = selectedClips.stream().findFirst().orElse(null);
+            status = "Selected all " + selectedClips.size() + " clips in lane";
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 67 && !selectedClips.isEmpty()) {
             Playlist lane = state.get().playlist(playlistId);
             clipClipboard = lane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
