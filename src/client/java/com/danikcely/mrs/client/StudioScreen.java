@@ -5,6 +5,8 @@ import com.danikcely.mrs.audio.DawAudioExporter;
 import com.danikcely.mrs.audio.DawPlaybackController;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.midi.MidiFileIO;
+import com.danikcely.mrs.core.midi.MidiPattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 
 public final class StudioScreen extends Screen {
@@ -73,6 +76,9 @@ public final class StudioScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("EXPORT WAV"), button -> exportWav())
                 .bounds(left, 136, 112, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("EXPORT MIDI"), button -> exportMidi())
+                .bounds(left + 120, 136, 112, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
@@ -143,6 +149,38 @@ public final class StudioScreen extends Screen {
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "Export failed: " + cause.getMessage();
+            }
+        }));
+    }
+
+    private void exportMidi() {
+        if (document.playlists().isEmpty()) {
+            status = "Add a playlist before exporting MIDI";
+            return;
+        }
+        DawDocument snapshot = document;
+        var playlist = snapshot.playlists().getFirst();
+        var patterns = new HashMap<java.util.UUID, MidiPattern>();
+        snapshot.midiPatterns().forEach(pattern -> patterns.put(pattern.id(), pattern));
+        Path destination = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("exports")
+                .resolve(snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_") + "_"
+                        + playlist.name().replaceAll("[^a-zA-Z0-9._-]", "_") + ".mid");
+        var client = this.minecraft;
+        status = "Exporting MIDI...";
+        CompletableFuture.runAsync(() -> {
+            try {
+                MidiFileIO.writePlaylist(destination, playlist, patterns, snapshot.tempoMap(),
+                        snapshot.project().timeSignatureNumerator(),
+                        snapshot.project().timeSignatureDenominator());
+            } catch (IOException | javax.sound.midi.InvalidMidiDataException exception) {
+                throw new java.util.concurrent.CompletionException(exception);
+            }
+        }).whenComplete((ignored, failure) -> client.execute(() -> {
+            if (failure == null) {
+                status = "MIDI exported: " + destination.getFileName();
+            } else {
+                Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                status = "MIDI export failed: " + cause.getMessage();
             }
         }));
     }
