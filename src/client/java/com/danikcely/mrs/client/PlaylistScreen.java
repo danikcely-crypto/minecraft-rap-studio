@@ -244,7 +244,9 @@ public final class PlaylistScreen extends Screen {
             double applied = Math.max(0.0, Math.min(4.0, requested));
             DawDocument before = state.get();
             history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, laneId, clipId, applied));
-            status = Component.translatable(normalizationGain == 1.0 ? "ui.mrs.playlist.status.normalize_noop" : "ui.mrs.playlist.status.normalize_done", requested > 4.0).getString();
+            status = Component.translatable(normalizationGain == 1.0 ? "ui.mrs.playlist.status.normalize_noop"
+                    : requested > 4.0 ? "ui.mrs.playlist.status.normalize_done_limited"
+                    : "ui.mrs.playlist.status.normalize_done").getString();
         }));
     }
 
