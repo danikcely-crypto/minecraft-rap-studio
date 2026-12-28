@@ -75,6 +75,36 @@ class MixerGraphProcessorTest {
                 "The graph renderer must not mutate caller-owned lane buffers");
     }
 
+    @Test void processesInsertEffectChainBeforeFaderAndMaster() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 0.5, 0, false, false, List.of())
+                .withEffect(MixerEffect.delay(10.0, 0.0, 1.0));
+        float[] input = new float[82 * 2];
+        input[0] = 1.0f;
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(insertId, input), 8000.0);
+        assertEquals(0.0f, output[0], 0.0001f);
+        assertEquals(0.5f, output[80 * 2], 0.0001f,
+                "The wet insert effect is processed before the channel fader");
+    }
+
+    @Test void processesMasterEffectChainAfterSummingInsertSignals() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.delay(10.0, 0.0, 1.0));
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        float[] input = new float[82 * 2];
+        input[0] = 1.0f;
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(insertId, input), 8000.0);
+        assertEquals(0.0f, output[0], 0.0001f);
+        assertEquals(1.0f, output[80 * 2], 0.0001f,
+                "Master effects run after insert signals are summed");
+    }
+
     @Test void rejectsMismatchedBuffersAndMasterOutgoingSends() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
