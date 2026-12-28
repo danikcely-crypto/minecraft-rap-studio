@@ -142,3 +142,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
 - Missing patterns, invalid source ranges and excessive render durations are rejected.
 - This is offline MIDI-clip rendering; audio clips, track-specific instrument assignment, mixer effects/routing and live transport are not yet part of the render path.
+
+
+### Desktop audio output
+
+- Initial Java Sound output backend enumerates desktop output devices and streams interleaved PCM from a dedicated worker thread.
+- Supports requested mono/stereo 16/24/32-bit signed PCM and 44.1/48/96 kHz formats when the selected device driver accepts them.
+- Audio output is a first compatibility backend, not a final low-latency or ASIO engine; see [Audio backends](docs/AUDIO_BACKENDS.md).
+- A render-source contract separates audio rendering from device output. Real-time lock-free command delivery, input recording and native backend integration remain future work.
