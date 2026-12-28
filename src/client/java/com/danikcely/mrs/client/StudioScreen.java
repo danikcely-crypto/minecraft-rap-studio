@@ -1,0 +1,101 @@
+package com.danikcely.mrs.client;
+
+import com.danikcely.mrs.core.persistence.ProjectArchive;
+import com.danikcely.mrs.core.project.DawDocument;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+public final class StudioScreen extends Screen {
+    private DawDocument document = DawDocument.empty("Untitled Beat");
+    private String status = "Ready";
+
+    public StudioScreen() {
+        super(Component.literal("Minecraft Rap Studio"));
+    }
+
+    @Override
+    protected void init() {
+        int left = Math.max(12, this.width / 2 - 190);
+        this.addRenderableWidget(Button.builder(Component.literal("NEW PROJECT"), button -> {
+            this.document = DawDocument.empty("Untitled Beat");
+            this.status = "New project created";
+        }).bounds(left, 52, 112, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
+                .bounds(left + 120, 52, 112, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
+                .bounds(this.width - 92, this.height - 30, 80, 20).build());
+    }
+
+    private void saveProject() {
+        String safeName = document.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
+        Path destination = this.minecraft.gameDirectory.toPath()
+                .resolve("mrs")
+                .resolve("projects")
+                .resolve(safeName + ".mcrap");
+        try {
+            ProjectArchive.save(destination, document);
+            status = "Saved: " + destination.getFileName();
+        } catch (IOException exception) {
+            status = "Save failed: " + exception.getMessage();
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+
+        graphics.fill(0, 0, this.width, this.height, 0xFF101116);
+        graphics.fill(0, 0, this.width, 42, 0xFF1A1C22);
+        graphics.fill(0, 41, this.width, 43, 0xFFFF7A18);
+
+        graphics.text(this.font, "MRS  /  MINECRAFT RAP STUDIO", 18, 15, 0xFFFF8A2A, true);
+        graphics.text(this.font, "STUDIO", 18, 88, 0xFFFFFFFF, true);
+        graphics.text(this.font, "PROJECT: " + document.project().name(), 18, 108, 0xFFB8BBC5, false);
+        graphics.text(this.font, "BPM: " + document.project().bpm() + "     TIME: "
+                + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
+                18, 124, 0xFFB8BBC5, false);
+
+        int panelTop = 154;
+        int panelBottom = Math.max(panelTop + 100, this.height - 54);
+        int gap = 10;
+        int usableWidth = this.width - 36 - gap * 2;
+        int panelWidth = Math.max(100, usableWidth / 3);
+        drawPanel(graphics, 18, panelTop, panelWidth, panelBottom, "PLAYLIST",
+                "Arrangement timeline", "MIDI / Audio clips");
+        drawPanel(graphics, 18 + panelWidth + gap, panelTop, panelWidth, panelBottom, "PIANO ROLL",
+                "MIDI note editor", "Velocity and note tools");
+        drawPanel(graphics, 18 + (panelWidth + gap) * 2, panelTop, panelWidth, panelBottom, "MIXER",
+                "Channels and routing", "Effects and automation");
+
+        graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
+        graphics.text(this.font, "Foundation build  •  Audio engine is not connected yet",
+                18, this.height - 40, 0xFF777B86, false);
+    }
+
+    private void drawPanel(GuiGraphicsExtractor graphics, int x, int top, int width, int bottom,
+                           String heading, String lineOne, String lineTwo) {
+        graphics.fill(x, top, x + width, bottom, 0xFF1A1C23);
+        graphics.outline(x, top, width, bottom - top, 0xFF3B3E49);
+        graphics.fill(x, top, x + width, top + 3, 0xFFFF7A18);
+        graphics.text(this.font, heading, x + 12, top + 16, 0xFFFF9A45, true);
+        graphics.text(this.font, lineOne, x + 12, top + 42, 0xFFB8BBC5, false);
+        graphics.text(this.font, lineTwo, x + 12, top + 58, 0xFF858A96, false);
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(null);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
