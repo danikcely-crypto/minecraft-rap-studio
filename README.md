@@ -29,8 +29,8 @@ Implemented:
 - Studio can save projects locally as `.mcrap` and reopen the most recently modified saved project.
 - Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
 - Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
-- Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, Master send toggle, and undo/redo. Mixer state is saved inside `.mcrap` archives.
-- WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24; multi-lane stem export writes one file per audible lane using its assigned sampler instrument and includes a CSV manifest.
+- Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, Master send toggle, and undo/redo. Playlist lanes can be routed to insert channels with `M`; routing and mixer state are saved inside `.mcrap` archives.
+- WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24; stems include per-lane instruments and mixer processing plus a CSV manifest. `EXPORT MIX` renders a summed stereo master WAV with lane routing and one final Master-bus stage.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
@@ -142,7 +142,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
 - Missing patterns, invalid source ranges and excessive render durations are rejected.
-- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. Audio clips, mixer effects/routing and live MIDI scheduling are not yet part of the render path.
+- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument and mixer insert assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. `EXPORT MIX` sums the rendered lanes and applies Master gain/mute once at the end. Mixer sends/effects, audio clips and live MIDI scheduling are not yet part of the render path.
 
 
 ### Desktop audio output
