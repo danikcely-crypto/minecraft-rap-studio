@@ -42,7 +42,7 @@ public final class DawAudioExporter {
                 Objects.requireNonNull(playlistId, "playlistId"));
         float[] rendered = renderPlaylist(document, playlist, instrumentId, projectDirectory);
         if (rendered.length == 0)
-            throw new IOException("Playlist contains no audible MIDI notes to export.");
+            throw new IOException("Playlist contains no audible clips to export.");
         UUID channelId = playlist.mixerChannelId() == null
                 ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
         try {
@@ -63,7 +63,6 @@ public final class DawAudioExporter {
     public static Path exportMasterMix(DawDocument document, UUID fallbackInstrumentId,
                                        Path projectDirectory, Path destination, WavFormat format) throws IOException {
         Objects.requireNonNull(document, "document");
-        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(format, "format");
@@ -89,7 +88,7 @@ public final class DawAudioExporter {
             renderedLanes++;
         }
         if (renderedLanes == 0)
-            throw new IOException("No audible MIDI lanes found in the arrangement.");
+            throw new IOException("No audible arrangement clips found.");
         int maxLength = laneInputs.values().stream().mapToInt(samples -> samples.length).max().orElse(0);
         for (var entry : new java.util.ArrayList<>(laneInputs.entrySet())) {
             if (entry.getValue().length == maxLength) continue;
@@ -107,14 +106,24 @@ public final class DawAudioExporter {
 
     private static float[] renderPlaylist(DawDocument document, com.danikcely.mrs.core.playlist.Playlist playlist,
                                           UUID instrumentId, Path projectDirectory) throws IOException {
-        Objects.requireNonNull(instrumentId, "instrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
-        SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
+        Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
+                .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
+        boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> patterns.containsKey(clip.sourceId()));
+        SamplerInstrument instrument = hasMidiClips
+                ? document.sampleLibrary().instrument(Objects.requireNonNull(instrumentId, "MIDI clips require an instrument"))
+                : null;
         Map<UUID, SamplePcmData> decoded = new HashMap<>();
         Path root = projectDirectory.toAbsolutePath().normalize();
-        for (var region : instrument.regions()) {
-            SampleAsset asset = document.sampleLibrary().asset(region.assetId());
-            if (decoded.containsKey(asset.id())) continue;
+        java.util.Set<UUID> assetIds = new java.util.HashSet<>();
+        if (instrument != null)
+            instrument.regions().forEach(region -> assetIds.add(region.assetId()));
+        java.util.Set<UUID> audioAssetIds = document.sampleLibrary().assets().stream()
+                .map(SampleAsset::id).collect(Collectors.toUnmodifiableSet());
+        for (var clip : playlist.clips())
+            if (audioAssetIds.contains(clip.sourceId())) assetIds.add(clip.sourceId());
+        for (UUID assetId : assetIds) {
+            SampleAsset asset = document.sampleLibrary().asset(assetId);
             Path sample = root.resolve(asset.relativePath()).normalize();
             if (!sample.startsWith(root))
                 throw new IOException("Sample path escapes the project directory: " + asset.name());
@@ -122,10 +131,8 @@ public final class DawAudioExporter {
                 throw new IOException("Missing sample file: " + asset.name());
             decoded.put(asset.id(), SamplePcmLoader.load(sample));
         }
-        Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
-                .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         try {
-            return PlaylistSamplerRenderer.render(playlist, patterns, instrument, decoded,
+            return PlaylistSamplerRenderer.render(playlist, patterns, instrument, decoded, audioAssetIds,
                     document.tempoMap(), DEFAULT_SAMPLE_RATE, DEFAULT_MAX_VOICES);
         } catch (IllegalArgumentException | ArithmeticException exception) {
             throw new IOException("Could not render playlist: " + exception.getMessage(), exception);
@@ -157,7 +164,6 @@ public final class DawAudioExporter {
                                                    Path projectDirectory, Path destinationDirectory,
                                                    WavFormat format) throws IOException {
         Objects.requireNonNull(document, "document");
-        Objects.requireNonNull(instrumentId, "instrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(destinationDirectory, "destinationDirectory");
         Objects.requireNonNull(format, "format");
@@ -175,7 +181,9 @@ public final class DawAudioExporter {
         for (var playlist : document.playlists()) {
             boolean audible = playlist.clips().stream().filter(clip -> !clip.muted()).anyMatch(clip -> {
                 MidiPattern pattern = patterns.get(clip.sourceId());
-                if (pattern == null) return false;
+                if (pattern == null)
+                    return document.sampleLibrary().assets().stream()
+                            .anyMatch(asset -> asset.id().equals(clip.sourceId()));
                 long sourceStart = clip.sourceOffsetTicks();
                 long sourceEnd;
                 try { sourceEnd = Math.addExact(sourceStart, clip.lengthTicks()); }
@@ -206,7 +214,7 @@ public final class DawAudioExporter {
             UUID laneInstrumentId = playlist.instrumentId() == null ? instrumentId : playlist.instrumentId();
             Path stem = exportPlaylist(document, playlist.id(), laneInstrumentId, projectDirectory, destination, format);
             exported.add(stem);
-            String instrumentName = document.sampleLibrary().instrument(laneInstrumentId).name();
+            String instrumentName = laneInstrumentId == null ? "" : document.sampleLibrary().instrument(laneInstrumentId).name();
             manifest.append(csv(playlist.name())).append(',')
                     .append(csv(instrumentName)).append(',')
                     .append(csv(stem.getFileName().toString())).append(',')
@@ -214,7 +222,7 @@ public final class DawAudioExporter {
                     .append(format.name()).append('\n');
         }
         if (exported.isEmpty())
-            throw new IOException("No audible MIDI clips found in arrangement lanes.");
+            throw new IOException("No audible clips found in arrangement lanes.");
         Files.writeString(outputRoot.resolve("stems_manifest.csv"), manifest,
                 java.nio.charset.StandardCharsets.UTF_8);
         return java.util.List.copyOf(exported);
