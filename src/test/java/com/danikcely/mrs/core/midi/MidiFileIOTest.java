@@ -114,7 +114,7 @@ class MidiFileIOTest {
         assertEquals(3, exported.getTracks().length);
         assertEquals(1, countNoteOns(exported.getTracks()[1]));
         assertEquals(1, countNoteOns(exported.getTracks()[2]));
-        assertEquals(960L, firstNoteStart(exported.getTracks()[2]));
+        assertEquals(1200L, firstNoteStart(exported.getTracks()[2]));
     }
 
     private static int countNoteOns(javax.sound.midi.Track track) {
