@@ -42,11 +42,14 @@ class ProjectArchiveTest {
         var channel = new MixerChannel(UUID.randomUUID(), "Lead", 0.75, -0.3,
                 false, true, List.of());
         original = original.withMixerState(original.mixerState().addChannel(channel));
+        var lane = new Playlist(UUID.randomUUID(), "Lead", List.of()).withMixerChannel(channel.id());
+        original = original.addPlaylist(lane);
         Path archive = tempDir.resolve("mixer.mcrap");
         ProjectArchive.save(archive, original);
         var loaded = ProjectArchive.load(archive);
         assertEquals(original.mixerState(), loaded.mixerState());
         assertEquals(channel, loaded.mixerState().channel(channel.id()));
+        assertEquals(channel.id(), loaded.playlist(lane.id()).mixerChannelId());
     }
 
     @Test void embedsAndRestoresSamplerAssets() throws Exception {
@@ -79,6 +82,13 @@ class ProjectArchiveTest {
         var lane = new Playlist(UUID.randomUUID(), "Broken lane", List.of())
                 .withInstrument(UUID.randomUUID());
         assertThrows(IllegalArgumentException.class, () -> DawDocument.empty("Invalid routing").addPlaylist(lane));
+    }
+
+    @Test void rejectsPlaylistAssignmentToUnknownMixerChannel() {
+        var lane = new Playlist(UUID.randomUUID(), "Broken lane", List.of())
+                .withMixerChannel(UUID.randomUUID());
+        assertThrows(IllegalArgumentException.class,
+                () -> DawDocument.empty("Invalid mixer routing").addPlaylist(lane));
     }
 
     @Test void savesAndLoadsPerPlaylistInstrumentAssignments() throws IOException {
