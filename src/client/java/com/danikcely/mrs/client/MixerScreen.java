@@ -86,7 +86,7 @@ public final class MixerScreen extends Screen {
                     .anyMatch(send -> send.targetChannelId().equals(mixer().masterChannelId()));
             g.fill(width - 214, y + 9, width - 164, y + 48,
                     sendsToMaster ? 0xFFB87924 : 0xFF303640);
-            g.text(font, "SEND", width - 207, y + 24, 0xFFFFFFFF, true);
+            g.text(font, "SEND " + channel.sends().size(), width - 207, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 132, y + 9, width - 78, y + 48, channel.muted() ? 0xFF9B3F37 : 0xFF303640);
             g.text(font, channel.muted() ? "MUTED" : "MUTE", width - 124, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 70, y + 9, width - 18, y + 48, channel.solo() ? 0xFFB87924 : 0xFF303640);
@@ -152,7 +152,8 @@ public final class MixerScreen extends Screen {
                 selectedSendChannelId = channel.id();
                 selectedSendTargetId = send.targetChannelId();
                 status = describeSend(send);
-            }        } else if (x >= width - 140 && x < width - 74) {
+            }
+        } else if (x >= width - 140 && x < width - 74) {
             apply(mixer().replaceChannel(channel.withMute(!channel.muted())));
             status = channel.name() + (channel.muted() ? " unmuted" : " muted");
         } else if (x >= width - 74) {
