@@ -7,6 +7,8 @@ import com.danikcely.mrs.core.midi.MidiNote;
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.PlaylistClip;
+import com.danikcely.mrs.core.playlist.VocalComping;
 import com.danikcely.mrs.core.sequencer.StepPattern;
 import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.sampler.SampleAsset;
@@ -119,6 +121,33 @@ class DawDocumentEditingTest {
         assertTrue(state.get().sampleLibrary().assets().isEmpty());
         history.redo();
         assertEquals(asset, state.get().sampleLibrary().asset(asset.id()));
+    }
+
+
+    @Test void createsVocalCompLaneAndSupportsUndoRedo() {
+        var takeClipA = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false, 120);
+        var takeClipB = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false, 240);
+        var takeA = new Playlist(UUID.randomUUID(), "Vocal Take 1", List.of(takeClipA));
+        var takeB = new Playlist(UUID.randomUUID(), "Vocal Take 2", List.of(takeClipB));
+        var initial = DawDocument.empty("Vocal").addPlaylist(takeA).addPlaylist(takeB);
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+        var compId = UUID.randomUUID();
+        var regions = List.of(
+                new VocalComping.Region(takeA.id(), takeClipA.id(), 0, 480),
+                new VocalComping.Region(takeB.id(), takeClipB.id(), 480, 960));
+
+        history.execute(DawDocumentEditCommand.addVocalComp(state, compId, "Lead Comp", regions));
+        var comp = state.get().playlist(compId);
+        assertEquals(2, comp.clips().size());
+        assertEquals(takeClipA.sourceId(), comp.clips().get(0).sourceId());
+        assertEquals(720, comp.clips().get(1).sourceOffsetTicks());
+        assertEquals(3, state.get().playlists().size());
+
+        history.undo();
+        assertEquals(2, state.get().playlists().size());
+        history.redo();
+        assertEquals("Lead Comp", state.get().playlist(compId).name());
     }
 
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
