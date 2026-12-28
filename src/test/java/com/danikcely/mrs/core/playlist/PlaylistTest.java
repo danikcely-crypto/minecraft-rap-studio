@@ -6,6 +6,40 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlaylistTest {
+    @Test void laneMuteTogglesEveryClipAndIsImmutable() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 0.8, false);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 960, 960, 1.2, true);
+        var lane = new Playlist(UUID.randomUUID(), "Mute", List.of(first, second));
+
+        var muted = lane.setAllMuted(true);
+        assertTrue(muted.allMuted());
+        assertTrue(muted.clips().stream().allMatch(PlaylistClip::muted));
+        assertFalse(lane.allMuted());
+        assertFalse(first.muted());
+
+        var unmuted = muted.setAllMuted(false);
+        assertFalse(unmuted.allMuted());
+        assertTrue(unmuted.clips().stream().noneMatch(PlaylistClip::muted));
+        assertSame(lane, lane.setAllMuted(false), "No-op lane mute should retain identity");
+    }
+
+    @Test void laneGainAdjustmentClampsAndPreservesClipProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 0.5, true, 80, 100, 120);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 960, 960, 3.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Gain", List.of(first, second));
+
+        var boosted = lane.adjustAllGain(2.0);
+        assertEquals(1.0, boosted.clips().get(0).gain());
+        assertEquals(4.0, boosted.clips().get(1).gain());
+        assertTrue(boosted.clips().get(0).muted());
+        assertEquals(80, boosted.clips().get(0).sourceOffsetTicks());
+        assertEquals(100, boosted.clips().get(0).fadeInTicks());
+        assertEquals(120, boosted.clips().get(0).fadeOutTicks());
+        assertEquals(0.5, lane.clips().get(0).gain());
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustAllGain(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> lane.adjustAllGain(-1.0));
+    }
+
     @Test void addAndMoveClip() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         var playlist = new Playlist(UUID.randomUUID(), "Main", List.of()).add(clip);
