@@ -25,6 +25,8 @@ Implemented:
 - Audio-device/format API contracts (no native audio backend yet).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
+- Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
+- Studio can save projects locally as `.mcrap` and reopen the most recently modified saved project.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
