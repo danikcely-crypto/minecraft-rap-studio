@@ -65,7 +65,7 @@ public final class PlaylistScreen extends Screen {
     private long compRangeEndTick = -1;
 
     private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
-    private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
+    private String status = Component.translatable("ui.mrs.playlist.status.hint").getString();
 
     public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
         this(parent, initial, onClose, () -> -1L);
@@ -112,16 +112,16 @@ public final class PlaylistScreen extends Screen {
         setInitialFocus(renameField);
         addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.save_project"), button -> commitRename()).bounds(width / 2 - 110, height / 2 + 14, 104, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("ui.mrs.button.cancel"), button -> closeRenameDialog()).bounds(width / 2 + 2, height / 2 + 14, 108, 20).build());
-        status = "Enter a new lane name";
+        status = Component.translatable("ui.mrs.playlist.status.enter_lane_name").getString();
     }
 
     private void commitRename() {
         if (!renameDialogOpen || renameField == null) return;
         String replacement = renameField.getValue().trim();
-        if (replacement.isEmpty()) { status = "Track name cannot be empty"; return; }
+        if (replacement.isEmpty()) { status = Component.translatable("ui.mrs.playlist.status.empty_lane_name").getString(); return; }
         history.execute(DawDocumentEditCommand.renamePlaylist(state, playlistId, replacement));
         closeRenameDialog();
-        status = "Renamed lane to " + replacement;
+        status = Component.translatable("ui.mrs.playlist.status.renamed", replacement).getString();
     }
 
     private void closeRenameDialog() {
@@ -138,7 +138,7 @@ public final class PlaylistScreen extends Screen {
         history.execute(new DawDocumentEditCommand("Add Playlist track", state, before, after));
         playlistId = lane.id();
         activeClip = null;
-        status = "Added " + lane.name();
+        status = Component.translatable("ui.mrs.playlist.status.added_lane", lane.name()).getString();
     }
 
     private Playlist playlist() {
@@ -186,7 +186,7 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Import audio clip", state, before, after));
             activeClip = state.get().playlist(playlistId).clips().stream()
                     .filter(clip -> clip.sourceId().equals(asset.id())).reduce((a, b) -> b).orElseThrow().id();
-            status = "Imported audio clip: " + asset.name() + " — analyzing waveform...";
+            status = Component.translatable("ui.mrs.playlist.status.importing_audio", asset.name()).getString();
             Path imported = projectDirectory.resolve(asset.relativePath()).normalize();
             CompletableFuture.supplyAsync(() -> {
                 try { return SampleWaveformAnalyzer.analyze(imported, 256).peaks(); }
@@ -194,30 +194,30 @@ public final class PlaylistScreen extends Screen {
             }).whenComplete((peaks, failure) -> minecraft.execute(() -> {
                 if (failure == null) {
                     audioWaveforms.put(asset.id(), peaks);
-                    status = "Audio clip ready: " + asset.name();
+                    status = Component.translatable("ui.mrs.playlist.status.audio_ready", asset.name()).getString();
                 } else {
-                    status = "Audio imported; waveform unavailable: " + failure.getCause().getMessage();
+                    status = Component.translatable("ui.mrs.playlist.status.waveform_unavailable", failure.getCause().getMessage()).getString();
                 }
             }));
         } catch (IOException | RuntimeException exception) {
-            status = "Audio import failed: " + exception.getMessage();
+            status = Component.translatable("ui.mrs.playlist.status.audio_import_failed", exception.getMessage()).getString();
         }
     }
 
     private void normalizeSelectedAudioClip() {
-        if (activeClip == null) { status = "Select an audio clip first"; return; }
+        if (activeClip == null) { status = Component.translatable("ui.mrs.playlist.status.select_audio_clip").getString(); return; }
         Playlist lane = state.get().playlist(playlistId);
         PlaylistClip selected = lane.clips().stream().filter(clip -> clip.id().equals(activeClip))
                 .findFirst().orElse(null);
-        if (selected == null) { status = "Selected clip no longer exists"; return; }
+        if (selected == null) { status = Component.translatable("ui.mrs.playlist.status.clip_missing").getString(); return; }
         SampleAsset asset = state.get().sampleLibrary().assets().stream()
                 .filter(item -> item.id().equals(selected.sourceId())).findFirst().orElse(null);
-        if (asset == null) { status = "Peak normalization is available for audio clips only"; return; }
+        if (asset == null) { status = Component.translatable("ui.mrs.playlist.status.normalize_audio_only").getString(); return; }
         UUID laneId = playlistId;
         UUID clipId = selected.id();
         Path projectDirectory = minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
         Path file = projectDirectory.resolve(asset.relativePath()).normalize();
-        status = "Analyzing selected clip for peak normalization...";
+        status = Component.translatable("ui.mrs.playlist.status.normalizing").getString();
         CompletableFuture.supplyAsync(() -> {
             try {
                 var pcm = SamplePcmLoader.load(file);
@@ -233,13 +233,13 @@ public final class PlaylistScreen extends Screen {
             }
         }).whenComplete((normalizationGain, failure) -> minecraft.execute(() -> {
             if (failure != null) {
-                status = "Normalization failed: " + failure.getCause().getMessage();
+                status = Component.translatable("ui.mrs.playlist.status.normalize_failed", failure.getCause().getMessage()).getString();
                 return;
             }
             Playlist currentLane = state.get().playlist(laneId);
             PlaylistClip currentClip = currentLane.clips().stream()
                     .filter(clip -> clip.id().equals(clipId)).findFirst().orElse(null);
-            if (currentClip == null) { status = "Clip changed before normalization finished"; return; }
+            if (currentClip == null) { status = Component.translatable("ui.mrs.playlist.status.clip_changed").getString(); return; }
             double requested = normalizationGain;
             double applied = Math.max(0.0, Math.min(4.0, requested));
             DawDocument before = state.get();
@@ -278,9 +278,9 @@ public final class PlaylistScreen extends Screen {
                     + "  •  " + (selected.lengthTicks() / 960.0) + " beats"
                     + (selected.muted() ? "  •  MUTED" : "");
         }
-        g.text(font, "CLICK EMPTY SPACE: ADD PATTERN    DRAG: MOVE    DRAG EDGE: TRIM    RIGHT CLICK: DELETE",
+        g.text(font, Component.translatable("ui.mrs.playlist.help.edit"),
                 16, 72, 0xFF9DA5B3, false);
-        g.text(font, "X SPLIT  •  D DUPLICATE  •  B MUTE  •  N NORMALIZE AUDIO  •  +/- GAIN  •  CTRL+Z/Y UNDO/REDO",
+        g.text(font, Component.translatable("ui.mrs.playlist.help.shortcuts"),
                 16, 88, 0xFF9DA5B3, false);
         g.text(font, selectedClipInfo + "    •    " + status, 16, 105, 0xFFFFB66C, false);
 
@@ -445,7 +445,7 @@ public final class PlaylistScreen extends Screen {
                 playlistId = lanes.get(laneIndex).id();
                 activeClip = null;
                 dragPreview = null;
-                status = "Selected " + playlist().name();
+                status = Component.translatable("ui.mrs.playlist.status.selected_lane", playlist().name()).getString();
             }
             return true;
         }
@@ -456,7 +456,7 @@ public final class PlaylistScreen extends Screen {
             if (hit != null) {
                 history.execute(DawDocumentEditCommand.removePlaylistClip(state, playlistId, hit.id()));
                 activeClip = null;
-                status = "Clip deleted";
+                status = Component.translatable("ui.mrs.playlist.status.clip_deleted").getString();
             }
             return true;
         }
@@ -470,7 +470,7 @@ public final class PlaylistScreen extends Screen {
             history.execute(new DawDocumentEditCommand("Add Playlist clip", state, before, after));
             activeClip = state.get().playlist(playlistId).clips().stream()
                     .filter(clip -> clip.startTick() == tick).reduce((a, b) -> b).orElseThrow().id();
-            status = "MIDI clip added";
+            status = Component.translatable("ui.mrs.playlist.status.midi_added").getString();
         } else {
             activeClip = hit.id();
             originalStart = hit.startTick();
@@ -565,31 +565,31 @@ public final class PlaylistScreen extends Screen {
             PlaylistClip selected = selectedLane.clips().stream().filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
             if (selected == null) return true;
             boolean audioClip = state.get().sampleLibrary().assets().stream().anyMatch(asset -> asset.id().equals(selected.sourceId()));
-            if (!audioClip) { status = "Comp selection supports audio clips only"; return true; }
+            if (!audioClip) { status = Component.translatable("ui.mrs.playlist.status.comp_audio_only").getString(); return true; }
             long regionStart = compRangeStartTick >= 0 && compRangeEndTick > compRangeStartTick
                     ? compRangeStartTick : selected.startTick();
             long regionEnd = compRangeStartTick >= 0 && compRangeEndTick > compRangeStartTick
                     ? compRangeEndTick : selected.endTick();
             if (regionStart < selected.startTick() || regionEnd > selected.endTick()) {
-                status = "Comp range must fit inside the selected audio clip";
+                status = Component.translatable("ui.mrs.playlist.status.comp_range_invalid").getString();
                 return true;
             }
             VocalComping.Region region = new VocalComping.Region(playlistId, selected.id(), regionStart, regionEnd);
             compRangeStartTick = -1;
             compRangeEndTick = -1;
-            if (compRegions.contains(region)) status = "This clip is already queued for the vocal comp";
+            if (compRegions.contains(region)) status = Component.translatable("ui.mrs.playlist.status.comp_duplicate").getString();
             else { compRegions.add(region); status = "Added " + selectedLane.name() + " region to comp (" + compRegions.size() + ")"; }
             return true;
         }
         if (key == 67) {
-            if (compRegions.isEmpty()) { status = "Select an audio clip and press A to add it to the comp"; return true; }
+            if (compRegions.isEmpty()) { status = Component.translatable("ui.mrs.playlist.status.comp_add_first").getString(); return true; }
             String compName = "Vocal Comp " + (state.get().playlists().stream().filter(lane -> lane.name().startsWith("Vocal Comp ")).count() + 1);
             try {
                 history.execute(DawDocumentEditCommand.addVocalComp(state, UUID.randomUUID(), compName, List.copyOf(compRegions)));
                 Playlist created = state.get().playlists().getLast();
                 playlistId = created.id(); activeClip = null; dragPreview = null; compRegions.clear();
                 status = "Built " + compName + " — source takes remain untouched";
-            } catch (IllegalArgumentException | ArithmeticException exception) { status = "Could not build comp: " + exception.getMessage(); }
+            } catch (IllegalArgumentException | ArithmeticException exception) { status = Component.translatable("ui.mrs.playlist.status.comp_failed", exception.getMessage()).getString(); }
             return true;
         }
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
@@ -618,7 +618,7 @@ public final class PlaylistScreen extends Screen {
         if (key == 73) {
             var instruments = state.get().sampleLibrary().instruments();
             if (instruments.isEmpty()) {
-                status = "Import a sample and create a sampler instrument first";
+                status = Component.translatable("ui.mrs.playlist.status.need_instrument").getString();
                 return true;
             }
             int current = -1;
@@ -639,7 +639,7 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 long splitTick = editCursorTick;
                 if (splitTick <= selected.startTick() || splitTick >= selected.endTick()) {
-                    status = "Move the edit cursor inside the selected clip before splitting";
+                    status = Component.translatable("ui.mrs.playlist.status.cursor_inside_clip").getString();
                     return true;
                 }
                 try {
@@ -669,9 +669,9 @@ public final class PlaylistScreen extends Screen {
                                     && clip.sourceId().equals(selected.sourceId()))
                             .max(java.util.Comparator.comparingLong(PlaylistClip::startTick))
                             .map(PlaylistClip::id).orElse(null);
-                    status = "Clip duplicated after original";
+                    status = Component.translatable("ui.mrs.playlist.status.duplicated_after").getString();
                 } catch (IllegalArgumentException | ArithmeticException exception) {
-                    status = "Duplicate failed: " + exception.getMessage();
+                    status = Component.translatable("ui.mrs.playlist.status.duplicate_failed", exception.getMessage()).getString();
                 }
             }
             return true;
@@ -690,7 +690,7 @@ public final class PlaylistScreen extends Screen {
             history.execute(DawDocumentEditCommand.removePlaylistClip(state, playlistId, activeClip));
             activeClip = null;
             dragPreview = null;
-            status = "Selected clip deleted";
+            status = Component.translatable("ui.mrs.playlist.status.selected_clip_deleted").getString();
             return true;
         }
         if (key == 78 && activeClip != null) {
@@ -810,7 +810,7 @@ public final class PlaylistScreen extends Screen {
                 .mapToLong(PlaylistClip::endTick).max().orElse(3840);
         viewStartTick = 0;
         pixelsPerTick = Math.max(0.012, Math.min(0.12, (width - LABEL_WIDTH - 36.0) / Math.max(3840.0, end * 1.08)));
-        status = "Arrangement fitted to view";
+        status = Component.translatable("ui.mrs.playlist.status.fit_view").getString();
     }
 
     private PlaylistClip clipAt(double x, double y) {
