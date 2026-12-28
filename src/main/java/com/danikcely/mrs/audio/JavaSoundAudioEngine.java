@@ -73,7 +73,11 @@ public final class JavaSoundAudioEngine implements AudioEngine {
     @Override
     public synchronized void start() {
         if (running.get()) return;
-        if (worker != null && worker.isAlive()) stop();
+        if (worker != null && worker.isAlive()) {
+            stop();
+            if (worker != null && worker.isAlive())
+                throw new IllegalStateException("Previous audio worker did not stop in time.");
+        }
         if (line == null || format == null) throw new IllegalStateException("Open an output device first.");
         if (source == null) throw new IllegalStateException("Set an audio render source first.");
         drainOnExit = false;
