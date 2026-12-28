@@ -51,6 +51,7 @@ public final class PlaylistScreen extends Screen {
     private final CommandHistory history = new CommandHistory();
     private UUID activeClip;
     private final Set<UUID> selectedClips = new LinkedHashSet<>();
+    private List<PlaylistClip> clipClipboard = List.of();
     private long viewStartTick;
     private long editCursorTick;
     private long transportPlayheadTick = -1;
@@ -629,6 +630,40 @@ public final class PlaylistScreen extends Screen {
         }
         int key = event.key();
         int modifiers = event.modifiers();
+        if ((modifiers & 2) != 0 && key == 67 && !selectedClips.isEmpty()) {
+            Playlist lane = state.get().playlist(playlistId);
+            clipClipboard = lane.clips().stream().filter(clip -> selectedClips.contains(clip.id()))
+                    .sorted(java.util.Comparator.comparingLong(PlaylistClip::startTick)).toList();
+            status = "Copied " + clipClipboard.size() + " clip(s)";
+            return true;
+        }
+        if ((modifiers & 2) != 0 && key == 86 && !clipClipboard.isEmpty()) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            long sourceStart = clipClipboard.stream().mapToLong(PlaylistClip::startTick).min().orElse(0);
+            long offset = Math.max(0, editCursorTick) - sourceStart;
+            Playlist afterLane = beforeLane;
+            Set<UUID> pastedIds = new LinkedHashSet<>();
+            try {
+                for (PlaylistClip clip : clipClipboard) {
+                    long start = Math.addExact(clip.startTick(), offset);
+                    PlaylistClip copy = new PlaylistClip(UUID.randomUUID(), clip.sourceId(), start,
+                            clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                            clip.fadeInTicks(), clip.fadeOutTicks());
+                    afterLane = afterLane.add(copy);
+                    pastedIds.add(copy.id());
+                }
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(afterLane);
+                history.execute(new DawDocumentEditCommand("Paste Playlist clip group", state, before, after));
+                selectedClips.clear();
+                selectedClips.addAll(pastedIds);
+                activeClip = pastedIds.stream().findFirst().orElse(null);
+                status = "Pasted " + pastedIds.size() + " clip(s) at cursor";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Paste rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && !selectedClips.isEmpty()
                 && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261 || key == 265 || key == 264)) {
             Playlist beforeLane = state.get().playlist(playlistId);
