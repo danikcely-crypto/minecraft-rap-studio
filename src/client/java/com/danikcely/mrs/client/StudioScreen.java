@@ -79,6 +79,9 @@ public final class StudioScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("EXPORT MIDI"), button -> exportMidi())
                 .bounds(left + 120, 130, 112, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("EXPORT STEMS"), button -> exportStems())
+                .bounds(left + 240, 130, 112, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
@@ -148,6 +151,41 @@ public final class StudioScreen extends Screen {
             } else {
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "Export failed: " + cause.getMessage();
+            }
+        }));
+    }
+
+
+    private void exportStems() {
+        if (document.playlists().isEmpty()) {
+            status = "Add arrangement lanes before exporting stems";
+            return;
+        }
+        if (document.sampleLibrary().instruments().isEmpty()) {
+            status = "Add a sampler instrument and sample first";
+            return;
+        }
+        DawDocument snapshot = document;
+        var instrument = snapshot.sampleLibrary().instruments().getFirst();
+        Path gameDirectory = this.minecraft.gameDirectory.toPath();
+        Path projectDirectory = gameDirectory.resolve("mrs").resolve("projects");
+        String safeProject = snapshot.project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
+        Path destination = gameDirectory.resolve("mrs").resolve("exports")
+                .resolve(safeProject + "_stems");
+        var client = this.minecraft;
+        status = "Exporting arrangement stems...";
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return DawAudioExporter.exportStems(snapshot, instrument.id(), projectDirectory, destination);
+            } catch (IOException exception) {
+                throw new java.util.concurrent.CompletionException(exception);
+            }
+        }).whenComplete((files, failure) -> client.execute(() -> {
+            if (failure == null) {
+                status = "Exported " + files.size() + " WAV stems to " + destination.getFileName();
+            } else {
+                Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                status = "Stem export failed: " + cause.getMessage();
             }
         }));
     }
