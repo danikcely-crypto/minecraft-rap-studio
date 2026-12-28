@@ -1,14 +1,22 @@
 # Development Notes
 
 ## Current state
-The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. Project and track editing operations are immutable and validate stable IDs. MIDI/Piano Roll editing and quantization, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, mixer graph editing and feedback-cycle validation, tempo and time-signature maps, command-history, event scheduling, version 1 project persistence and an initial Studio screen are present.
+The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. Project and track editing operations are immutable and validate stable IDs. MIDI/Piano Roll editing and quantization, Standard MIDI File pattern import/export, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, mixer graph editing and feedback-cycle validation, tempo and time-signature maps, command-history, event scheduling, version 1 project persistence and an initial Studio screen are present.
 
 ## Local setup
 - JDK 25
 - Gradle 9.9+ compatible with the selected Fabric Loom release
 - Minecraft 26.4.1 development dependencies resolved by Loom
 
-Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Actions workflow runs the build on pushes and pull requests.
+Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Actions workflow runs the build and unit tests on pushes and pull requests.
+
+## MIDI interchange
+- `MidiFileIO` reads and writes Standard MIDI File type 1.
+- Imported PPQ timing is converted into the DAW's 960-PPQ tick domain.
+- The initial tempo event is imported and exported.
+- MIDI note-on velocity, channel, pitch, start and duration are preserved for supported note events.
+- SMPTE-timed MIDI files are rejected because their timebase is not musical PPQ.
+- Current interchange is pattern-level: it does not yet preserve multiple patterns, arrangement clips, tempo changes after tick zero, time signatures, markers, controllers, pitch bend, program changes or plugin state.
 
 ## Known incomplete areas
 - Native audio backend, actual playback, recording and VST3 host are not implemented.
