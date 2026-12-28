@@ -85,6 +85,48 @@ class DawAudioExporterTest {
         assertEquals(44100, ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getInt(24));
     }
 
+
+    @Test void exportsAudiblePlaylistLanesAsSeparateStemFiles() throws Exception {
+        Path projectDirectory = directory.resolve("stem-project");
+        Files.createDirectories(projectDirectory);
+        Path source = directory.resolve("stem-tone.wav");
+        AudioFormat format = new AudioFormat(44100, 16, 1, true, false);
+        byte[] pcm = new byte[4410 * format.getFrameSize()];
+        for (int frame = 0; frame < 4410; frame++) {
+            short sample = (short) (Math.sin(frame * 2.0 * Math.PI * 220.0 / 44100.0) * 10000);
+            pcm[frame * 2] = (byte) sample;
+            pcm[frame * 2 + 1] = (byte) (sample >>> 8);
+        }
+        try (AudioInputStream stream = new AudioInputStream(
+                new java.io.ByteArrayInputStream(pcm), format, 4410)) {
+            AudioSystem.write(stream, AudioFileFormat.Type.WAVE, source.toFile());
+        }
+        var asset = SampleImporter.importFile(source, projectDirectory, "Tone");
+        UUID instrumentId = UUID.randomUUID();
+        var region = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
+                1, 127, 1.0, 0, false, 0, 0, false);
+        var instrument = new SamplerInstrument(instrumentId, "Lead", List.of(region));
+        UUID patternId = UUID.randomUUID();
+        var pattern = new MidiPattern(patternId, "Phrase", 960, List.of(
+                new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480)));
+        var first = new Playlist(UUID.randomUUID(), "Lead lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, false)));
+        var second = new Playlist(UUID.randomUUID(), "Bass lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 960, 960, 1.0, false)));
+        var silent = new Playlist(UUID.randomUUID(), "Muted lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, true)));
+        var document = DawDocument.empty("Stem export")
+                .addSampleAsset(asset).addSamplerInstrument(instrument).addMidiPattern(pattern)
+                .addPlaylist(first).addPlaylist(second).addPlaylist(silent);
+
+        var stems = DawAudioExporter.exportStems(document, instrumentId, projectDirectory,
+                directory.resolve("stems"));
+        assertEquals(2, stems.size());
+        assertTrue(Files.isRegularFile(directory.resolve("stems/Lead_lane.wav")));
+        assertTrue(Files.isRegularFile(directory.resolve("stems/Bass_lane.wav")));
+        assertFalse(Files.exists(directory.resolve("stems/Muted_lane.wav")));
+    }
+
     @Test void rejectsUnknownPlaylist() {
         UUID instrumentId = UUID.randomUUID();
         DawDocument document = DawDocument.empty("Export test")
