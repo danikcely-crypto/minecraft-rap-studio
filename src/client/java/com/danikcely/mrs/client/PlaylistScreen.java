@@ -264,7 +264,13 @@ public final class PlaylistScreen extends Screen {
             g.text(font, "BAR " + (bar + 1), x + 4, HEADER - 13, 0xFF9DA2AE, false);
         }
 
-        int cursorX = LABEL_WIDTH + (int) Math.round((editCursorTick - viewStartTick) * pixelsPerTick);\n        if (cursorX >= LABEL_WIDTH && cursorX <= right) {\n            g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);\n            g.fill(cursorX - 3, HEADER - 2, cursorX + 4, HEADER + 5, 0xFFFFE08A);\n        }\n\n        for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
+        int cursorX = LABEL_WIDTH + (int) Math.round((editCursorTick - viewStartTick) * pixelsPerTick);
+        if (cursorX >= LABEL_WIDTH && cursorX <= right) {
+            g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);
+            g.fill(cursorX - 3, HEADER - 2, cursorX + 4, HEADER + 5, 0xFFFFE08A);
+        }
+
+        for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
           Playlist laneData = lanes.get(laneIndex);
           for (PlaylistClip clip : (laneData.id().equals(playlistId) && dragPreview != null
                   ? dragPreview : laneData).clips()) {
@@ -437,7 +443,17 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
-        if (key == 263 || key == 262) {\n            editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -SNAP_TICKS : SNAP_TICKS));\n            status = "Edit cursor: " + editCursorTick + " ticks";\n            return true;\n        }\n        if (key == 268) {\n            editCursorTick = 0;\n            status = "Edit cursor moved to arrangement start";\n            return true;\n        }\n        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 263 || key == 262) {
+            editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -SNAP_TICKS : SNAP_TICKS));
+            status = "Edit cursor: " + editCursorTick + " ticks";
+            return true;
+        }
+        if (key == 268) {
+            editCursorTick = 0;
+            status = "Edit cursor moved to arrangement start";
+            return true;
+        }
+        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
         if (key == 73) {
             var instruments = state.get().sampleLibrary().instruments();
             if (instruments.isEmpty()) {
