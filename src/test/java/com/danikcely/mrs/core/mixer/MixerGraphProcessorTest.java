@@ -161,8 +161,10 @@ class MixerGraphProcessorTest {
     @Test void rejectsDuplicateMixerAutomationTargets() {
         UUID masterId = UUID.randomUUID();
         String key = MixerAutomation.targetKey(masterId, MixerAutomation.Parameter.VOLUME);
-        AutomationLane first = new AutomationLane(UUID.randomUUID(), "One", key, CurveType.LINEAR, List.of());
-        AutomationLane second = new AutomationLane(UUID.randomUUID(), "Two", key, CurveType.LINEAR, List.of());
+        AutomationLane first = new AutomationLane(UUID.randomUUID(), "One", key, CurveType.LINEAR,
+                List.of(new AutomationPoint(0, 0.5)));
+        AutomationLane second = new AutomationLane(UUID.randomUUID(), "Two", key, CurveType.LINEAR,
+                List.of(new AutomationPoint(0, 1.0)));
         MixerState state = MixerState.empty();
         assertThrows(IllegalArgumentException.class, () -> MixerGraphProcessor.mix(state,
                 Map.of(masterId, new float[]{0, 0}), 44100.0, TempoMap.constant(120), List.of(first, second)));
