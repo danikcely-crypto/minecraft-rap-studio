@@ -31,6 +31,26 @@ public record TempoMap(List<TempoChange> changes) {
         return bpm;
     }
 
+    /** Converts an elapsed time from tick zero to the nearest lower timeline tick. */
+    public long tickAtSeconds(double seconds) {
+        if (!Double.isFinite(seconds) || seconds < 0)
+            throw new IllegalArgumentException("Elapsed seconds must be finite and non-negative.");
+        if (seconds == 0) return 0;
+        long high = 1;
+        while (secondsBetween(0, high) < seconds) {
+            if (high > Long.MAX_VALUE / 2)
+                throw new IllegalArgumentException("Elapsed time exceeds the supported timeline range.");
+            high *= 2;
+        }
+        long low = 0;
+        while (low < high) {
+            long middle = low + (high - low + 1) / 2;
+            if (secondsBetween(0, middle) <= seconds) low = middle;
+            else high = middle - 1;
+        }
+        return low;
+    }
+
     /** Converts a tick interval to seconds, integrating across tempo changes. */
     public double secondsBetween(long startTick, long endTick) {
         if (startTick < 0 || endTick < startTick)
