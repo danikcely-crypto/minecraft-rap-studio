@@ -51,6 +51,20 @@ public final class StudioScreen extends Screen {
             if (playbackController != null) playbackController.stop();
         }).bounds(left + 364, 52, 58, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("LOOP"), button -> {
+            if (playbackController == null) return;
+            DawPlaybackController.Metrics metrics = playbackController.metrics();
+            if (metrics.frameCount() <= 0) {
+                status = "Start PLAY MIX before enabling loop";
+            } else if (metrics.loopEnabled()) {
+                playbackController.clearLoopRegion();
+                status = "Loop disabled";
+            } else {
+                playbackController.setLoopRegion(0, metrics.frameCount());
+                status = "Looping full arrangement";
+            }
+        }).bounds(left + 426, 52, 58, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("OPEN PIANO ROLL"), button ->
                 this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)))
                 .bounds(left + 240, 80, 132, 20).build());
