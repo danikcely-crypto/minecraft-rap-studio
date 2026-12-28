@@ -22,7 +22,7 @@ Implemented:
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
-- Polyphonic sampler rendering, offline Playlist rendering, Java Sound desktop playback and asynchronous PLAY/PAUSE/STOP controls (initial compatibility backend, not a low-latency native engine).
+- Polyphonic sampler rendering, offline Playlist and full-arrangement rendering, Java Sound desktop playback and asynchronous PLAY MIX/PAUSE/STOP controls (initial compatibility backend, not a low-latency native engine).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
 - Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
