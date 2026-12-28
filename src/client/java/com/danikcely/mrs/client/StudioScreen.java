@@ -31,6 +31,7 @@ public final class StudioScreen extends Screen {
     private long lastMetricsPollMillis;
     private MicrophoneRecorder microphoneRecorder;
     private boolean microphoneOperationPending;
+    private Button microphoneButton;
     private long microphoneStartTick;
 
     public StudioScreen() {
@@ -83,7 +84,7 @@ public final class StudioScreen extends Screen {
                 this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)));
         addStudioButton("STEP SEQUENCER", 0, 3, buttonWidth, buttonHeight, button ->
                 this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated)));
-        addStudioButton("RECORD MIC", 1, 3, buttonWidth, buttonHeight, button -> toggleMicrophoneRecording());
+        microphoneButton = addStudioButton("RECORD MIC", 1, 3, buttonWidth, buttonHeight, button -> toggleMicrophoneRecording());
         addStudioButton("MIXER", 2, 3, buttonWidth, buttonHeight, button ->
                 this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated)));
         addStudioButton("SAMPLER", 0, 4, buttonWidth, buttonHeight, button ->
@@ -97,13 +98,15 @@ public final class StudioScreen extends Screen {
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }
 
-    private void addStudioButton(String label, int column, int row, int buttonWidth, int buttonHeight,
+    private Button addStudioButton(String label, int column, int row, int buttonWidth, int buttonHeight,
                                  java.util.function.Consumer<Button> action) {
         int gap = 8;
         int x = 18 + column * (buttonWidth + gap);
         int y = 52 + row * (buttonHeight + 4);
-        addRenderableWidget(Button.builder(Component.literal(label), action::accept)
-                .bounds(x, y, buttonWidth, buttonHeight).build());
+        Button control = Button.builder(Component.literal(label), action::accept)
+                .bounds(x, y, buttonWidth, buttonHeight).build();
+        addRenderableWidget(control);
+        return control;
     }
 
     private void createPlaybackController() {
@@ -340,6 +343,7 @@ public final class StudioScreen extends Screen {
             MicrophoneRecorder active = microphoneRecorder;
             int takeNumber = nextVocalTakeNumber();
             microphoneOperationPending = true;
+            if (microphoneButton != null) microphoneButton.setMessage(Component.literal("FINALIZING..."));
             status = "Finalizing microphone WAV...";
             CompletableFuture.supplyAsync(() -> {
                 try { return active.stop(); }
@@ -347,6 +351,7 @@ public final class StudioScreen extends Screen {
             }).whenComplete((recording, failure) -> client.execute(() -> {
                 microphoneOperationPending = false;
                 microphoneRecorder = null;
+                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                 if (failure == null) {
                     status = "Recorded " + recording.file().getFileName() + " — importing take into Playlist...";
                     Path projectDirectory = client.gameDirectory.toPath().resolve("mrs").resolve("projects");
@@ -405,9 +410,11 @@ public final class StudioScreen extends Screen {
         }).whenComplete((ignored, failure) -> client.execute(() -> {
             microphoneOperationPending = false;
             if (failure == null) {
-                status = "Recording microphone to " + destination.getFileName() + " — press RECORD MIC to stop";
+                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("STOP RECORDING"));
+                status = "Recording microphone to " + destination.getFileName() + " — press STOP RECORDING to finish";
             } else {
                 microphoneRecorder = null;
+                if (microphoneButton != null) microphoneButton.setMessage(Component.literal("RECORD MIC"));
                 Throwable cause = failure.getCause() == null ? failure : failure.getCause();
                 status = "Microphone unavailable: " + cause.getMessage();
             }
