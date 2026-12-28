@@ -26,6 +26,7 @@ public final class JavaSoundAudioEngine implements AudioEngine {
     private AudioRenderSource source;
     private Thread worker;
     private final AtomicBoolean running = new AtomicBoolean();
+    private volatile boolean drainOnExit;
 
     public synchronized void setRenderSource(AudioRenderSource source) {
         if (running.get()) throw new IllegalStateException("Stop audio before replacing its render source.");
@@ -72,8 +73,10 @@ public final class JavaSoundAudioEngine implements AudioEngine {
     @Override
     public synchronized void start() {
         if (running.get()) return;
+        if (worker != null && worker.isAlive()) stop();
         if (line == null || format == null) throw new IllegalStateException("Open an output device first.");
         if (source == null) throw new IllegalStateException("Set an audio render source first.");
+        drainOnExit = false;
         running.set(true);
         line.start();
         worker = new Thread(this::renderLoop, "MRS-Audio-Output");
@@ -97,7 +100,8 @@ public final class JavaSoundAudioEngine implements AudioEngine {
                     if (written <= 0) break;
                     offset += written;
                 }
-                if (source.isFinished()) {
+                if (source.isFinished() && running.get()) {
+                    drainOnExit = true;
                     running.set(false);
                     break;
                 }
@@ -107,7 +111,7 @@ public final class JavaSoundAudioEngine implements AudioEngine {
             }
         }
         if (line != null) {
-            line.drain();
+            if (drainOnExit) line.drain();
             line.stop();
         }
     }
@@ -137,14 +141,21 @@ public final class JavaSoundAudioEngine implements AudioEngine {
 
     @Override
     public synchronized void stop() {
-        if (!running.getAndSet(false)) return;
-        if (line != null) line.flush();
+        running.set(false);
+        drainOnExit = false;
         Thread active = worker;
         if (active != null && active != Thread.currentThread()) {
+            if (line != null) {
+                line.flush();
+                line.stop();
+            }
             try { active.join(2000); }
             catch (InterruptedException exception) { Thread.currentThread().interrupt(); }
+            if (!active.isAlive()) worker = null;
+        } else if (line != null) {
+            line.flush();
+            line.stop();
         }
-        worker = null;
     }
 
     @Override
