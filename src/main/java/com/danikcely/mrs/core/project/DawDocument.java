@@ -57,6 +57,31 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
                 .orElseThrow(() -> new IllegalArgumentException("MIDI pattern not found: " + patternId));
     }
 
+    /** Adds a step-sequencer pattern, rejecting duplicate IDs. */
+    public DawDocument addStepPattern(StepPattern pattern) {
+        Objects.requireNonNull(pattern, "pattern");
+        if (stepPatterns.stream().anyMatch(existing -> existing.id().equals(pattern.id())))
+            throw new IllegalArgumentException("Step pattern already exists: " + pattern.id());
+        var updated = new java.util.ArrayList<>(stepPatterns);
+        updated.add(pattern);
+        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes);
+    }
+
+    public DawDocument replaceStepPattern(StepPattern replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        if (stepPatterns.stream().noneMatch(existing -> existing.id().equals(replacement.id())))
+            throw new IllegalArgumentException("Step pattern not found: " + replacement.id());
+        var updated = stepPatterns.stream()
+                .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
+        return new DawDocument(project, tempoMap, midiPatterns, updated, playlists, automationLanes);
+    }
+
+    public StepPattern stepPattern(java.util.UUID patternId) {
+        Objects.requireNonNull(patternId, "patternId");
+        return stepPatterns.stream().filter(pattern -> pattern.id().equals(patternId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Step pattern not found: " + patternId));
+    }
+
     /** Adds a playlist lane, rejecting duplicate lane IDs. */
     public DawDocument addPlaylist(Playlist playlist) {
         Objects.requireNonNull(playlist, "playlist");
