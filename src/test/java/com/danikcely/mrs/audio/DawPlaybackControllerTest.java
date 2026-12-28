@@ -69,6 +69,42 @@ class DawPlaybackControllerTest {
         assertEquals(0.8, controller.metrics().levels().leftPeak());
         controller.close();
     }
+    @Test void forwardsLoopRegionChangesAndPublishesThemInMetrics() throws Exception {
+        var ready = new CountDownLatch(1);
+        var loop = new java.util.concurrent.atomic.AtomicBoolean();
+        var start = new java.util.concurrent.atomic.AtomicLong();
+        var end = new java.util.concurrent.atomic.AtomicLong();
+        var controller = new DawPlaybackController(Runnable::run, state -> {
+            if (state == DawPlaybackController.State.READY) ready.countDown();
+        });
+        controller.open(() -> new DawPlaybackController.Session() {
+            @Override public void play() {}
+            @Override public void pause() {}
+            @Override public void stop() {}
+            @Override public void seek(long frame) {}
+            @Override public long frameCount() { return 1000; }
+            @Override public boolean isLoopEnabled() { return loop.get(); }
+            @Override public long loopStartFrame() { return start.get(); }
+            @Override public long loopEndFrame() { return end.get(); }
+            @Override public void setLoopRegion(long first, long last) {
+                start.set(first); end.set(last); loop.set(true);
+            }
+            @Override public void clearLoopRegion() { loop.set(false); }
+            @Override public void close() {}
+        });
+        assertTrue(ready.await(2, TimeUnit.SECONDS));
+        controller.setLoopRegion(100, 800);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (!controller.metrics().loopEnabled() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertTrue(controller.metrics().loopEnabled());
+        assertEquals(100, controller.metrics().loopStartFrame());
+        assertEquals(800, controller.metrics().loopEndFrame());
+        controller.clearLoopRegion();
+        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (controller.metrics().loopEnabled() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertFalse(controller.metrics().loopEnabled());
+        controller.close();
+    }
     @Test void reportsFailedWhenSessionCannotOpen() throws Exception {
         var failed = new CountDownLatch(1);
         var controller = new DawPlaybackController(Runnable::run, state -> {
