@@ -28,7 +28,6 @@ public final class DawPlaybackRenderer {
                                                Map<UUID, SamplePcmData> decodedSamples,
                                                double sampleRate, int maxVoices) {
         Objects.requireNonNull(document, "document");
-        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
         Objects.requireNonNull(decodedSamples, "decodedSamples");
         Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
@@ -42,6 +41,8 @@ public final class DawPlaybackRenderer {
             SamplerInstrument instrument = null;
             if (hasMidiClips) {
                 UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
+                if (instrumentId == null)
+                    throw new IllegalArgumentException("A sampler instrument is required for MIDI playlist clips.");
                 instrument = document.sampleLibrary().instrument(instrumentId);
             }
             float[] lane = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
