@@ -19,7 +19,7 @@ import java.util.UUID;
  * Owns one desktop playback lifecycle: sample decoding, arrangement render and output device.
  * Construct/open this on a worker thread; sample decoding and arrangement rendering are synchronous.
  */
-public final class DawAudioSession implements AutoCloseable {
+public final class DawAudioSession implements DawPlaybackController.Session {
     public static final int DEFAULT_SAMPLE_RATE = 44100;
     private static final AudioFormatSpec DEFAULT_FORMAT = new AudioFormatSpec(44100, 2, 16, 256);
 
