@@ -765,7 +765,7 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
-        if ((modifiers & 6) == 6 && key == 75) {
+        if ((modifiers & 3) == 3 && key == 75) {
             Playlist beforeLane = state.get().playlist(playlistId);
             try {
                 Playlist afterLane = beforeLane.splitAllAt(editCursorTick);
@@ -799,7 +799,7 @@ public final class PlaylistScreen extends Screen {
             status = "Copied " + clipClipboard.size() + " clip(s)";
             return true;
         }
-        if ((modifiers & 6) == 6 && key == 81 && !selectedClips.isEmpty()) {
+        if ((modifiers & 3) == 3 && key == 81 && !selectedClips.isEmpty()) {
             Playlist beforeLane = state.get().playlist(playlistId);
             try {
                 Playlist afterLane = beforeLane.quantizeEdges(Set.copyOf(selectedClips), snapTicks);
