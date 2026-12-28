@@ -49,6 +49,8 @@ public final class SampleImporter {
             Path sampleDirectory = root.resolve("samples").normalize();
             if (!sampleDirectory.startsWith(root)) throw new IOException("Invalid project sample directory.");
             Files.createDirectories(sampleDirectory);
+            if (Files.isSymbolicLink(sampleDirectory))
+                throw new IOException("Project samples directory cannot be a symbolic link.");
             Path destination = sampleDirectory.resolve(id + "." + extension).normalize();
             if (!destination.startsWith(sampleDirectory)) throw new IOException("Invalid generated sample path.");
             boolean completed = false;

@@ -101,3 +101,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Browse sample metadata, asynchronously generate waveform peak previews, and create a full-keyboard sampler instrument from a selected sample.
 - Save a portable .mcrap archive directly from the Sampler page.
 - Audio playback and detailed zone editing remain future work.
+
+
+### Sample audition
+
+- The Sampler screen can stream a selected sample to the system audio output using Java Sound.
+- Preview runs on a daemon worker thread, supports mono/stereo PCM conversion, and can be stopped when the screen closes.
+- Output device and codec availability depend on the host operating system and installed providers.

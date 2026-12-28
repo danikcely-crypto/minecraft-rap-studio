@@ -98,3 +98,12 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Create a basic full-keyboard sampler instrument from a selected sample
 - [ ] Sample preview playback, keyboard audition and editable key/velocity zones
 - [ ] Envelope, tuning, loop and gain controls
+
+
+### Sample audition and archive safety
+
+- [x] Asynchronous streaming sample audition through Java Sound output
+- [x] Stop/cleanup preview when leaving the Sampler screen
+- [x] Reject symbolic-link sample directories in import and archive restore paths
+- [ ] Native low-latency playback backend, device selection and audio callback integration
+- [ ] Polyphonic sampler voices and instrument playback from MIDI events

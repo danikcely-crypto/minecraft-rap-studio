@@ -140,6 +140,8 @@ public final class ProjectArchive {
     private static void restoreSample(Path root, String name, byte[] bytes) throws IOException {
         Path destination = root.resolve(name).normalize();
         if (!destination.startsWith(root)) throw new IOException("Sample extraction path escapes project directory.");
+        if (Files.isSymbolicLink(root.resolve("samples")))
+            throw new IOException("Project samples directory cannot be a symbolic link.");
         Files.createDirectories(destination.getParent());
         Path temporary = Files.createTempFile(destination.getParent(), ".mrs-sample-", ".tmp");
         boolean moved = false;
@@ -158,8 +160,9 @@ public final class ProjectArchive {
 
     private static String validateSamplePath(String name) throws IOException {
         validateEntryName(name);
-        if (!name.startsWith("samples/") || name.length() <= "samples/".length())
-            throw new IOException("Sample assets must live under the samples/ directory.");
+        if (!name.startsWith("samples/") || name.length() <= "samples/".length()
+                || name.substring("samples/".length()).contains("/"))
+            throw new IOException("Sample assets must be direct children of the samples/ directory.");
         return name;
     }
 

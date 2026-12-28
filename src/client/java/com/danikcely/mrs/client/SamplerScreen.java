@@ -7,6 +7,7 @@ import com.danikcely.mrs.core.persistence.ProjectArchive;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sampler.SampleAsset;
 import com.danikcely.mrs.core.sampler.SampleImporter;
+import com.danikcely.mrs.core.sampler.SamplePreviewPlayer;
 import com.danikcely.mrs.core.sampler.SampleRegion;
 import com.danikcely.mrs.core.sampler.SampleWaveformAnalyzer;
 import com.danikcely.mrs.core.sampler.SamplerInstrument;
@@ -34,6 +35,7 @@ public final class SamplerScreen extends Screen {
     private final Consumer<DawDocument> onClose;
     private final DawDocumentState state;
     private final CommandHistory history = new CommandHistory();
+    private final SamplePreviewPlayer previewPlayer = new SamplePreviewPlayer();
     private final Path projectDirectory;
     private UUID selectedAssetId;
     private volatile SampleWaveformAnalyzer.Waveform waveform;
@@ -58,8 +60,10 @@ public final class SamplerScreen extends Screen {
                 .bounds(left, 52, 124, 22).build());
         addRenderableWidget(Button.builder(Component.literal("CREATE INSTRUMENT"), button -> createInstrument())
                 .bounds(left + 132, 52, 148, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("PREVIEW"), button -> previewSelected())
+                .bounds(left + 288, 52, 96, 22).build());
         addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
-                .bounds(left + 288, 52, 112, 22).build());
+                .bounds(left + 392, 52, 112, 22).build());
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
                 .bounds(width - 92, height - 30, 80, 20).build());
     }
@@ -90,6 +94,20 @@ public final class SamplerScreen extends Screen {
             status = "Imported " + asset.name();
         } catch (IOException | RuntimeException exception) {
             status = "Import failed: " + exception.getMessage();
+        }
+    }
+
+    private void previewSelected() {
+        SampleAsset asset = selectedAsset();
+        if (asset == null) {
+            status = "Select a sample first";
+            return;
+        }
+        try {
+            previewPlayer.play(projectDirectory.resolve(asset.relativePath()).normalize());
+            status = "Preview requested: " + asset.name();
+        } catch (IOException exception) {
+            status = "Preview failed: " + exception.getMessage();
         }
     }
 
@@ -195,7 +213,8 @@ public final class SamplerScreen extends Screen {
             }
         }
         g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", 18, height - 52, 0xFF858A96, false);
-        g.text(font, status, 18, height - 18, 0xFFFFA45C, false);
+        String previewError = previewPlayer.lastError();
+        g.text(font, previewError.isBlank() ? status : "Preview: " + previewError, 18, height - 18, 0xFFFFA45C, false);
     }
 
     @Override
@@ -225,6 +244,6 @@ public final class SamplerScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    @Override public void onClose() { onClose.accept(document()); this.minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { previewPlayer.close(); onClose.accept(document()); this.minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 }
