@@ -43,8 +43,8 @@ public final class SamplerScreen extends Screen {
     private int envelopePreset;
     private volatile SampleWaveformAnalyzer.Waveform waveform;
     private volatile UUID waveformAssetId;
-    private volatile String waveformStatus = "Select a sample to analyze its waveform";
-    private String status = "Import a sample, select it, then create a sampler instrument";
+    private volatile String waveformStatus = Component.translatable("ui.mrs.sampler.waveform_hint").getString();
+    private String status = Component.translatable("ui.mrs.sampler.status_hint").getString();
 
     public SamplerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose, Path projectDirectory) {
         super(Component.translatable("ui.mrs.sampler.title"));
@@ -257,7 +257,7 @@ public final class SamplerScreen extends Screen {
         g.fill(0, 41, width, 43, 0xFFFF7A18);
         super.extractRenderState(g);
         g.text(font, Component.translatable("ui.mrs.sampler.breadcrumb"), 16, 15, 0xFFFF963F, true);
-        g.text(font, "SAMPLES  " + document().sampleLibrary().assets().size()
+        g.text(font, Component.translatable("ui.mrs.sampler.sample_count", document().sampleLibrary().assets().size())
                 + "     INSTRUMENTS  " + document().sampleLibrary().instruments().size(),
                 18, 112, 0xFFE0E2E8, true);
         g.text(font, Component.translatable("ui.mrs.sampler.library"), 20, LIST_TOP - 18, 0xFFFF9A45, true);
