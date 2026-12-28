@@ -328,6 +328,17 @@ public final class PlaylistScreen extends Screen {
         }
 
         int right = width - 18;
+        // Beat grid: bar lines are drawn above; these quieter lines make clip placement
+        // readable at a glance without turning the arrangement into visual noise.
+        long beatStep = pixelsPerTick >= 0.055 ? 480 : 960;
+        long firstGridTick = Math.max(0, (viewStartTick / beatStep) * beatStep);
+        for (long gridTick = firstGridTick; gridTick <= viewStartTick + visibleTicks; gridTick += beatStep) {
+            if (gridTick % 3840 == 0) continue;
+            int gridX = LABEL_WIDTH + (int) Math.round((gridTick - viewStartTick) * pixelsPerTick);
+            if (gridX < LABEL_WIDTH || gridX > right) continue;
+            int gridColor = gridTick % 960 == 0 ? 0xFF30343E : 0xFF252932;
+            g.fill(gridX, HEADER, gridX + 1, bottom, gridColor);
+        }
         int cursorX = LABEL_WIDTH + (int) Math.round((editCursorTick - viewStartTick) * pixelsPerTick);
         if (cursorX >= LABEL_WIDTH && cursorX <= right) {
             g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);
@@ -363,9 +374,19 @@ public final class PlaylistScreen extends Screen {
             int r = Math.max(left + 5, Math.min(right - 1, x2));
             int y = HEADER + laneIndex * LANE_HEIGHT + 6;
             boolean queuedForComp = compRegions.stream().anyMatch(region -> region.takePlaylistId().equals(laneData.id()) && region.sourceClipId().equals(clip.id()));
-            int color = queuedForComp ? 0xFF4D9B83 : clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
+            int[] lanePalette = {0xFFB85D22, 0xFF347F9E, 0xFF7C65A8, 0xFF39866F,
+                    0xFF9A7040, 0xFF9A526E, 0xFF647D42, 0xFF68738F};
+            boolean selectedClip = clip.id().equals(activeClip);
+            int color = queuedForComp ? 0xFF397E69 : selectedClip ? 0xFFB87532
+                    : clip.muted() ? 0xFF454A55 : lanePalette[laneIndex % lanePalette.length];
             g.fill(left, y, r, y + 46, color);
-            g.fill(left, y, r, y + 3, 0xFFFFD1A0);
+            g.fill(left, y, r, y + 3, selectedClip ? 0xFFFFD18B : 0xFF8F9AAA);
+            if (selectedClip) {
+                g.fill(left, y, r, y + 1, 0xFFFFD18B);
+                g.fill(left, y + 45, r, y + 46, 0xFFFFD18B);
+                g.fill(left, y, left + 1, y + 46, 0xFFFFD18B);
+                g.fill(r - 1, y, r, y + 46, 0xFFFFD18B);
+            }
             g.text(font, clipDisplayName(clip), left + 7, y + 6, 0xFFFFFFFF, true);
             boolean audioClip = state.get().sampleLibrary().assets().stream()
                     .anyMatch(asset -> asset.id().equals(clip.sourceId()));
