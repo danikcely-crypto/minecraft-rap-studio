@@ -277,6 +277,13 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return result;
     }
 
+    /** Splits every clip in this lane that crosses the edit cursor. */
+    public Playlist splitAllAt(long timelineTick) {
+        Set<UUID> allClipIds = clips.stream().map(PlaylistClip::id)
+                .collect(java.util.stream.Collectors.toSet());
+        return splitSelectedAt(allClipIds, timelineTick);
+    }
+
     /** Creates a new independent lane with fresh clip IDs and identical arrangement/routing data. */
     public Playlist duplicateAs(UUID replacementId, String replacementName) {
         Objects.requireNonNull(replacementId, "replacementId");
