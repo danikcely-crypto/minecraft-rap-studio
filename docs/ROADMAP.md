@@ -58,7 +58,7 @@
 - [x] Tested stereo mixer channel DSP primitive (gain, pan, mute/solo, master gain)
 - [x] Apply Playlist mixer routing, channel gain/pan/mute/solo and master gain/mute/solo to offline WAV/stem export
 - [x] Sum rendered Playlist lanes into a stereo master-mix WAV with one final Master-bus stage
-- [x] Execute pre-fader and post-fader insert sends in offline master-mix export
+- [x] Execute pre-fader and post-fader insert sends in offline master-mix, lane WAV and stem export
 - [ ] Integrate mixer processing into live playback; execute sends and add effect chains
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
