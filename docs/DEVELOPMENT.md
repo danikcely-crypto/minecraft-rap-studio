@@ -13,6 +13,7 @@ Run gradle clean build. The GitHub Actions workflow runs the same build on pushe
 ## Known incomplete areas
 - Gradle 9.9.4 wrapper is committed.
 - Build status is tracked by the GitHub Actions workflow.
+- Step Sequencer core supports per-step velocity, probability, micro-timing, rotation and deterministic velocity humanization; the in-game editor UI is still pending.
 - No native audio backend, actual playback, recording or VST3 host.
 - Mixer routing is a validated domain model; DSP, effect chains and audio routing execution are not implemented.
 - Version 1 .mcrap ZIP/JSON save/load exists with SHA-256 validation; embedded assets and schema migrations remain future work.
