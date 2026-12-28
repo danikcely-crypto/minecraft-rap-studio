@@ -73,6 +73,10 @@ public final class DawPlaybackRenderer {
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         float[] rendered = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
                 decodedSamples, document.tempoMap(), sampleRate, maxVoices);
-        return new PcmTransport(rendered);
+        if (rendered.length == 0) return new PcmTransport(rendered);
+        UUID channelId = playlist.mixerChannelId() == null
+                ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
+        float[] mixed = MixerGraphProcessor.mix(document.mixerState(), Map.of(channelId, rendered), sampleRate);
+        return new PcmTransport(mixed);
     }
 }
