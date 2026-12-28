@@ -12,12 +12,12 @@ Implemented:
 - Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
 - Playlist arrangement clips with immutable move/resize/trim/gain/mute/duplicate operations and source-offset preservation.
 - Automation lanes with STEP, LINEAR, EXPONENTIAL and LOGARITHMIC interpolation, plus immutable point insertion/replacement/removal/movement.
+- Mixer channel graph with immutable add/replace/remove/master operations, send-target validation and feedback-cycle rejection.
 - Bounded undo/redo command history.
 - Tempo map with tick-to-seconds conversion across tempo changes.
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
-- Mixer channel model with volume, pan, mute/solo and send validation.
 - Audio-device/format API contracts (no native audio backend yet).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
