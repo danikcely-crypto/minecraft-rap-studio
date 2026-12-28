@@ -34,6 +34,7 @@ public final class MixerGraphProcessor {
         }
         if (length < 0) return new float[0];
 
+        final int bufferLength = length;
         UUID masterId = state.masterChannelId();
         MixerChannel master = state.channel(masterId);
         if (!master.sends().isEmpty())
@@ -41,7 +42,7 @@ public final class MixerGraphProcessor {
 
         Map<UUID, float[]> accumulated = new HashMap<>();
         laneInputs.forEach((id, samples) -> accumulated.put(id, samples.clone()));
-        float[] masterInput = accumulated.computeIfAbsent(masterId, ignored -> new float[length]);
+        float[] masterInput = accumulated.computeIfAbsent(masterId, ignored -> new float[bufferLength]);
 
         for (MixerChannel channel : topologicalInserts(state)) {
             UUID id = channel.id();
@@ -74,7 +75,7 @@ public final class MixerGraphProcessor {
                 for (int i = 0; i < masterInput.length; i++) masterInput[i] -= direct[i];
             }
         }
-        if (master.muted()) return new float[length];
+        if (master.muted()) return new float[bufferLength];
         float gain = (float) master.volume();
         for (int i = 0; i < masterInput.length; i++)
             masterInput[i] = clampFinite(masterInput[i] * gain);
