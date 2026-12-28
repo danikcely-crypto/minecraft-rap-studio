@@ -202,17 +202,10 @@ public final class PlaylistScreen extends Screen {
     }
 
     private long ticksForDuration(DawDocument document, double seconds) {
-        long low = 1;
-        long high = 10_000_000;
-        if (document.tempoMap().secondsBetween(0, high) < seconds)
-            throw new IllegalArgumentException("Audio file is too long for the current arrangement renderer.");
-        while (low < high) {
-            long middle = low + (high - low + 1) / 2;
-            if (document.tempoMap().secondsBetween(0, middle) <= seconds) low = middle;
-            else high = middle - 1;
-        }
-        if (low < 1) throw new IllegalArgumentException("Audio file is too short to place on the current tick grid.");
-        return low;
+        long ticks = document.tempoMap().tickAtSeconds(seconds);
+        if (ticks < 1 || ticks > 10_000_000)
+            throw new IllegalArgumentException("Audio duration is outside the supported arrangement range.");
+        return ticks;
     }
 
     @Override
