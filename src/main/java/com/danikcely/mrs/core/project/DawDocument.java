@@ -32,4 +32,77 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         StudioProject project = StudioProject.createEmpty(name);
         return new DawDocument(project, TempoMap.constant(project.bpm()), List.of(), List.of(), List.of(), List.of());
     }
+
+    public DawDocument addMidiPattern(MidiPattern pattern) {
+        Objects.requireNonNull(pattern, "pattern");
+        if (midiPatterns.stream().anyMatch(existing -> existing.id().equals(pattern.id())))
+            throw new IllegalArgumentException("MIDI pattern already exists: " + pattern.id());
+        var updated = new java.util.ArrayList<>(midiPatterns);
+        updated.add(pattern);
+        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes);
+    }
+
+    public DawDocument replaceMidiPattern(MidiPattern replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        if (midiPatterns.stream().noneMatch(existing -> existing.id().equals(replacement.id())))
+            throw new IllegalArgumentException("MIDI pattern not found: " + replacement.id());
+        var updated = midiPatterns.stream()
+                .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
+        return new DawDocument(project, tempoMap, updated, stepPatterns, playlists, automationLanes);
+    }
+
+    public MidiPattern midiPattern(java.util.UUID patternId) {
+        Objects.requireNonNull(patternId, "patternId");
+        return midiPatterns.stream().filter(pattern -> pattern.id().equals(patternId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("MIDI pattern not found: " + patternId));
+    }
+
+    /** Adds a playlist lane, rejecting duplicate lane IDs. */
+    public DawDocument addPlaylist(Playlist playlist) {
+        Objects.requireNonNull(playlist, "playlist");
+        if (playlists.stream().anyMatch(existing -> existing.id().equals(playlist.id())))
+            throw new IllegalArgumentException("Playlist already exists: " + playlist.id());
+        var updated = new java.util.ArrayList<>(playlists);
+        updated.add(playlist);
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes);
+    }
+
+    public DawDocument replacePlaylist(Playlist replacement) {
+        Objects.requireNonNull(replacement, "replacement");
+        if (playlists.stream().noneMatch(existing -> existing.id().equals(replacement.id())))
+            throw new IllegalArgumentException("Playlist not found: " + replacement.id());
+        var updated = playlists.stream()
+                .map(existing -> existing.id().equals(replacement.id()) ? replacement : existing).toList();
+        return new DawDocument(project, tempoMap, midiPatterns, stepPatterns, updated, automationLanes);
+    }
+
+    public Playlist playlist(java.util.UUID playlistId) {
+        Objects.requireNonNull(playlistId, "playlistId");
+        return playlists.stream().filter(item -> item.id().equals(playlistId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Playlist not found: " + playlistId));
+    }
+
+    /** Creates an arrangement clip linked to a MIDI pattern and adds it to the selected lane. */
+    public DawDocument addMidiClip(java.util.UUID playlistId, java.util.UUID patternId,
+                                   long startTick, long sourceOffsetTicks, long lengthTicks) {
+        MidiPattern source = midiPattern(patternId);
+        if (sourceOffsetTicks < 0 || lengthTicks <= 0
+                || Math.addExact(sourceOffsetTicks, lengthTicks) > source.lengthTicks())
+            throw new IllegalArgumentException("Playlist clip range must fit inside its source MIDI pattern.");
+        Playlist target = playlist(playlistId);
+        var clip = new com.danikcely.mrs.core.playlist.PlaylistClip(
+                java.util.UUID.randomUUID(), patternId, startTick, lengthTicks, 1.0, false, sourceOffsetTicks);
+        return replacePlaylist(target.add(clip));
+    }
+
+    /** Removes a MIDI pattern only when no arrangement clip references it. */
+    public DawDocument removeMidiPattern(java.util.UUID patternId) {
+        midiPattern(patternId);
+        boolean referenced = playlists.stream().flatMap(item -> item.clips().stream())
+                .anyMatch(clip -> clip.sourceId().equals(patternId));
+        if (referenced) throw new IllegalStateException("Cannot remove a MIDI pattern used by a playlist clip.");
+        return new DawDocument(project, tempoMap,
+                midiPatterns.stream().filter(pattern -> !pattern.id().equals(patternId)).toList(),
+                stepPatterns, playlists, automationLanes);
+    }
 }
