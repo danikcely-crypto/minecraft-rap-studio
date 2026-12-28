@@ -496,4 +496,39 @@ class PlaylistTest {
     }
 
 
+
+    @Test void quantizeEdgesSnapsClipBoundariesAndClampsFades() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 113, 777,
+                0.65, true, 44, 80, 90);
+        var untouched = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1000, 500, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Edge quantize", List.of(clip, untouched));
+        var quantized = lane.quantizeEdges(java.util.Set.of(clip.id()), 120);
+        var result = quantized.clips().stream().filter(c -> c.id().equals(clip.id())).findFirst().orElseThrow();
+        assertEquals(120, result.startTick());
+        assertEquals(720, result.endTick());
+        assertEquals(600, result.lengthTicks());
+        assertEquals(44, result.sourceOffsetTicks());
+        assertEquals(80, result.fadeInTicks());
+        assertEquals(90, result.fadeOutTicks());
+        assertTrue(result.muted());
+        assertEquals(untouched, quantized.clips().stream().filter(c -> c.id().equals(untouched.id()))
+                .findFirst().orElseThrow());
+        assertEquals(113, clip.startTick());
+    }
+
+    @Test void quantizeEdgesKeepsTinyClipsPositiveAndValidatesGridAndIds() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 11, 5, 1, false, 0, 4, 1);
+        var lane = new Playlist(UUID.randomUUID(), "Tiny", List.of(clip));
+        var result = lane.quantizeEdges(java.util.Set.of(clip.id()), 120).clips().getFirst();
+        assertEquals(0, result.startTick());
+        assertEquals(1, result.lengthTicks());
+        assertEquals(1, result.fadeInTicks());
+        assertEquals(0, result.fadeOutTicks());
+        assertSame(lane, lane.quantizeEdges(java.util.Set.of(), 120));
+        assertThrows(IllegalArgumentException.class, () -> lane.quantizeEdges(java.util.Set.of(clip.id()), 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.quantizeEdges(java.util.Set.of(UUID.randomUUID()), 120));
+    }
+
+
 }
