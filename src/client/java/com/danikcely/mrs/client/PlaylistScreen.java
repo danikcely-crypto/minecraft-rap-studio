@@ -327,6 +327,7 @@ public final class PlaylistScreen extends Screen {
             g.text(font, String.format("%02d", bar + 1), x + 5, HEADER - 14, 0xFFB4BAC5, true);
         }
 
+        int right = width - 18;
         int cursorX = LABEL_WIDTH + (int) Math.round((editCursorTick - viewStartTick) * pixelsPerTick);
         if (cursorX >= LABEL_WIDTH && cursorX <= right) {
             g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);
@@ -515,6 +516,11 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (horizontalAmount != 0) {
+            long shift = Math.max(1, Math.round(960 / pixelsPerTick)) * (horizontalAmount > 0 ? -1 : 1);
+            viewStartTick = Math.max(0, viewStartTick + shift);
+            return true;
+        }
         long anchor = viewStartTick + Math.max(0, Math.round((mouseX - LABEL_WIDTH) / pixelsPerTick));
         pixelsPerTick = Math.max(0.012, Math.min(0.12, pixelsPerTick * (verticalAmount > 0 ? 1.2 : 0.833333)));
         viewStartTick = Math.max(0, anchor - Math.round((mouseX - LABEL_WIDTH) / pixelsPerTick));
