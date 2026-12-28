@@ -68,6 +68,45 @@ class WavFileWriterTest {
                 java.util.Arrays.copyOfRange(bytes, 44, 50));
     }
 
+    @Test void ditheredIntegerExportsUseDeterministicTpdfNoise() throws Exception {
+        float[] silence = new float[4096];
+        Path pcm16a = directory.resolve("dither16-a.wav");
+        Path pcm16b = directory.resolve("dither16-b.wav");
+        WavFileWriter.writePcm16Dithered(pcm16a, silence, 44100, 1);
+        WavFileWriter.writePcm16Dithered(pcm16b, silence, 44100, 1);
+        byte[] bytes16 = Files.readAllBytes(pcm16a);
+        assertArrayEquals(bytes16, Files.readAllBytes(pcm16b), "Dither must be reproducible for identical inputs");
+        ByteBuffer pcm16 = ByteBuffer.wrap(bytes16).order(ByteOrder.LITTLE_ENDIAN);
+        boolean has16Noise = false;
+        for (int i = 0; i < silence.length; i++) has16Noise |= pcm16.getShort(44 + i * 2) != 0;
+        assertTrue(has16Noise, "TPDF dither should decorrelate quantization from digital silence");
+
+        Path pcm24a = directory.resolve("dither24-a.wav");
+        Path pcm24b = directory.resolve("dither24-b.wav");
+        WavFileWriter.writePcm24Dithered(pcm24a, silence, 44100, 1);
+        WavFileWriter.writePcm24Dithered(pcm24b, silence, 44100, 1);
+        byte[] bytes24 = Files.readAllBytes(pcm24a);
+        assertArrayEquals(bytes24, Files.readAllBytes(pcm24b));
+        boolean has24Noise = false;
+        for (int i = 44; i < bytes24.length; i++) has24Noise |= bytes24[i] != 0;
+        assertTrue(has24Noise);
+    }
+
+    @Test void ditheredIntegerExportStillRespectsFullScaleBounds() throws Exception {
+        Path pcm16File = directory.resolve("dithered-clipped16.wav");
+        WavFileWriter.writePcm16Dithered(pcm16File, new float[]{-1.0f, 1.0f}, 44100, 1);
+        ByteBuffer pcm16 = ByteBuffer.wrap(Files.readAllBytes(pcm16File)).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(Short.MIN_VALUE, pcm16.getShort(44));
+        assertTrue(pcm16.getShort(46) > 32000);
+
+        Path pcm24File = directory.resolve("dithered-clipped24.wav");
+        WavFileWriter.writePcm24Dithered(pcm24File, new float[]{-1.0f, 1.0f}, 44100, 1);
+        byte[] bytes = Files.readAllBytes(pcm24File);
+        int negative = (bytes[44] & 0xFF) | ((bytes[45] & 0xFF) << 8) | (bytes[46] << 16);
+        int positive = (bytes[47] & 0xFF) | ((bytes[48] & 0xFF) << 8) | (bytes[49] << 16);
+        assertEquals(-8_388_608, negative);
+        assertTrue(positive > 8_300_000);
+    }
     @Test void rejectsNonFiniteSamplesForIntegerFormats() {
         assertThrows(IllegalArgumentException.class, () -> WavFileWriter.writePcm16(
                 directory.resolve("bad.wav"), new float[]{Float.NaN}, 44100, 1));
