@@ -15,6 +15,9 @@ public final class PcmTransport implements AudioRenderSource {
     private final AtomicLong cursor = new AtomicLong();
     private final StereoLevelMeter levelMeter;
     private volatile boolean playing;
+    private volatile boolean loopEnabled;
+    private volatile long loopStartFrame;
+    private volatile long loopEndFrame;
 
     public PcmTransport(float[] interleavedStereoPcm) {
         this(interleavedStereoPcm, 44100);
@@ -32,7 +35,12 @@ public final class PcmTransport implements AudioRenderSource {
     }
 
     public void play() {
-        if (cursor.get() >= frameCount()) cursor.set(0);
+        long position = cursor.get();
+        if (loopEnabled) {
+            if (position < loopStartFrame || position >= loopEndFrame) cursor.set(loopStartFrame);
+        } else if (position >= frameCount()) {
+            cursor.set(0);
+        }
         playing = true;
     }
 
@@ -53,8 +61,26 @@ public final class PcmTransport implements AudioRenderSource {
     public long positionFrames() { return cursor.get(); }
     public long frameCount() { return pcm.length / 2L; }
     public boolean isPlaying() { return playing; }
+    public boolean isLoopEnabled() { return loopEnabled; }
+    public long loopStartFrame() { return loopStartFrame; }
+    public long loopEndFrame() { return loopEndFrame; }
     public StereoLevelMeter.Snapshot levels() { return levelMeter.snapshot(); }
-    @Override public boolean isFinished() { return cursor.get() >= frameCount(); }
+    @Override public boolean isFinished() { return !loopEnabled && cursor.get() >= frameCount(); }
+
+    /** Enables a half-open loop region [startFrame, endFrame). */
+    public void setLoopRegion(long startFrame, long endFrame) {
+        if (startFrame < 0 || endFrame <= startFrame || endFrame > frameCount())
+            throw new IllegalArgumentException("Loop region must be a non-empty range inside the PCM buffer.");
+        loopStartFrame = startFrame;
+        loopEndFrame = endFrame;
+        loopEnabled = true;
+        long position = cursor.get();
+        if (position < startFrame || position >= endFrame) cursor.set(startFrame);
+    }
+
+    public void clearLoopRegion() {
+        loopEnabled = false;
+    }
 
     @Override
     public void render(float[] output, int frameCount) {
@@ -62,21 +88,38 @@ public final class PcmTransport implements AudioRenderSource {
         if (frameCount < 0 || (long) output.length < (long) frameCount * 2)
             throw new IllegalArgumentException("Output buffer is too small for stereo frames.");
         Arrays.fill(output, 0, frameCount * 2, 0.0f);
-        if (!playing || frameCount == 0) return;
+        if (playing && frameCount > 0) {
+            int writtenFrames = 0;
+            while (writtenFrames < frameCount && playing) {
+                boolean looping = loopEnabled;
+                long start = cursor.get();
+                long loopStart = loopStartFrame;
+                long loopEnd = loopEndFrame;
+                if (looping && (start < loopStart || start >= loopEnd)) {
+                    if (!cursor.compareAndSet(start, loopStart)) continue;
+                    start = loopStart;
+                }
 
-        long start = cursor.get();
-        long available = Math.max(0, this.frameCount() - start);
-        int copiedFrames = (int) Math.min(frameCount, available);
-        if (copiedFrames > 0) {
-            System.arraycopy(pcm, Math.toIntExact(start * 2), output, 0, copiedFrames * 2);
-            // Do not overwrite a seek/stop performed concurrently by the UI thread.
-            if (cursor.compareAndSet(start, start + copiedFrames)
-                    && start + copiedFrames >= this.frameCount()) {
-                playing = false;
+                long limit = looping ? loopEnd : this.frameCount();
+                long available = Math.max(0, limit - start);
+                if (available == 0) {
+                    if (looping) {
+                        cursor.compareAndSet(start, loopStart);
+                        continue;
+                    }
+                    playing = false;
+                    break;
+                }
+
+                int copiedFrames = (int) Math.min(frameCount - writtenFrames, available);
+                int sourceOffset = Math.toIntExact(start * 2);
+                int outputOffset = writtenFrames * 2;
+                System.arraycopy(pcm, sourceOffset, output, outputOffset, copiedFrames * 2);
+                // Do not overwrite a seek/stop performed concurrently by the UI thread.
+                if (!cursor.compareAndSet(start, start + copiedFrames)) break;
+                writtenFrames += copiedFrames;
+                if (!loopEnabled && start + copiedFrames >= this.frameCount()) playing = false;
             }
-        } else if (cursor.compareAndSet(start, start)) {
-            // The snapshot was still current and already at EOF.
-            playing = false;
         }
         levelMeter.process(output, frameCount);
     }
