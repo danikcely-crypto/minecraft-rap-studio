@@ -2,24 +2,39 @@
 
 ## Sprint 0 — Foundation
 - [x] Fabric common/client entrypoints
-- [x] Minecraft-independent project model
+- [x] Minecraft-independent project, track and clip models
 - [x] Musical timeline base (960 PPQ)
-- [x] Unit tests for timeline calculations
-- [ ] Verify builds on Windows, Linux and macOS
-- [ ] Add Gradle wrapper and CI
+- [x] MIDI note and pattern models
+- [x] Step-sequencer data model
+- [x] Playlist arrangement model and edit operations
+- [x] Automation lanes and interpolation
+- [x] Bounded undo/redo command history
+- [x] Audio API contracts
+- [x] Initial unit tests
+- [ ] Verify Gradle build on JDK 25
+- [ ] Add Gradle wrapper binaries and verify CI
 
 ## Sprint 1 — DAW Core
-- [ ] Versioned `.mcrap` project container
-- [ ] Track and clip editing operations
-- [ ] Undo/redo command history
-- [ ] Playlist timeline model
-- [ ] Pattern and MIDI note model
+- [ ] Versioned `.mcrap` archive serializer and loader
+- [ ] Project migration and recovery
+- [ ] Command implementations for every editor operation
+- [ ] Pattern/clip linking and arrangement model integration
+- [ ] Tempo map and time-signature changes
+- [ ] MIDI import/export
 
 ## Sprint 2 — Studio UI
 - [ ] Studio screen shell and resizable panels
 - [ ] Playlist
 - [ ] Piano Roll
 - [ ] Step Sequencer
+- [ ] Mixer and browser panels
+
+## Sprint 3 — Audio
+- [ ] Native audio backend and device enumeration
+- [ ] Audio callback and scheduler
+- [ ] Sampler and built-in instruments
+- [ ] Mixer graph and DSP effects
+- [ ] Recording and export
 
 ## Later
-Audio engine, recording, mixer, instruments, effects, VST3, multiplayer, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
+VST3, multiplayer collaboration, Simple Voice Chat integration, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
