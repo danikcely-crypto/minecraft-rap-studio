@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * Reusable deterministic stereo channel processing for live and offline render paths.
- * Send routing is intentionally handled by the mixer graph, not by this channel stage.
+ * Send routing is modeled by MixerState but is not executed by this channel stage.
  */
 public final class MixerAudioProcessor {
     private MixerAudioProcessor() {}
