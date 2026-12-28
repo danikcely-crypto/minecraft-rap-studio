@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 
 /** Offline stereo WAV export for one playlist rendered through the selected sampler instrument. */
 public final class DawAudioExporter {
-    public enum WavFormat { FLOAT32, PCM16, PCM24 }
+    public enum WavFormat { FLOAT32, PCM16, PCM24, PCM16_DITHERED, PCM24_DITHERED }
 
     public static final int DEFAULT_SAMPLE_RATE = 44100;
     private static final int DEFAULT_MAX_VOICES = 64;
@@ -138,6 +138,8 @@ public final class DawAudioExporter {
             case FLOAT32 -> WavFileWriter.writeFloat32(output, rendered, DEFAULT_SAMPLE_RATE, 2);
             case PCM16 -> WavFileWriter.writePcm16(output, rendered, DEFAULT_SAMPLE_RATE, 2);
             case PCM24 -> WavFileWriter.writePcm24(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+            case PCM16_DITHERED -> WavFileWriter.writePcm16Dithered(output, rendered, DEFAULT_SAMPLE_RATE, 2);
+            case PCM24_DITHERED -> WavFileWriter.writePcm24Dithered(output, rendered, DEFAULT_SAMPLE_RATE, 2);
         }
     }
 
