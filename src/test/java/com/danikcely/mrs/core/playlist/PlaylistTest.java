@@ -114,15 +114,15 @@ class PlaylistTest {
         assertEquals(1, lane.clips().size(), "Original playlist remains unchanged");
     }
 
-    @Test void splitInsideFadeOutKeepsBothRemainingFadeSegments() {
+    @Test void splitInsideFadeRegionsIsRejectedToAvoidEnvelopeDiscontinuity() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000,
                 1.0, false, 0, 100, 400);
-        var split = new Playlist(UUID.randomUUID(), "Fade split", List.of(clip))
-                .splitAt(clip.id(), 800);
-        assertEquals(300, split.clips().get(0).fadeOutTicks());
-        assertEquals(200, split.clips().get(1).fadeOutTicks());
-        assertEquals(100, split.clips().get(0).fadeInTicks());
-        assertEquals(0, split.clips().get(1).fadeInTicks());
+        var lane = new Playlist(UUID.randomUUID(), "Fade split", List.of(clip));
+        assertThrows(IllegalArgumentException.class, () -> lane.splitAt(clip.id(), 50));
+        assertThrows(IllegalArgumentException.class, () -> lane.splitAt(clip.id(), 800));
+        var valid = lane.splitAt(clip.id(), 500);
+        assertEquals(100, valid.clips().get(0).fadeInTicks());
+        assertEquals(400, valid.clips().get(1).fadeOutTicks());
     }
 
     @Test void splitRejectsPointsOutsideClip() {
