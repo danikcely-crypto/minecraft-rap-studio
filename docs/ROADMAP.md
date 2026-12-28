@@ -56,7 +56,8 @@
 - [ ] Mixer graph execution and DSP effects
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
-- [ ] Recording, PCM16/PCM24 WAV and complete multi-track/stem export workflow
+- [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
+- [ ] Recording, PCM16/PCM24 WAV and per-lane instrument assignment
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
@@ -153,7 +154,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Write normalized stereo/mono float PCM as 32-bit IEEE-float WAV
 - [x] Validate RIFF size, channel count, sample rate and finite PCM values
 - [x] Atomic destination replacement where supported
-- [ ] PCM16/PCM24 WAV and complete Playlist/stem export workflow
+- [x] Per-lane stem export service and Studio action
+- [ ] PCM16/PCM24 WAV and per-lane instrument assignment
 
 
 ### Playlist rendering
