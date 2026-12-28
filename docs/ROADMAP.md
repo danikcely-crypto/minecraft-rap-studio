@@ -3,6 +3,7 @@
 ## Sprint 0 — Foundation
 - [x] Fabric common/client entrypoints
 - [x] Minecraft-independent project, track and clip models
+- [x] Immutable project and track editing operations
 - [x] Musical timeline base (960 PPQ)
 - [x] MIDI note and pattern models
 - [x] Step-sequencer data model
