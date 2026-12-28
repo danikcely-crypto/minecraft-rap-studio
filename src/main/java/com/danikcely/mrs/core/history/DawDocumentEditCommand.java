@@ -126,6 +126,12 @@ public final class DawDocumentEditCommand implements UndoableCommand {
                 playlist -> playlist.setMuted(clipId, muted));
     }
 
+    public static DawDocumentEditCommand splitPlaylistClip(DawDocumentState state,
+            UUID playlistId, UUID clipId, long timelineTick) {
+        return editPlaylist("Split playlist clip", state, playlistId,
+                playlist -> playlist.splitAt(clipId, timelineTick));
+    }
+
     public static DawDocumentEditCommand duplicatePlaylistClip(DawDocumentState state,
             UUID playlistId, UUID clipId, long newStartTick) {
         return editPlaylist("Duplicate playlist clip", state, playlistId,
