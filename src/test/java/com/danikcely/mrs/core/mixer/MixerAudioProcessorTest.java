@@ -42,7 +42,7 @@ class MixerAudioProcessorTest {
         assertArrayEquals(new float[]{0, 0}, audio);
     }
 
-    @Test void masterBusAppliesGainMuteAndSoloState() {
+    @Test void masterBusAppliesGainAndMuteWithoutReapplyingSoloFiltering() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
         MixerChannel master = new MixerChannel(masterId, "Master", 0.25, 0, false, false, List.of());
@@ -58,9 +58,10 @@ class MixerAudioProcessorTest {
         assertArrayEquals(new float[]{0, 0}, silence);
 
         MixerState insertSolo = state.replaceChannel(insert.withSolo(true));
-        float[] soloSilence = {0.8f, -0.8f};
-        MixerAudioProcessor.processMasterStereo(soloSilence, insertSolo);
-        assertArrayEquals(new float[]{0, 0}, soloSilence);
+        float[] soloMix = {0.8f, -0.8f};
+        MixerAudioProcessor.processMasterStereo(soloMix, insertSolo);
+        assertArrayEquals(new float[]{0.8f, -0.8f}, soloMix,
+                "Solo filtering happens at the lane stage, not again on the master bus");
     }
 
     @Test void clampsOutputAndRejectsOddBufferLength() {
