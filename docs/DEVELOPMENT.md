@@ -13,10 +13,17 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 ## MIDI interchange
 - `MidiFileIO` reads and writes Standard MIDI File type 1.
 - Imported PPQ timing is converted into the DAW's 960-PPQ tick domain.
-- The initial tempo event is imported and exported.
-- MIDI note-on velocity, channel, pitch, start and duration are preserved for supported note events.
+- Pattern export preserves note velocity, channel, pitch, start and duration.
+- Full-session export writes a conductor track with tempo-map changes and time signature, plus one MIDI track per Playlist lane.
+- Arrangement export applies clip offsets, source trims and mute state; note-off events sort before note-on events at equal ticks.
 - SMPTE-timed MIDI files are rejected because their timebase is not musical PPQ.
-- Current interchange is pattern-level: it does not yet preserve multiple patterns, arrangement clips, tempo changes after tick zero, time signatures, markers, controllers, pitch bend, program changes or plugin state.
+- Controllers, pitch bend, program changes, markers, plugin state and audio clip interchange remain unsupported.
+
+## WAV export
+- `DawAudioExporter` renders one Playlist lane through a selected sampler instrument to stereo 44.1 kHz 32-bit float WAV.
+- Stem export writes one WAV per audible Playlist lane into a destination folder; muted and silent lanes are skipped.
+- The current stem action applies the first sampler instrument to every lane because per-lane instrument assignment is not implemented.
+- Export runs asynchronously from the Studio screen. PCM16/PCM24, mixed master output, audio clips and DSP mixer processing remain future work.
 
 ## Known incomplete areas
 - Native audio backend, actual playback, recording and VST3 host are not implemented.
