@@ -143,6 +143,30 @@ class MixerGraphProcessorTest {
         assertEquals(1.0f, output[(44100 - 1) * 2], 0.002f);
     }
 
+    @Test void automationTimelineFollowsTempoChangesInSeconds() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        MixerState state = new MixerState(List.of(master, insert), masterId);
+        AutomationLane volume = new AutomationLane(UUID.randomUUID(), "Tempo-aware volume",
+                MixerAutomation.targetKey(insertId, MixerAutomation.Parameter.VOLUME), CurveType.LINEAR,
+                List.of(new AutomationPoint(0, 0), new AutomationPoint(1440, 1)));
+        float[] input = new float[44100 * 2];
+        java.util.Arrays.fill(input, 1.0f);
+
+        var tempo = new com.danikcely.mrs.core.time.TempoMap(List.of(
+                new com.danikcely.mrs.core.time.TempoChange(0, 120),
+                new com.danikcely.mrs.core.time.TempoChange(960, 60)));
+        float[] output = MixerGraphProcessor.mix(state, Map.of(insertId, input), 44100.0,
+                tempo, List.of(volume));
+
+        assertEquals(2.0 / 3.0, output[22050 * 2], 0.003,
+                "After 0.5 seconds the 120 BPM section should reach tick 960");
+        assertEquals(1.0, output[(44100 - 1) * 2], 0.003,
+                "After another 0.5 seconds at 60 BPM the timeline should reach tick 1440");
+    }
+
     @Test void appliesPanAutomationAndClampsOutOfRangeValues() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
