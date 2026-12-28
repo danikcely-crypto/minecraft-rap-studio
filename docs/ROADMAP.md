@@ -157,3 +157,15 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Independent sampler voice pool per clip instance
 - [x] Missing source and out-of-range clip validation with tests
 - [ ] Multi-track instrument assignment, audio clips, mixer DSP/routing and live transport
+
+
+### Desktop audio output
+
+- [x] Audio render-source API separated from device output
+- [x] Java Sound output-device discovery and PCM streaming worker
+- [x] Signed 16/24/32-bit PCM conversion and output format validation
+- [x] Unit tests for PCM encoding and format construction
+- [ ] Lock-free real-time command queue and callback-safe DSP processing
+- [ ] Audio input/recording and microphone monitoring
+- [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
+- [ ] Playback controls and live transport integration with the Minecraft studio UI
