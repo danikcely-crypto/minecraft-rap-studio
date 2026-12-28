@@ -79,8 +79,11 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return replace(clipId, clip -> {
             if (ticks >= clip.lengthTicks())
                 throw new IllegalArgumentException("Trim must leave a positive clip length.");
+            long newLength = clip.lengthTicks() - ticks;
+            long fadeIn = Math.min(clip.fadeInTicks(), newLength);
+            long fadeOut = Math.max(0, Math.min(clip.fadeOutTicks() - ticks, newLength - fadeIn));
             return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
-                    clip.lengthTicks() - ticks, clip.gain(), clip.muted(), clip.sourceOffsetTicks());
+                    newLength, clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
         });
     }
 

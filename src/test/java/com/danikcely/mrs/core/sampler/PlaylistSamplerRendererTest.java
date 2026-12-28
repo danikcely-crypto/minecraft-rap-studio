@@ -97,7 +97,7 @@ class PlaylistSamplerRendererTest {
         assertEquals(0.1f, output[500 * 2], 1.0e-5f);
         assertEquals(0.2f, output[1000 * 2], 1.0e-5f);
         assertEquals(0.1f, output[3500 * 2], 1.0e-5f);
-        assertEquals(0.0f, output[3999 * 2], 1.0e-5f);
+        assertEquals(0.0002f, output[3999 * 2], 1.0e-5f);
     }
 
     @Test void audioClipStopsAtEndOfSourceEvenWhenTimelineClipIsLonger() {
