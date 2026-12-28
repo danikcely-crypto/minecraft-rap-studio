@@ -93,6 +93,13 @@ public final class DawAudioSession implements DawPlaybackController.Session {
         engine.stop();
     }
 
+    @Override
+    public synchronized void seek(long frame) {
+        ensureOpen();
+        transport.seek(frame);
+        engine.stop();
+    }
+
     public long positionFrames() { return transport.positionFrames(); }
     public long frameCount() { return transport.frameCount(); }
     public boolean isPlaying() { return transport.isPlaying(); }
