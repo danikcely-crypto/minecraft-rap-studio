@@ -2,6 +2,7 @@ package com.danikcely.mrs.core.persistence;
 
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.sampler.AdsrEnvelope;
 import com.danikcely.mrs.core.sampler.SampleAsset;
 import com.danikcely.mrs.core.sampler.SampleFormat;
@@ -70,6 +71,20 @@ class ProjectArchiveTest {
 
         assertEquals(original.sampleLibrary(), loaded.sampleLibrary());
         assertArrayEquals(sampleBytes, Files.readAllBytes(samplePath));
+    }
+
+
+    @Test void savesAndLoadsPerPlaylistInstrumentAssignments() throws IOException {
+        UUID instrumentId = UUID.randomUUID();
+        var instrument = new SamplerInstrument(instrumentId, "808", List.of());
+        var lane = new Playlist(UUID.randomUUID(), "Bass", List.of()).withInstrument(instrumentId);
+        var original = DawDocument.empty("Routing")
+                .addSamplerInstrument(instrument)
+                .addPlaylist(lane);
+        Path archive = tempDir.resolve("routing.mcrap");
+        ProjectArchive.save(archive, original);
+        var loaded = ProjectArchive.load(archive);
+        assertEquals(instrumentId, loaded.playlist(lane.id()).instrumentId());
     }
 
     @Test void rejectsPathTraversalEntries() throws IOException {
