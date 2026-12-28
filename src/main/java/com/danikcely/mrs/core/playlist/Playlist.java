@@ -184,6 +184,18 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
                 clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
+    /** Multiplies every clip's gain by the same factor, clamped to the supported range. */
+    public Playlist adjustAllGain(double multiplier) {
+        if (!Double.isFinite(multiplier) || multiplier < 0)
+            throw new IllegalArgumentException("Gain multiplier must be finite and non-negative.");
+        if (clips.isEmpty() || multiplier == 1.0) return this;
+        return new Playlist(id, name, clips.stream().map(clip -> new PlaylistClip(
+                clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                Math.max(0.0, Math.min(4.0, clip.gain() * multiplier)),
+                clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks()
+        )).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Sets every clip in this lane to the same mute state without changing clip data. */
     public Playlist setAllMuted(boolean muted) {
         if (clips.isEmpty() || clips.stream().allMatch(clip -> clip.muted() == muted)) return this;
