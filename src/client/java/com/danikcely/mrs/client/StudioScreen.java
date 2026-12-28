@@ -512,9 +512,9 @@ public final class StudioScreen extends Screen {
                 + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
                 Math.max(220, this.width - 300), 28, 0xFF858A96, false);
 
-        drawWorkspaceGroup(graphics, 18, 44, this.width - 36, 48, "PROJECT  /  TRANSPORT");
-        drawWorkspaceGroup(graphics, 18, 108, this.width - 36, 48, "ARRANGEMENT  /  EDITORS");
-        drawWorkspaceGroup(graphics, 18, 172, this.width - 36, 48, "INSTRUMENTS  /  EXPORT");
+        drawWorkspaceGroup(graphics, 18, 44, this.width - 36, 56, "PROJECT  /  TRANSPORT");
+        drawWorkspaceGroup(graphics, 18, 108, this.width - 36, 56, "ARRANGEMENT  /  EDITORS");
+        drawWorkspaceGroup(graphics, 18, 172, this.width - 36, 56, "INSTRUMENTS  /  EXPORT");
         drawTransportMetrics(graphics);
 
         int panelTop = 258;
