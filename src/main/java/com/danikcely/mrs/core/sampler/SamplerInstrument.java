@@ -10,7 +10,7 @@ public record SamplerInstrument(UUID id, String name, List<SampleRegion> regions
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(regions, "regions");
-        Objects.requireNonNull(envelope, "envelope");
+        envelope = envelope == null ? AdsrEnvelope.DEFAULT : envelope;
         if (name.isBlank()) throw new IllegalArgumentException("Instrument name cannot be blank.");
         regions = List.copyOf(regions);
         if (regions.stream().map(SampleRegion::id).distinct().count() != regions.size())
