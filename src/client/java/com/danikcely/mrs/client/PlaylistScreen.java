@@ -525,11 +525,9 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 try {
                     long duplicateStart = selected.endTick();
-                    DawDocument before = state.get();
-                    DawDocument after = before.replacePlaylist(
-                            before.playlist(playlistId).duplicate(activeClip, duplicateStart));
-                    history.execute(new DawDocumentEditCommand("Duplicate Playlist clip", state, before, after));
-                    activeClip = after.playlist(playlistId).clips().stream()
+                    history.execute(DawDocumentEditCommand.duplicatePlaylistClip(
+                            state, playlistId, activeClip, duplicateStart));
+                    activeClip = state.get().playlist(playlistId).clips().stream()
                             .filter(clip -> clip.startTick() == duplicateStart
                                     && clip.sourceId().equals(selected.sourceId()))
                             .max(java.util.Comparator.comparingLong(PlaylistClip::startTick))
@@ -545,10 +543,8 @@ public final class PlaylistScreen extends Screen {
             PlaylistClip selected = state.get().playlist(playlistId).clips().stream()
                     .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
             if (selected != null) {
-                DawDocument before = state.get();
-                DawDocument after = before.replacePlaylist(
-                        before.playlist(playlistId).setMuted(activeClip, !selected.muted()));
-                history.execute(new DawDocumentEditCommand("Toggle Playlist clip mute", state, before, after));
+                history.execute(DawDocumentEditCommand.setPlaylistClipMuted(
+                        state, playlistId, activeClip, !selected.muted()));
                 status = selected.muted() ? "Clip unmuted" : "Clip muted";
             }
             return true;
