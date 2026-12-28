@@ -17,6 +17,7 @@ Implemented:
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
+- Immutable Step Sequencer editing operations: toggle, set velocity, replace events and clear patterns.
 - Mixer channel model with volume, pan, mute/solo and validated send routing.
 - Audio-device/format API contracts (no native audio backend yet).
 - Unit tests for core validation and behavior.
