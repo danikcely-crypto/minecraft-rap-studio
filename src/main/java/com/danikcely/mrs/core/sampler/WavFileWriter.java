@@ -8,7 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/** Writes interleaved normalized float PCM as a standards-compliant 32-bit IEEE-float WAV file. */
+/** Writes normalized interleaved PCM to standards-compliant classic RIFF/WAV files. */
 public final class WavFileWriter {
     private static final long MAX_RIFF_BYTES = 0xFFFF_FFFFL;
 
@@ -16,6 +16,25 @@ public final class WavFileWriter {
 
     public static void writeFloat32(Path destination, float[] interleaved, int sampleRate, int channels)
             throws IOException {
+        validate(destination, interleaved, sampleRate, channels);
+        write(destination, interleaved, sampleRate, channels, 32, true);
+    }
+
+    /** Writes signed little-endian 16-bit integer PCM without adding dither. */
+    public static void writePcm16(Path destination, float[] interleaved, int sampleRate, int channels)
+            throws IOException {
+        validate(destination, interleaved, sampleRate, channels);
+        write(destination, interleaved, sampleRate, channels, 16, false);
+    }
+
+    /** Writes signed little-endian packed 24-bit integer PCM without adding dither. */
+    public static void writePcm24(Path destination, float[] interleaved, int sampleRate, int channels)
+            throws IOException {
+        validate(destination, interleaved, sampleRate, channels);
+        write(destination, interleaved, sampleRate, channels, 24, false);
+    }
+
+    private static void validate(Path destination, float[] interleaved, int sampleRate, int channels) {
         if (destination == null || interleaved == null)
             throw new IllegalArgumentException("Destination and PCM data are required.");
         if (sampleRate < 8000 || sampleRate > 384000)
@@ -24,14 +43,19 @@ public final class WavFileWriter {
             throw new IllegalArgumentException("WAV output must be mono or stereo.");
         if (interleaved.length == 0 || interleaved.length % channels != 0)
             throw new IllegalArgumentException("PCM data must contain complete non-empty frames.");
-        long dataBytes = (long) interleaved.length * Float.BYTES;
-        long riffBytes = 36L + dataBytes;
-        if (riffBytes > MAX_RIFF_BYTES)
-            throw new IOException("PCM data exceeds the classic RIFF/WAV 4 GiB limit.");
         for (float sample : interleaved) {
             if (!Float.isFinite(sample))
                 throw new IllegalArgumentException("PCM data contains a non-finite sample.");
         }
+    }
+
+    private static void write(Path destination, float[] interleaved, int sampleRate, int channels,
+                              int bitsPerSample, boolean floatingPoint) throws IOException {
+        int bytesPerSample = bitsPerSample / 8;
+        long dataBytes = (long) interleaved.length * bytesPerSample;
+        long riffBytes = 36L + dataBytes;
+        if (riffBytes > MAX_RIFF_BYTES)
+            throw new IOException("PCM data exceeds the classic RIFF/WAV 4 GiB limit.");
 
         Path absolute = destination.toAbsolutePath().normalize();
         Path parent = absolute.getParent();
@@ -47,23 +71,35 @@ public final class WavFileWriter {
                 header.put(new byte[]{'W','A','V','E'});
                 header.put(new byte[]{'f','m','t',' '});
                 header.putInt(16);
-                header.putShort((short) 3); // WAVE_FORMAT_IEEE_FLOAT
+                header.putShort((short) (floatingPoint ? 3 : 1));
                 header.putShort((short) channels);
                 header.putInt(sampleRate);
-                header.putInt(Math.multiplyExact(sampleRate, channels * Float.BYTES));
-                header.putShort((short) (channels * Float.BYTES));
-                header.putShort((short) 32);
+                header.putInt(Math.multiplyExact(sampleRate, channels * bytesPerSample));
+                header.putShort((short) (channels * bytesPerSample));
+                header.putShort((short) bitsPerSample);
                 header.put(new byte[]{'d','a','t','a'});
                 header.putInt((int) dataBytes);
                 output.write(header.array());
 
                 ByteBuffer block = ByteBuffer.allocate(64 * 1024).order(ByteOrder.LITTLE_ENDIAN);
-                for (float sample : interleaved) {
-                    if (block.remaining() < Float.BYTES) {
+                for (float value : interleaved) {
+                    float sample = Math.max(-1.0f, Math.min(1.0f, value));
+                    if (block.remaining() < bytesPerSample) {
                         output.write(block.array(), 0, block.position());
                         block.clear();
                     }
-                    block.putFloat(Math.max(-1.0f, Math.min(1.0f, sample)));
+                    if (floatingPoint) {
+                        block.putFloat(sample);
+                    } else if (bitsPerSample == 16) {
+                        int pcm = sample <= -1.0f ? Short.MIN_VALUE
+                                : Math.round(sample * Short.MAX_VALUE);
+                        block.putShort((short) pcm);
+                    } else {
+                        int pcm = sample <= -1.0f ? -8_388_608 : Math.round(sample * 8_388_607.0f);
+                        block.put((byte) pcm);
+                        block.put((byte) (pcm >>> 8));
+                        block.put((byte) (pcm >>> 16));
+                    }
                 }
                 if (block.position() > 0) output.write(block.array(), 0, block.position());
             }
