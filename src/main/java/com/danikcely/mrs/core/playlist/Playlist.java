@@ -295,6 +295,21 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(replacementId, replacementName, copies, instrumentId, mixerChannelId);
     }
 
+    /** Creates a new lane containing independent copies of only the selected clips. */
+    public Playlist duplicateSelectionAs(UUID replacementId, String replacementName, Set<UUID> clipIds) {
+        Objects.requireNonNull(replacementId, "replacementId");
+        Objects.requireNonNull(replacementName, "replacementName");
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) throw new IllegalArgumentException("Select at least one clip to duplicate.");
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> copies = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .map(clip -> new PlaylistClip(UUID.randomUUID(), clip.sourceId(), clip.startTick(),
+                        clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                        clip.fadeInTicks(), clip.fadeOutTicks())).toList();
+        return new Playlist(replacementId, replacementName, copies, instrumentId, mixerChannelId);
+    }
+
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
         return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
