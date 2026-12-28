@@ -171,6 +171,86 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(id, name, clips, instrumentId, replacementChannelId);
     }
 
+
+    /** Moves the visible window within the source while keeping the arrangement position fixed. */
+    public Playlist slipSource(UUID clipId, long sourceDeltaTicks) {
+        if (sourceDeltaTicks == 0) return this;
+        return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                clip.lengthTicks(), clip.gain(), clip.muted(),
+                Math.addExact(clip.sourceOffsetTicks(), sourceDeltaTicks),
+                clip.fadeInTicks(), clip.fadeOutTicks()));
+    }
+
+    /** Sets the source offset without moving or resizing the arrangement clip. */
+    public Playlist setSourceOffset(UUID clipId, long sourceOffsetTicks) {
+        if (sourceOffsetTicks < 0) throw new IllegalArgumentException("Source offset cannot be negative.");
+        return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                clip.lengthTicks(), clip.gain(), clip.muted(), sourceOffsetTicks,
+                clip.fadeInTicks(), clip.fadeOutTicks()));
+    }
+
+    /** Moves a clip by a relative amount, rejecting timeline underflow and overflow. */
+    public Playlist nudge(UUID clipId, long deltaTicks) {
+        return replace(clipId, clip -> {
+            long nextStart = Math.addExact(clip.startTick(), deltaTicks);
+            if (nextStart < 0) throw new IllegalArgumentException("Clip start cannot be negative.");
+            return new PlaylistClip(clip.id(), clip.sourceId(), nextStart, clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        });
+    }
+
+    /** Applies a multiplicative gain adjustment while preserving the clip's other properties. */
+    public Playlist adjustGain(UUID clipId, double multiplier) {
+        if (!Double.isFinite(multiplier) || multiplier < 0.0)
+            throw new IllegalArgumentException("Gain multiplier must be finite and non-negative.");
+        return replace(clipId, clip -> new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(),
+                clip.lengthTicks(), clip.gain() * multiplier, clip.muted(), clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), clip.fadeOutTicks()));
+    }
+
+    /** Returns the clip with the greatest end tick, or zero for an empty lane. */
+    public long durationTicks() {
+        return clips.stream().mapToLong(PlaylistClip::endTick).max().orElse(0L);
+    }
+
+    /** Returns clips intersecting the half-open timeline interval [startTick, endTick). */
+    public List<PlaylistClip> clipsIntersecting(long startTick, long endTick) {
+        if (startTick < 0 || endTick < startTick)
+            throw new IllegalArgumentException("Invalid timeline query range.");
+        if (startTick == endTick) return List.of();
+        return clips.stream().filter(clip -> clip.startTick() < endTick && clip.endTick() > startTick).toList();
+    }
+
+    /** Returns clips whose timeline interval overlaps the supplied clip. */
+    public List<PlaylistClip> overlaps(PlaylistClip candidate) {
+        Objects.requireNonNull(candidate, "candidate");
+        return clips.stream().filter(clip -> !clip.id().equals(candidate.id())
+                && clip.startTick() < candidate.endTick() && clip.endTick() > candidate.startTick()).toList();
+    }
+
+    /** Returns a lane containing only clips intersecting the requested region, trimmed to its bounds. */
+    public Playlist region(long startTick, long endTick) {
+        if (startTick < 0 || endTick <= startTick)
+            throw new IllegalArgumentException("Invalid timeline region.");
+        var selected = new ArrayList<PlaylistClip>();
+        for (PlaylistClip clip : clipsIntersecting(startTick, endTick)) {
+            long clippedStart = Math.max(startTick, clip.startTick());
+            long clippedEnd = Math.min(endTick, clip.endTick());
+            long leftTrim = clippedStart - clip.startTick();
+            long rightTrim = clip.endTick() - clippedEnd;
+            long length = clippedEnd - clippedStart;
+            long fadeIn = Math.max(0, clip.fadeInTicks() - leftTrim);
+            long fadeOut = Math.max(0, clip.fadeOutTicks() - rightTrim);
+            fadeIn = Math.min(fadeIn, length);
+            fadeOut = Math.min(fadeOut, length - fadeIn);
+            selected.add(new PlaylistClip(UUID.randomUUID(), clip.sourceId(), clippedStart - startTick,
+                    length, clip.gain(), clip.muted(), Math.addExact(clip.sourceOffsetTicks(), leftTrim),
+                    fadeIn, fadeOut));
+        }
+        return new Playlist(id, name, selected, instrumentId, mixerChannelId);
+    }
+
     private Playlist replace(UUID clipId, java.util.function.UnaryOperator<PlaylistClip> edit) {
         Objects.requireNonNull(clipId, "clipId");
         boolean found = clips.stream().anyMatch(clip -> clip.id().equals(clipId));
