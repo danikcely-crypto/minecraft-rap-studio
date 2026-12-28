@@ -9,6 +9,9 @@ import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Sequence;
 import javax.sound.midi.ShortMessage;
 import javax.sound.midi.Track;
+import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.PlaylistClip;
+import com.danikcely.mrs.core.time.TempoMap;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Path;
@@ -126,6 +129,102 @@ public final class MidiFileIO {
             ShortMessage on = new ShortMessage();
             on.setMessage(ShortMessage.NOTE_ON, note.channel(), note.pitch(), note.velocity());
             track.add(new MidiEvent(on, note.startTick()));
+        }
+
+        if (MidiSystem.write(sequence, 1, file.toFile()) <= 0)
+            throw new IOException("No MIDI file writer is available for Standard MIDI File type 1.");
+    }
+
+    /**
+     * Exports a complete arrangement lane as a type-1 MIDI file. Clip trims and offsets
+     * are applied, muted clips are skipped, and all tempo-map changes are preserved.
+     */
+    public static void writePlaylist(Path file, Playlist playlist, Map<UUID, MidiPattern> patterns,
+                                     TempoMap tempoMap, int timeSignatureNumerator,
+                                     int timeSignatureDenominator)
+            throws IOException, InvalidMidiDataException {
+        Objects.requireNonNull(file, "file");
+        Objects.requireNonNull(playlist, "playlist");
+        Objects.requireNonNull(patterns, "patterns");
+        Objects.requireNonNull(tempoMap, "tempoMap");
+        if (timeSignatureNumerator < 1 || timeSignatureNumerator > 32
+                || timeSignatureDenominator < 1 || timeSignatureDenominator > 32
+                || (timeSignatureDenominator & (timeSignatureDenominator - 1)) != 0)
+            throw new IllegalArgumentException("Invalid time signature.");
+
+        Sequence sequence = new Sequence(Sequence.PPQ, PPQ);
+        Track conductor = sequence.createTrack();
+        MetaMessage trackName = new MetaMessage();
+        trackName.setMessage(0x03, "MRS Conductor".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "MRS Conductor".getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+        conductor.add(new MidiEvent(trackName, 0));
+
+        for (var change : tempoMap.changes()) {
+            int microsPerQuarter = (int) Math.round(60_000_000.0 / change.bpm());
+            MetaMessage tempo = new MetaMessage();
+            tempo.setMessage(0x51, new byte[] {
+                    (byte) (microsPerQuarter >>> 16),
+                    (byte) (microsPerQuarter >>> 8),
+                    (byte) microsPerQuarter
+            }, 3);
+            conductor.add(new MidiEvent(tempo, change.tick()));
+        }
+        int denominatorPower = Integer.numberOfTrailingZeros(timeSignatureDenominator);
+        MetaMessage signature = new MetaMessage();
+        signature.setMessage(0x58, new byte[] {
+                (byte) timeSignatureNumerator, (byte) denominatorPower, 24, 8
+        }, 4);
+        conductor.add(new MidiEvent(signature, 0));
+
+        Track arrangement = sequence.createTrack();
+        MetaMessage arrangementName = new MetaMessage();
+        byte[] nameBytes = playlist.name().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        arrangementName.setMessage(0x03, nameBytes, nameBytes.length);
+        arrangement.add(new MidiEvent(arrangementName, 0));
+
+        record NoteEvent(long tick, int priority, MidiNote note, boolean noteOn) {}
+        List<NoteEvent> events = new ArrayList<>();
+        for (PlaylistClip clip : playlist.clips()) {
+            if (clip.muted()) continue;
+            MidiPattern pattern = patterns.get(clip.sourceId());
+            if (pattern == null)
+                throw new IOException("Playlist clip references missing MIDI pattern: " + clip.sourceId());
+            long sourceStart = clip.sourceOffsetTicks();
+            long sourceEnd;
+            try {
+                sourceEnd = Math.addExact(sourceStart, clip.lengthTicks());
+            } catch (ArithmeticException exception) {
+                throw new IOException("Playlist clip source range exceeds supported MIDI tick range.", exception);
+            }
+            for (MidiNote note : pattern.notes()) {
+                long clippedStart = Math.max(note.startTick(), sourceStart);
+                long clippedEnd = Math.min(note.endTick(), sourceEnd);
+                if (clippedEnd <= clippedStart || note.velocity() == 0) continue;
+                long outputStart;
+                long outputEnd;
+                try {
+                    outputStart = Math.addExact(clip.startTick(), clippedStart - sourceStart);
+                    outputEnd = Math.addExact(clip.startTick(), clippedEnd - sourceStart);
+                } catch (ArithmeticException exception) {
+                    throw new IOException("Playlist note position exceeds supported MIDI tick range.", exception);
+                }
+                MidiNote clipped = new MidiNote(note.id(), note.pitch(), note.velocity(), note.channel(),
+                        outputStart, outputEnd - outputStart);
+                events.add(new NoteEvent(outputEnd, 0, clipped, false));
+                events.add(new NoteEvent(outputStart, 1, clipped, true));
+            }
+        }
+
+        events.sort(java.util.Comparator.comparingLong(NoteEvent::tick)
+                .thenComparingInt(NoteEvent::priority)
+                .thenComparingInt(event -> event.note().channel())
+                .thenComparingInt(event -> event.note().pitch()));
+        for (NoteEvent event : events) {
+            ShortMessage message = new ShortMessage();
+            MidiNote note = event.note();
+            message.setMessage(event.noteOn() ? ShortMessage.NOTE_ON : ShortMessage.NOTE_OFF,
+                    note.channel(), note.pitch(), event.noteOn() ? note.velocity() : 0);
+            arrangement.add(new MidiEvent(message, event.tick()));
         }
 
         if (MidiSystem.write(sequence, 1, file.toFile()) <= 0)
