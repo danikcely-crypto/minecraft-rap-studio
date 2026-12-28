@@ -113,10 +113,10 @@ public final class MixerScreen extends Screen {
         MixerChannel channel = mixer().channels().get(index);
         if (event.button() == 1) {
             if (channel.id().equals(mixer().masterChannelId())) {
-                status = "Master channel cannot be removed";
+                status = Component.translatable("ui.mrs.mixer.status.master_remove").getString();
             } else {
                 apply(mixer().removeChannel(channel.id()));
-                status = "Removed " + channel.name();
+                status = Component.translatable("ui.mrs.mixer.status.removed_channel", channel.name()).getString();
             }
             return true;
         }
@@ -126,7 +126,7 @@ public final class MixerScreen extends Screen {
             selectedEffectType = null;
             selectedSendChannelId = null;
             selectedSendTargetId = null;
-            status = "Selected " + channel.name() + " • adjust volume, pan, mute, solo or add effects";
+            status = Component.translatable("ui.mrs.mixer.status.selected_channel", channel.name()).getString();
             return true;
         }
         if (y >= TOP + index * ROW_HEIGHT + 41 && y < TOP + index * ROW_HEIGHT + 57) {
@@ -154,15 +154,15 @@ public final class MixerScreen extends Screen {
             selectedSendChannelId = null;
             selectedSendTargetId = null;
             if (channel.id().equals(mixer().masterChannelId())) {
-                status = "Master cannot create sends";
+                status = Component.translatable("ui.mrs.mixer.status.master_send").getString();
             } else if (channel.sends().isEmpty()) {
                 MixerSend send = new MixerSend(mixer().masterChannelId(), 0.5, false);
                 try {
                     apply(mixer().withSend(channel.id(), send));
                     selectedSendChannelId = channel.id();
                     selectedSendTargetId = send.targetChannelId();
-                    status = "Send to Master selected • +/- level • S pre/post • T target • R remove";
-                } catch (IllegalArgumentException exception) { status = "Send rejected: routing would create feedback"; }
+                    status = Component.translatable("ui.mrs.mixer.status.send_selected").getString();
+                } catch (IllegalArgumentException exception) { status = Component.translatable("ui.mrs.mixer.status.send_feedback").getString(); }
             } else {
                 MixerSend send = channel.sends().get(0);
                 selectedSendChannelId = channel.id();
@@ -217,12 +217,12 @@ public final class MixerScreen extends Screen {
 
     private void updateSelectedEffect(java.util.function.UnaryOperator<MixerEffect> update, String description) {
         MixerEffect current = selectedEffect();
-        if (current == null) { status = "Select an effect chip first"; return; }
+        if (current == null) { status = Component.translatable("ui.mrs.mixer.status.select_effect").getString(); return; }
         try {
             MixerEffect updated = update.apply(current);
             apply(mixer().replaceChannel(mixer().channel(selectedChannelId).replaceEffect(updated)));
             status = describeEffect(updated) + " • " + description;
-        } catch (IllegalArgumentException exception) { status = "Parameter limit reached"; }
+        } catch (IllegalArgumentException exception) { status = Component.translatable("ui.mrs.mixer.status.parameter_limit").getString(); }
     }
     private String describeEffect(MixerEffect effect) {
         String parameters = switch (effect.type()) {
@@ -235,7 +235,7 @@ public final class MixerScreen extends Screen {
     }
     private void adjustSelectedEffect(int key) {
         MixerEffect effect = selectedEffect();
-        if (effect == null) { status = "Select an effect chip first"; return; }
+        if (effect == null) { status = Component.translatable("ui.mrs.mixer.status.select_effect").getString(); return; }
         double direction = (key == 61 || key == 93 || key == 46) ? 1.0 : -1.0;
         if (key == 61 || key == 45) {
             double wet = Math.max(0.0, Math.min(1.0, effect.wet() + direction * 0.05));
@@ -257,13 +257,13 @@ public final class MixerScreen extends Screen {
 
     private void toggleSelectedEffectEnabled() {
         MixerEffect effect = selectedEffect();
-        if (effect == null) { status = "Select an effect chip first"; return; }
+        if (effect == null) { status = Component.translatable("ui.mrs.mixer.status.select_effect").getString(); return; }
         updateSelectedEffect(value -> value.withEnabled(!value.enabled()), effect.enabled() ? "bypassed" : "enabled");
     }
 
     private void removeSelectedEffect() {
         MixerEffect effect = selectedEffect();
-        if (effect == null) { status = "Select an effect chip first"; return; }
+        if (effect == null) { status = Component.translatable("ui.mrs.mixer.status.select_effect").getString(); return; }
         apply(mixer().replaceChannel(mixer().channel(selectedChannelId).withoutEffect(effect.id())));
         status = selectedEffectType.name() + " removed";
         selectedEffectType = null;
@@ -271,13 +271,13 @@ public final class MixerScreen extends Screen {
 
     private void moveSelectedEffect(int direction) {
         MixerEffect effect = selectedEffect();
-        if (effect == null) { status = "Select an effect chip first"; return; }
+        if (effect == null) { status = Component.translatable("ui.mrs.mixer.status.select_effect").getString(); return; }
         MixerChannel channel = mixer().channel(selectedChannelId);
         int index = channel.effects().indexOf(effect);
         int target = Math.max(0, Math.min(channel.effects().size() - 1, index + direction));
-        if (target == index) { status = "Effect is already at chain boundary"; return; }
+        if (target == index) { status = Component.translatable("ui.mrs.mixer.status.effect_boundary").getString(); return; }
         apply(mixer().replaceChannel(channel.moveEffect(effect.id(), target)));
-        status = "Effect moved to slot " + (target + 1);
+        status = Component.translatable("ui.mrs.mixer.status.effect_moved", target + 1).getString();
     }
     private MixerSend selectedSend() {
         if (selectedSendChannelId == null || selectedSendTargetId == null) return null;
@@ -295,7 +295,7 @@ public final class MixerScreen extends Screen {
 
     private void adjustSelectedSend(double delta) {
         MixerSend send = selectedSend();
-        if (send == null) { status = "Select a SEND button first"; return; }
+        if (send == null) { status = Component.translatable("ui.mrs.mixer.status.select_send").getString(); return; }
         double level = Math.max(0.0, Math.min(1.0, send.level() + delta));
         MixerSend updated = send.withLevel(level);
         apply(mixer().withSend(selectedSendChannelId, updated));
@@ -304,7 +304,7 @@ public final class MixerScreen extends Screen {
 
     private void toggleSelectedSendMode() {
         MixerSend send = selectedSend();
-        if (send == null) { status = "Select a SEND button first"; return; }
+        if (send == null) { status = Component.translatable("ui.mrs.mixer.status.select_send").getString(); return; }
         MixerSend updated = send.withPreFader(!send.preFader());
         apply(mixer().withSend(selectedSendChannelId, updated));
         status = describeSend(updated);
@@ -312,7 +312,7 @@ public final class MixerScreen extends Screen {
 
     private void cycleSelectedSendTarget() {
         MixerSend send = selectedSend();
-        if (send == null) { status = "Select a SEND button first"; return; }
+        if (send == null) { status = Component.translatable("ui.mrs.mixer.status.select_send").getString(); return; }
         MixerChannel source = mixer().channel(selectedSendChannelId);
         List<MixerChannel> candidates = mixer().channels().stream()
                 .filter(candidate -> !candidate.id().equals(selectedSendChannelId))
@@ -320,7 +320,7 @@ public final class MixerScreen extends Screen {
                         !other.targetChannelId().equals(send.targetChannelId())
                                 && other.targetChannelId().equals(candidate.id())))
                 .toList();
-        if (candidates.size() <= 1) { status = "No unused alternate send targets"; return; }
+        if (candidates.size() <= 1) { status = Component.translatable("ui.mrs.mixer.status.no_send_targets").getString(); return; }
         int current = 0;
         for (int i = 0; i < candidates.size(); i++) {
             if (candidates.get(i).id().equals(send.targetChannelId())) { current = i; break; }
@@ -332,14 +332,14 @@ public final class MixerScreen extends Screen {
             apply(updated);
             selectedSendTargetId = nextTarget;
             status = describeSend(selectedSend());
-        } catch (IllegalArgumentException exception) { status = "Target rejected: routing would create feedback"; }
+        } catch (IllegalArgumentException exception) { status = Component.translatable("ui.mrs.mixer.status.target_feedback").getString(); }
     }
 
     private void removeSelectedSend() {
         MixerSend send = selectedSend();
-        if (send == null) { status = "Select a SEND button first"; return; }
+        if (send == null) { status = Component.translatable("ui.mrs.mixer.status.select_send").getString(); return; }
         apply(mixer().withoutSend(selectedSendChannelId, send.targetChannelId()));
-        status = "Send removed";
+        status = Component.translatable("ui.mrs.mixer.status.send_removed").getString();
         selectedSendTargetId = null;
     }
     private void addChannel() {
@@ -348,7 +348,7 @@ public final class MixerScreen extends Screen {
         MixerChannel channel = new MixerChannel(id, "Insert " + number, 1.0, 0.0,
                 false, false, List.of());
         apply(mixer().addChannel(channel));
-        status = "Added " + channel.name();
+        status = Component.translatable("ui.mrs.mixer.status.added_channel", channel.name()).getString();
     }
 
     private void apply(MixerState updated) {
@@ -359,8 +359,8 @@ public final class MixerScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         int modifiers = event.modifiers();
-        if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = "Undo"; return true; }
-        if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = "Redo"; return true; }
+        if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = Component.translatable("ui.mrs.common.undo").getString(); return true; }
+        if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = Component.translatable("ui.mrs.common.redo").getString(); return true; }
         if (key == 65) { addChannel(); return true; }
         if (key == 66) { toggleSelectedEffectEnabled(); return true; }
         if (key == 88) { removeSelectedEffect(); return true; }
