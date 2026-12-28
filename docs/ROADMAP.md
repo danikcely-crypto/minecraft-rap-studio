@@ -33,7 +33,7 @@
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
 - [x] Step-sequencer event scheduling with probability and micro-timing
-- [x] Step pattern editing operations (toggle, velocity, replace, clear)
+- [x] Step pattern editing operations (toggle, velocity, probability, micro-timing, rotate, deterministic velocity humanize, replace, clear)
 - [x] Mixer routing model with send-cycle validation
 - [ ] Native audio backend and device enumeration
 - [ ] Audio callback and scheduler
