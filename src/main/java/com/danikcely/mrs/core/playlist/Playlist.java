@@ -7,9 +7,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** Immutable arrangement lane. Overlapping clips are allowed intentionally. */
-public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID instrumentId) {
+public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID instrumentId, UUID mixerChannelId) {
     public Playlist(UUID id, String name, List<PlaylistClip> clips) {
-        this(id, name, clips, null);
+        this(id, name, clips, null, null);
+    }
+
+    public Playlist(UUID id, String name, List<PlaylistClip> clips, UUID instrumentId) {
+        this(id, name, clips, instrumentId, null);
     }
 
     public Playlist {
@@ -28,7 +32,7 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
             throw new IllegalArgumentException("A clip with this ID already exists.");
         var updated = new ArrayList<>(clips);
         updated.add(clip);
-        return new Playlist(id, name, updated, instrumentId);
+        return new Playlist(id, name, updated, instrumentId, mixerChannelId);
     }
 
     public Playlist remove(UUID clipId) {
@@ -96,7 +100,12 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
 
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
-        return new Playlist(id, name, clips, replacementInstrumentId);
+        return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
+    }
+
+    /** Assigns this lane to a mixer insert; null routes directly to the master bus. */
+    public Playlist withMixerChannel(UUID replacementChannelId) {
+        return new Playlist(id, name, clips, instrumentId, replacementChannelId);
     }
 
     private Playlist replace(UUID clipId, java.util.function.UnaryOperator<PlaylistClip> edit) {
@@ -104,7 +113,7 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         boolean found = clips.stream().anyMatch(clip -> clip.id().equals(clipId));
         if (!found) throw new IllegalArgumentException("Clip not found: " + clipId);
         return new Playlist(id, name, clips.stream()
-                .map(clip -> clip.id().equals(clipId) ? edit.apply(clip) : clip).toList(), instrumentId);
+                .map(clip -> clip.id().equals(clipId) ? edit.apply(clip) : clip).toList(), instrumentId, mixerChannelId);
     }
 
     private PlaylistClip find(UUID clipId) {
