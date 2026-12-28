@@ -1,7 +1,7 @@
 # Development Notes
 
 ## Current state
-The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. MIDI, step-sequencer, playlist, automation, tempo-map, command-history and audio API contracts are present.
+The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. MIDI, step-sequencer, playlist, automation, tempo-map, command-history, MIDI event scheduling, version 1 project persistence and an initial Studio screen are present.
 
 ## Local setup
 - JDK 25
@@ -15,7 +15,7 @@ Run gradle clean build. The GitHub Actions workflow runs the same build on pushe
 - Build status is tracked by the GitHub Actions workflow.
 - No native audio backend, actual playback, recording or VST3 host.
 - Version 1 .mcrap ZIP/JSON save/load exists with SHA-256 validation; embedded assets and schema migrations remain future work.
-- No functional Studio/Playlist/Piano Roll GUI yet.
+- Studio screen is only a shell; Playlist, Piano Roll, Mixer and editor interactions are not implemented yet.
 - The current Fabric entrypoints only log initialization.
 
 Do not describe these systems as implemented until code and tests exist.
