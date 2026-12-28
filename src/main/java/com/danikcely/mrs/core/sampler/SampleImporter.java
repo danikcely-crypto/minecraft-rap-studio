@@ -1,6 +1,5 @@
 package com.danikcely.mrs.core.sampler;
 
-import javax.sound.sampled.AudioFileFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.UnsupportedAudioFileException;
@@ -33,12 +32,6 @@ public final class SampleImporter {
         if (size <= 0 || size > MAX_SOURCE_BYTES) throw new IOException("Sample file must be between 1 byte and 512 MiB.");
 
         SampleFormat format = formatFor(input);
-        AudioFileFormat fileFormat;
-        try {
-            fileFormat = AudioSystem.getAudioFileFormat(input.toFile());
-        } catch (UnsupportedAudioFileException exception) {
-            throw new IOException("No installed audio provider recognizes this sample format.", exception);
-        }
         try (AudioInputStream audio = AudioSystem.getAudioInputStream(input.toFile())) {
             var audioFormat = audio.getFormat();
             int sampleRate = Math.round(audioFormat.getSampleRate());
@@ -58,15 +51,16 @@ public final class SampleImporter {
             Files.createDirectories(sampleDirectory);
             Path destination = sampleDirectory.resolve(id + "." + extension).normalize();
             if (!destination.startsWith(sampleDirectory)) throw new IOException("Invalid generated sample path.");
-            boolean copied = false;
+            boolean completed = false;
             try {
                 Files.copy(input, destination, StandardCopyOption.COPY_ATTRIBUTES);
-                copied = true;
                 String checksum = sha256(destination);
-                return new SampleAsset(id, displayName.trim(), "samples/" + id + "." + extension,
+                SampleAsset asset = new SampleAsset(id, displayName.trim(), "samples/" + id + "." + extension,
                         format, sampleRate, channels, frames, checksum);
+                completed = true;
+                return asset;
             } finally {
-                if (!copied) Files.deleteIfExists(destination);
+                if (!completed) Files.deleteIfExists(destination);
             }
         } catch (UnsupportedAudioFileException exception) {
             throw new IOException("No installed audio decoder can read this sample.", exception);
