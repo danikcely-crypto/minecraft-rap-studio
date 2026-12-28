@@ -1,4 +1,25 @@
 {
   "key.category.mrs.studio": "Minecraft Rap Studio",
-  "key.mrs.open_studio": "Открыть студию"
+  "key.mrs.open_studio": "Открыть студию",
+  "ui.mrs.button.new_project": "НОВЫЙ ПРОЕКТ",
+  "ui.mrs.button.save_project": "СОХРАНИТЬ ПРОЕКТ",
+  "ui.mrs.button.play_mix": "ИГРАТЬ МИКС",
+  "ui.mrs.button.pause": "ПАУЗА",
+  "ui.mrs.button.stop": "СТОП",
+  "ui.mrs.button.loop": "ЗАЦИКЛИТЬ",
+  "ui.mrs.button.open_latest_project": "ОТКРЫТЬ ПОСЛЕДНИЙ ПРОЕКТ",
+  "ui.mrs.button.open_playlist": "ОТКРЫТЬ ПЛЕЙЛИСТ",
+  "ui.mrs.button.open_piano_roll": "ОТКРЫТЬ PIANO ROLL",
+  "ui.mrs.button.step_sequencer": "ПОШАГОВЫЙ СЕКВЕНСОР",
+  "ui.mrs.button.record_mic": "ЗАПИСЬ С МИКРОФОНА",
+  "ui.mrs.button.mixer": "МИКШЕР",
+  "ui.mrs.button.sampler": "СЭМПЛЕР",
+  "ui.mrs.button.export_wav": "ЭКСПОРТ WAV",
+  "ui.mrs.button.export_midi": "ЭКСПОРТ MIDI",
+  "ui.mrs.button.export_stems": "ЭКСПОРТ ДОРОЖЕК",
+  "ui.mrs.button.export_mix": "ЭКСПОРТ МИКСА",
+  "ui.mrs.button.close": "ЗАКРЫТЬ",
+  "ui.mrs.button.finalizing": "ЗАВЕРШЕНИЕ...",
+  "ui.mrs.button.importing_take": "ИМПОРТ ДУБЛЯ...",
+  "ui.mrs.button.stop_recording": "ОСТАНОВИТЬ ЗАПИСЬ"
 }
