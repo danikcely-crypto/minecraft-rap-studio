@@ -93,6 +93,49 @@ class MidiFileIOTest {
         assertTrue(hasThreeFour);
     }
 
+    @Test void exportsMultiplePlaylistLanesAsSeparateMidiTracks() throws Exception {
+        UUID firstPatternId = UUID.randomUUID();
+        UUID secondPatternId = UUID.randomUUID();
+        var firstPattern = new MidiPattern(firstPatternId, "Lead", 960, List.of(
+                new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480)));
+        var secondPattern = new MidiPattern(secondPatternId, "Bass", 960, List.of(
+                new MidiNote(UUID.randomUUID(), 36, 90, 1, 240, 480)));
+        var lead = new Playlist(UUID.randomUUID(), "Lead lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), firstPatternId, 0, 960, 1.0, false)));
+        var bass = new Playlist(UUID.randomUUID(), "Bass lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), secondPatternId, 960, 960, 1.0, false)));
+        Path file = tempDir.resolve("multi-track").resolve("full-session.mid");
+
+        MidiFileIO.writePlaylists(file, List.of(lead, bass),
+                Map.of(firstPatternId, firstPattern, secondPatternId, secondPattern),
+                TempoMap.constant(128), 4, 4);
+
+        Sequence exported = MidiSystem.getSequence(file.toFile());
+        assertEquals(3, exported.getTracks().length);
+        assertEquals(1, countNoteOns(exported.getTracks()[1]));
+        assertEquals(1, countNoteOns(exported.getTracks()[2]));
+        assertEquals(960L, firstNoteStart(exported.getTracks()[2]));
+    }
+
+    private static int countNoteOns(javax.sound.midi.Track track) {
+        int count = 0;
+        for (int i = 0; i < track.size(); i++) {
+            if (track.get(i).getMessage() instanceof ShortMessage message
+                    && message.getCommand() == ShortMessage.NOTE_ON && message.getData2() > 0) count++;
+        }
+        return count;
+    }
+
+    private static long firstNoteStart(javax.sound.midi.Track track) {
+        for (int i = 0; i < track.size(); i++) {
+            var event = track.get(i);
+            if (event.getMessage() instanceof ShortMessage message
+                    && message.getCommand() == ShortMessage.NOTE_ON && message.getData2() > 0)
+                return event.getTick();
+        }
+        return -1;
+    }
+
     @Test void importsOtherPpqResolutionsInto960Ticks() throws Exception {
         Sequence sequence = new Sequence(Sequence.PPQ, 480);
         var track = sequence.createTrack();
