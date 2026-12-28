@@ -46,14 +46,47 @@ public record MidiPattern(UUID id, String name, long lengthTicks, List<MidiNote>
                 ? note.moveTo(newStartTick) : note).toList());
     }
 
-    /** Quantizes note starts to the nearest grid division while preserving note lengths. */
+    /** Changes a note's duration without mutating this pattern. */
+    public MidiPattern resizeNote(UUID noteId, long durationTicks) {
+        Objects.requireNonNull(noteId, "noteId");
+        if (durationTicks <= 0) throw new IllegalArgumentException("Duration must be positive.");
+        boolean found = notes.stream().anyMatch(note -> note.id().equals(noteId));
+        if (!found) throw new IllegalArgumentException("MIDI note not found: " + noteId);
+        return withNotes(notes.stream().map(note -> note.id().equals(noteId)
+                ? new MidiNote(note.id(), note.pitch(), note.velocity(), note.channel(),
+                        note.startTick(), durationTicks)
+                : note).toList());
+    }
+
+    /** Changes a note's velocity, clamped to the standard MIDI range. */
+    public MidiPattern setVelocity(UUID noteId, int velocity) {
+        Objects.requireNonNull(noteId, "noteId");
+        if (velocity < 0 || velocity > 127) throw new IllegalArgumentException("Velocity must be 0..127.");
+        boolean found = notes.stream().anyMatch(note -> note.id().equals(noteId));
+        if (!found) throw new IllegalArgumentException("MIDI note not found: " + noteId);
+        return withNotes(notes.stream().map(note -> note.id().equals(noteId)
+                ? note.withVelocity(velocity) : note).toList());
+    }
+
+    /** Transposes every note while rejecting any result outside MIDI pitch range. */
+    public MidiPattern transpose(int semitones) {
+        if (semitones == 0) return this;
+        var updated = notes.stream().map(note -> note.withPitch(Math.addExact(note.pitch(), semitones))).toList();
+        return withNotes(updated);
+    }
+
+    /** Quantizes note starts using integer arithmetic and preserves each duration. */
     public MidiPattern quantizeStarts(long gridTicks) {
         if (gridTicks <= 0) throw new IllegalArgumentException("Grid size must be positive.");
         var updated = notes.stream().map(note -> {
-            long snapped = Math.round((double) note.startTick() / gridTicks) * gridTicks;
+            long quotient = note.startTick() / gridTicks;
+            long remainder = note.startTick() % gridTicks;
+            long snappedUnits = remainder < gridTicks - remainder
+                    ? quotient : Math.addExact(quotient, 1);
+            long snapped = Math.multiplyExact(snappedUnits, gridTicks);
             long maxStart = lengthTicks - note.durationTicks();
             return note.moveTo(Math.max(0, Math.min(snapped, maxStart)));
         }).toList();
         return withNotes(updated);
     }
-}
+}\n
