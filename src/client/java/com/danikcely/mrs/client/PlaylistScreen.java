@@ -37,7 +37,7 @@ public final class PlaylistScreen extends Screen {
     private static final int HEADER = 142;
     private static final int LABEL_WIDTH = 112;
     private static final int LANE_HEIGHT = 48;
-    private static final long SNAP_TICKS = 120;
+    private long snapTicks = 120;
 
     private final DawDocumentState state;
     private UUID playlistId;
@@ -239,7 +239,7 @@ public final class PlaylistScreen extends Screen {
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
         g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE", 16, 106, 0xFF9297A3, false);
-        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 118, 0xFF9297A3, false);
+        g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE  •  ,/. SNAP", 16, 118, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -456,8 +456,19 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 44 || key == 46) {
+            long[] snapValues = {15, 30, 60, 120, 240, 480, 960};
+            int current = 3;
+            for (int i = 0; i < snapValues.length; i++) {
+                if (snapValues[i] == snapTicks) current = i;
+            }
+            int next = Math.max(0, Math.min(snapValues.length - 1, current + (key == 44 ? -1 : 1)));
+            snapTicks = snapValues[next];
+            status = "Snap grid: " + snapTicks + " ticks per step";
+            return true;
+        }
         if (key == 263 || key == 262) {
-            editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -SNAP_TICKS : SNAP_TICKS));
+            editCursorTick = Math.max(0, editCursorTick + (key == 263 ? -snapTicks : snapTicks));
             status = "Edit cursor: " + editCursorTick + " ticks";
             return true;
         }
@@ -565,10 +576,10 @@ public final class PlaylistScreen extends Screen {
             if (selected != null) {
                 try {
                     if (key == 91) {
-                        history.execute(DawDocumentEditCommand.trimPlaylistClipLeft(state, playlistId, activeClip, SNAP_TICKS));
+                        history.execute(DawDocumentEditCommand.trimPlaylistClipLeft(state, playlistId, activeClip, snapTicks));
                         status = "Trimmed clip start";
                     } else {
-                        history.execute(DawDocumentEditCommand.trimPlaylistClipRight(state, playlistId, activeClip, SNAP_TICKS));
+                        history.execute(DawDocumentEditCommand.trimPlaylistClipRight(state, playlistId, activeClip, snapTicks));
                         status = "Trimmed clip end";
                     }
                 } catch (IllegalArgumentException exception) {
@@ -585,8 +596,8 @@ public final class PlaylistScreen extends Screen {
                 long current = fadeIn ? selected.fadeInTicks() : selected.fadeOutTicks();
                 long otherFade = fadeIn ? selected.fadeOutTicks() : selected.fadeInTicks();
                 long maximum = selected.lengthTicks() - otherFade;
-                long next = (modifiers & 1) != 0 ? Math.max(0, current - SNAP_TICKS)
-                        : Math.min(maximum, current + SNAP_TICKS);
+                long next = (modifiers & 1) != 0 ? Math.max(0, current - snapTicks)
+                        : Math.min(maximum, current + snapTicks);
                 try {
                     history.execute(fadeIn
                             ? DawDocumentEditCommand.setPlaylistClipFadeIn(state, playlistId, activeClip, next)
@@ -639,7 +650,7 @@ public final class PlaylistScreen extends Screen {
     }
 
     private long snap(long tick) {
-        return Math.max(0, Math.round((double)tick / SNAP_TICKS) * SNAP_TICKS);
+        return Math.max(0, Math.round((double)tick / snapTicks) * snapTicks);
     }
 
     @Override public void onClose() { onClose.accept(state.get()); this.minecraft.gui.setScreen(parent); }
