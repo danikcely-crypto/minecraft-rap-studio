@@ -55,5 +55,14 @@
   "ui.mrs.sampler.button.create_instrument": "СОЗДАТЬ ИНСТРУМЕНТ",
   "ui.mrs.sampler.button.preview": "ПРОСЛУШАТЬ",
   "ui.mrs.sampler.button.save_project": "СОХРАНИТЬ ПРОЕКТ",
-  "ui.mrs.sampler.button.adsr": "ADSR"
+  "ui.mrs.sampler.button.adsr": "ADSR",
+  "ui.mrs.mixer.status_hint": "ЭФФЕКТЫ: +/- wet, [ ] параметр, B обход, X удалить, ↑↓ порядок • SEND: +/- уровень, S режим, T цель, R удалить",
+  "ui.mrs.mixer.master_inserts": "МАСТЕР  /  %s ЭФФЕКТОВ",
+  "ui.mrs.mixer.solo": "СОЛО",
+  "ui.mrs.piano_roll.status_hint": "ЛКМ: добавить/переместить ноту • ПКМ: удалить • Потяни край ноты: изменить длину",
+  "ui.mrs.piano_roll.bar": "ТАКТ %s",
+  "ui.mrs.sequencer.status_hint": "Нажми на шаг, чтобы включить • ПКМ очищает • Колесо меняет velocity",
+  "ui.mrs.sampler.waveform_hint": "Выбери сэмпл для анализа волновой формы",
+  "ui.mrs.sampler.status_hint": "Импортируй сэмпл, выбери его и создай инструмент",
+  "ui.mrs.sampler.sample_count": "СЭМПЛЫ  %s"
 }
