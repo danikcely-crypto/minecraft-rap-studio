@@ -20,8 +20,9 @@
 - [x] Versioned `.mcrap` archive serializer and loader
 - [ ] Project migration and recovery
 - [x] Core Piano Roll note editing, duplicate, velocity, transpose, inversion, deterministic humanize and quantization
+- [x] Reversible document edit commands for MIDI pattern edits and Playlist clip creation
+- [x] MIDI pattern/Playlist clip linking with source-range validation
 - [ ] Command implementations for every editor operation
-- [ ] Pattern/clip linking and arrangement model integration
 - [x] Tempo map
 - [x] Time-signature map and bar-boundary lookup
 - [x] Standard MIDI File import/export for MIDI patterns
