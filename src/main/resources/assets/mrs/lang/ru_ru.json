@@ -139,5 +139,10 @@
   "ui.mrs.mixer.status.no_send_targets": "Нет свободных альтернативных целей Send",
   "ui.mrs.mixer.status.target_feedback": "Цель отклонена: маршрутизация создаст обратную связь",
   "ui.mrs.mixer.status.send_removed": "Send удалён",
-  "ui.mrs.mixer.status.added_channel": "Добавлен канал %s"
+  "ui.mrs.mixer.status.added_channel": "Добавлен канал %s",
+  "ui.mrs.piano_roll.status.end_of_pattern": "Конец паттерна",
+  "ui.mrs.sequencer.status.step_cleared": "Шаг %s очищен",
+  "ui.mrs.sequencer.status.step_enabled": "Шаг %s включён",
+  "ui.mrs.sequencer.status.step_disabled": "Шаг %s выключен",
+  "ui.mrs.sequencer.status.velocity": "Velocity шага %s: %s"
 }
