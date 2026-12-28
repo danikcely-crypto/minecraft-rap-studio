@@ -59,13 +59,14 @@ public final class StepSequencerScreen extends Screen {
         for (int step = 0; step < current.stepCount(); step++) {
             int x = LEFT + step * (CELL_WIDTH + CELL_GAP);
             if (x + CELL_WIDTH > width - 20) break;
-            boolean active = current.isActive(step);
+            final int stepIndex = step;
+            boolean active = current.isActive(stepIndex);
             int y = TOP;
             g.fill(x, y, x + CELL_WIDTH, y + 72,
                     active ? (step == selectedStep ? 0xFFFFB05C : 0xFFB85D22) : 0xFF292C35);
             g.outline(x, y, CELL_WIDTH, 72, step % 4 == 0 ? 0xFF777D8B : 0xFF444955);
             g.text(font, String.format("%02d", step + 1), x + 10, y + 8, 0xFFFFFFFF, true);
-            int velocity = current.events().stream().filter(e -> e.stepIndex() == step)
+            int velocity = current.events().stream().filter(e -> e.stepIndex() == stepIndex)
                     .mapToInt(e -> e.velocity()).findFirst().orElse(0);
             if (velocity > 0) {
                 int h = Math.max(3, velocity * 38 / 127);
