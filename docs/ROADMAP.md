@@ -6,7 +6,7 @@
 - [x] Musical timeline base (960 PPQ)
 - [x] MIDI note and pattern models
 - [x] Step-sequencer data model
-- [x] Playlist arrangement model, move/resize/gain/mute/duplicate operations and clip identity validation
+- [x] Playlist arrangement model, move/resize/trim/gain/mute/duplicate operations, source-offset preservation and clip identity validation
 - [x] Automation lanes and interpolation
 - [x] Bounded undo/redo command history
 - [x] Audio API contracts
