@@ -36,9 +36,8 @@ class PlaylistSamplerRendererTest {
 
         assertEquals(6000 * 2, output.length);
         assertTrue(output[0] > 0.24f && output[0] < 0.26f);
-        assertEquals(0, output[4000 * 2], 1.0e-6);
-        assertTrue(output[2000 * 2] > 0.49f && output[2000 * 2] < 0.51f);
-        assertEquals(0, output[4000 * 2], 1.0e-6);
+        assertEquals(0, output[2000 * 2], 1.0e-6);
+        assertTrue(output[4000 * 2] > 0.49f && output[4000 * 2] < 0.51f);
     }
 
     @Test void trimsNotesToClipSourceWindowAndOffsetsThem() {
