@@ -206,6 +206,52 @@ public final class MixerScreen extends Screen {
             status = selectedEffectType.name() + " / " + description;
         } catch (IllegalArgumentException exception) { status = "Parameter limit reached"; }
     }
+    private void adjustSelectedEffect(int key) {
+        MixerEffect effect = selectedEffect();
+        if (effect == null) { status = "Select an effect chip first"; return; }
+        double direction = (key == 61 || key == 93 || key == 46) ? 1.0 : -1.0;
+        if (key == 61 || key == 45) {
+            double wet = Math.max(0.0, Math.min(1.0, effect.wet() + direction * 0.05));
+            updateSelectedEffect(value -> value.withWet(wet), "wet " + Math.round(wet * 100) + "%");
+        } else if (key == 91 || key == 93) {
+            switch (effect.type()) {
+                case EQ -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "frequency adjusted");
+                case DELAY -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(2000.0, value.delayMs() + direction * 10.0))), "time adjusted");
+                case REVERB -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "room size adjusted");
+            }
+        } else if (key == 44 || key == 46) {
+            switch (effect.type()) {
+                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
+                case DELAY -> updateSelectedEffect(value -> value.withFeedback(Math.max(0.0, Math.min(0.95, value.feedback() + direction * 0.05))), "feedback adjusted");
+                case REVERB -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
+            }
+        }
+    }
+
+    private void toggleSelectedEffectEnabled() {
+        MixerEffect effect = selectedEffect();
+        if (effect == null) { status = "Select an effect chip first"; return; }
+        updateSelectedEffect(value -> value.withEnabled(!value.enabled()), effect.enabled() ? "bypassed" : "enabled");
+    }
+
+    private void removeSelectedEffect() {
+        MixerEffect effect = selectedEffect();
+        if (effect == null) { status = "Select an effect chip first"; return; }
+        apply(mixer().replaceChannel(mixer().channel(selectedChannelId).withoutEffect(effect.id())));
+        status = selectedEffectType.name() + " removed";
+        selectedEffectType = null;
+    }
+
+    private void moveSelectedEffect(int direction) {
+        MixerEffect effect = selectedEffect();
+        if (effect == null) { status = "Select an effect chip first"; return; }
+        MixerChannel channel = mixer().channel(selectedChannelId);
+        int index = channel.effects().indexOf(effect);
+        int target = Math.max(0, Math.min(channel.effects().size() - 1, index + direction));
+        if (target == index) { status = "Effect is already at chain boundary"; return; }
+        apply(mixer().replaceChannel(channel.moveEffect(effect.id(), target)));
+        status = "Effect moved to slot " + (target + 1);
+    }
     private void addChannel() {
         int number = mixer().channels().size();
         UUID id = UUID.randomUUID();
