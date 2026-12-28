@@ -257,6 +257,26 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(id, name, updated, instrumentId, mixerChannelId);
     }
 
+    /**
+     * Splits every selected clip crossing the same timeline position. Selected clips that do
+     * not contain the split point are left untouched; at least one clip must be split.
+     */
+    public Playlist splitSelectedAt(Set<UUID> clipIds, long timelineTick) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        Playlist result = this;
+        List<UUID> splitTargets = clips.stream()
+                .filter(clip -> clipIds.contains(clip.id())
+                        && timelineTick > clip.startTick() && timelineTick < clip.endTick())
+                .map(PlaylistClip::id).toList();
+        if (splitTargets.isEmpty())
+            throw new IllegalArgumentException("The edit cursor must be inside at least one selected clip.");
+        for (UUID clipId : splitTargets) result = result.splitAt(clipId, timelineTick);
+        return result;
+    }
+
     /** Creates a new independent lane with fresh clip IDs and identical arrangement/routing data. */
     public Playlist duplicateAs(UUID replacementId, String replacementName) {
         Objects.requireNonNull(replacementId, "replacementId");
