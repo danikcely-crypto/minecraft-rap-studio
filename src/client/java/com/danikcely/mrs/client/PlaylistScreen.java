@@ -652,6 +652,30 @@ public final class PlaylistScreen extends Screen {
             status = "Duplicated lane: " + duplicateName;
             return true;
         }
+        if ((modifiers & 6) == 6 && key == 68 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist sourceLane = before.playlist(playlistId);
+            String baseName = sourceLane.name() + " Selection";
+            String duplicateName = baseName;
+            int suffix = 2;
+            Set<String> existingNames = before.playlists().stream().map(Playlist::name)
+                    .collect(java.util.stream.Collectors.toSet());
+            while (existingNames.contains(duplicateName)) duplicateName = baseName + " " + suffix++;
+            try {
+                Playlist duplicate = sourceLane.duplicateSelectionAs(UUID.randomUUID(), duplicateName,
+                        Set.copyOf(selectedClips));
+                DawDocument after = before.addPlaylist(duplicate);
+                history.execute(new DawDocumentEditCommand("Duplicate selected clips to Playlist lane", state, before, after));
+                playlistId = duplicate.id();
+                selectedClips.clear();
+                selectedClips.addAll(duplicate.clips().stream().map(PlaylistClip::id).toList());
+                activeClip = selectedClips.stream().findFirst().orElse(null);
+                status = "Created lane from " + selectedClips.size() + " selected clip(s): " + duplicateName;
+            } catch (IllegalArgumentException exception) {
+                status = "Selection lane duplication rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 6) == 6 && (key == 265 || key == 264)) {
             DawDocument before = state.get();
             int delta = key == 265 ? -1 : 1;
