@@ -66,6 +66,11 @@ public final class PlaylistScreen extends Screen {
     private final List<VocalComping.Region> compRegions = new java.util.ArrayList<>();
     private long compRangeStartTick = -1;
     private long compRangeEndTick = -1;
+    private boolean marqueeSelecting;
+    private double marqueeStartX;
+    private double marqueeStartY;
+    private double marqueeCurrentX;
+    private double marqueeCurrentY;
 
     private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
     private String status = Component.translatable("ui.mrs.playlist.status.hint").getString();
@@ -366,6 +371,18 @@ public final class PlaylistScreen extends Screen {
             }
         }
 
+        if (marqueeSelecting) {
+            int x1 = (int) Math.min(marqueeStartX, marqueeCurrentX);
+            int y1 = (int) Math.min(marqueeStartY, marqueeCurrentY);
+            int x2 = (int) Math.max(marqueeStartX, marqueeCurrentX);
+            int y2 = (int) Math.max(marqueeStartY, marqueeCurrentY);
+            g.fill(x1, y1, x2, y2, 0x443FA9F5);
+            g.fill(x1, y1, x2, y1 + 1, 0xFF63B8FF);
+            g.fill(x1, y2 - 1, x2, y2, 0xFF63B8FF);
+            g.fill(x1, y1, x1 + 1, y2, 0xFF63B8FF);
+            g.fill(x2 - 1, y1, x2, y2, 0xFF63B8FF);
+        }
+
         for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
           Playlist laneData = lanes.get(laneIndex);
           for (PlaylistClip clip : (laneData.id().equals(playlistId) && dragPreview != null
@@ -467,6 +484,15 @@ public final class PlaylistScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
 
         if (hit == null) {
+            if ((event.modifiers() & 1) != 0) {
+                marqueeSelecting = true;
+                marqueeStartX = marqueeCurrentX = x;
+                marqueeStartY = marqueeCurrentY = y;
+                selectedClips.clear();
+                activeClip = null;
+                status = "Drag to select clips in this lane";
+                return true;
+            }
             long length = Math.min(3840, state.get().midiPattern(sourcePatternId).lengthTicks());
             if (length <= 0) return true;
             DawDocument before = state.get();
@@ -502,6 +528,11 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (marqueeSelecting && event.button() == 0) {
+            marqueeCurrentX = Math.max(LABEL_WIDTH, Math.min(width - 18, event.x()));
+            marqueeCurrentY = Math.max(HEADER, Math.min(height - 34, event.y()));
+            return true;
+        }
         if (activeClip == null || event.button() != 0) return super.mouseDragged(event, dragX, dragY);
         PlaylistClip clip = playlist().clips().stream().filter(c -> c.id().equals(activeClip)).findFirst().orElse(null);
         if (clip == null) return true;
@@ -509,7 +540,13 @@ public final class PlaylistScreen extends Screen {
         long delta = tick - dragOriginTick;
         Playlist original = state.get().playlist(playlistId);
         try {
-            dragPreview = switch (dragMode) {
+            if (dragMode == DragMode.MOVE && selectedClips.size() > 1) {
+                Playlist moved = original;
+                for (PlaylistClip selected : original.clips()) {
+                    if (selectedClips.contains(selected.id())) moved = moved.nudge(selected.id(), delta);
+                }
+                dragPreview = moved;
+            } else dragPreview = switch (dragMode) {
                 case MOVE -> original.move(activeClip, Math.max(0, originalStart + delta));
                 case TRIM_LEFT -> delta > 0
                         ? original.trimLeft(activeClip, Math.min(delta,
@@ -530,6 +567,27 @@ public final class PlaylistScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 0 && marqueeSelecting) {
+            marqueeSelecting = false;
+            double left = Math.min(marqueeStartX, marqueeCurrentX);
+            double right = Math.max(marqueeStartX, marqueeCurrentX);
+            double top = Math.min(marqueeStartY, marqueeCurrentY);
+            double bottom = Math.max(marqueeStartY, marqueeCurrentY);
+            if (right - left < 4 && bottom - top < 4) return true;
+            Playlist lane = state.get().playlist(playlistId);
+            for (PlaylistClip clip : lane.clips()) {
+                int clipLeft = LABEL_WIDTH + (int) Math.round((clip.startTick() - viewStartTick) * pixelsPerTick);
+                int clipRight = LABEL_WIDTH + (int) Math.round((clip.endTick() - viewStartTick) * pixelsPerTick);
+                int laneIndex = state.get().playlists().indexOf(lane);
+                int clipTop = HEADER + laneIndex * LANE_HEIGHT + 6;
+                int clipBottom = clipTop + 46;
+                if (clipRight > left && clipLeft < right && clipBottom > top && clipTop < bottom)
+                    selectedClips.add(clip.id());
+            }
+            activeClip = selectedClips.stream().findFirst().orElse(null);
+            status = "Marquee selected " + selectedClips.size() + " clip(s)";
+            return true;
+        }
         if (event.button() == 0 && dragPreview != null) {
             DawDocument before = state.get();
             if (!before.playlist(playlistId).equals(dragPreview)) {
@@ -570,7 +628,7 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if ((modifiers & 2) != 0 && !selectedClips.isEmpty()
-                && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261)) {
+                && (key == 263 || key == 262 || key == 66 || key == 68 || key == 261 || key == 265 || key == 264)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             List<PlaylistClip> targets = beforeLane.clips().stream()
                     .filter(clip -> selectedClips.contains(clip.id())).toList();
@@ -589,6 +647,13 @@ public final class PlaylistScreen extends Screen {
                     boolean mute = targets.stream().anyMatch(clip -> !clip.muted());
                     for (PlaylistClip clip : targets) afterLane = afterLane.setMuted(clip.id(), mute);
                     status = (mute ? "Muted " : "Unmuted ") + targets.size() + " selected clip(s)";
+                } else if (key == 265 || key == 264) {
+                    double factor = key == 265 ? 1.1 : 1.0 / 1.1;
+                    for (PlaylistClip clip : targets) {
+                        double gain = Math.max(0.0, Math.min(4.0, clip.gain() * factor));
+                        afterLane = afterLane.setGain(clip.id(), gain);
+                    }
+                    status = "Adjusted gain for " + targets.size() + " selected clip(s)";
                 } else if (key == 68) {
                     long groupStart = targets.stream().mapToLong(PlaylistClip::startTick).min().orElse(0);
                     long groupEnd = targets.stream().mapToLong(PlaylistClip::endTick).max().orElse(groupStart);
