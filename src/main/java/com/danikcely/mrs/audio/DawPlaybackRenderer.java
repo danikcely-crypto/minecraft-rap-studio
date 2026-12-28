@@ -2,6 +2,7 @@ package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.midi.MidiPattern;
 import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.mixer.MixerGraphProcessor;
 import com.danikcely.mrs.core.sampler.PlaylistSamplerRenderer;
 import com.danikcely.mrs.core.sampler.SamplePcmData;
 import com.danikcely.mrs.core.sampler.SamplerInstrument;
@@ -18,6 +19,45 @@ import java.util.stream.Collectors;
  */
 public final class DawPlaybackRenderer {
     private DawPlaybackRenderer() {}
+
+    /**
+     * Renders every arrangement lane with its assigned sampler instrument and
+     * processes the project's mixer graph into one transport buffer.
+     */
+    public static PcmTransport renderMasterMix(DawDocument document, UUID fallbackInstrumentId,
+                                               Map<UUID, SamplePcmData> decodedSamples,
+                                               double sampleRate, int maxVoices) {
+        Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
+        Objects.requireNonNull(decodedSamples, "decodedSamples");
+        Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
+                .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
+        Map<UUID, float[]> laneInputs = new java.util.HashMap<>();
+        UUID masterId = document.mixerState().masterChannelId();
+        for (var playlist : document.playlists()) {
+            UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
+            SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
+            float[] lane = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
+                    decodedSamples, document.tempoMap(), sampleRate, maxVoices);
+            if (lane.length == 0) continue;
+            UUID channelId = playlist.mixerChannelId() == null ? masterId : playlist.mixerChannelId();
+            float[] current = laneInputs.get(channelId);
+            if (current == null || current.length < lane.length) {
+                float[] expanded = new float[lane.length];
+                if (current != null) System.arraycopy(current, 0, expanded, 0, current.length);
+                current = expanded;
+                laneInputs.put(channelId, current);
+            }
+            for (int i = 0; i < lane.length; i++) current[i] += lane[i];
+        }
+        if (laneInputs.isEmpty()) return new PcmTransport(new float[0]);
+        int frameBufferLength = laneInputs.values().stream().mapToInt(samples -> samples.length).max().orElse(0);
+        for (var entry : new java.util.ArrayList<>(laneInputs.entrySet())) {
+            if (entry.getValue().length != frameBufferLength)
+                laneInputs.put(entry.getKey(), java.util.Arrays.copyOf(entry.getValue(), frameBufferLength));
+        }
+        return new PcmTransport(MixerGraphProcessor.mix(document.mixerState(), laneInputs));
+    }
 
     public static PcmTransport renderPlaylist(DawDocument document, UUID playlistId,
                                               SamplerInstrument instrument,
