@@ -56,4 +56,19 @@ class SampleImporterTest {
         assertThrows(IllegalArgumentException.class,
                 () -> SampleImporter.importFile(source, tempDir.resolve("project"), " "));
     }
+
+    @Test void rejectsMultichannelAudioThatSamplerCannotDecode() throws Exception {
+        Path source = tempDir.resolve("surround.wav");
+        AudioFormat format = new AudioFormat(44100, 16, 3, true, false);
+        byte[] pcm = new byte[128 * format.getFrameSize()];
+        try (AudioInputStream stream = new AudioInputStream(
+                new java.io.ByteArrayInputStream(pcm), format, 128)) {
+            AudioSystem.write(stream, AudioFileFormat.Type.WAVE, source.toFile());
+        }
+
+        java.io.IOException error = assertThrows(java.io.IOException.class,
+                () -> SampleImporter.importFile(source, tempDir.resolve("project"), "Surround"));
+        assertTrue(error.getMessage().contains("mono/stereo"));
+        assertFalse(Files.exists(tempDir.resolve("project/samples")));
+    }
 }
