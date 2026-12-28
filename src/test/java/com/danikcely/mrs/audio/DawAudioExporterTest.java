@@ -38,8 +38,41 @@ class DawAudioExporterTest {
 
         IOException error = assertThrows(IOException.class, () -> DawAudioExporter.exportPlaylist(
                 document, playlistId, instrumentId, directory.resolve("project"), directory.resolve("out.wav")));
-        assertTrue(error.getMessage().contains("no audible MIDI notes"));
+        assertTrue(error.getMessage().contains("no audible clips"));
         assertFalse(directory.resolve("out.wav").toFile().exists());
+    }
+
+    @Test void exportsAudioOnlyPlaylistAndMasterMixWithoutSamplerInstrument() throws Exception {
+        Path projectDirectory = directory.resolve("audio-project");
+        Files.createDirectories(projectDirectory);
+        Path source = directory.resolve("vocal.wav");
+        AudioFormat format = new AudioFormat(44100, 16, 1, true, false);
+        byte[] pcm = new byte[44100 * 2];
+        for (int i = 0; i < 44100; i++) {
+            short sample = (short) (Math.sin(i * 2.0 * Math.PI * 330.0 / 44100.0) * 8000);
+            pcm[i * 2] = (byte) sample;
+            pcm[i * 2 + 1] = (byte) (sample >>> 8);
+        }
+        try (AudioInputStream stream = new AudioInputStream(
+                new java.io.ByteArrayInputStream(pcm), format, 44100)) {
+            AudioSystem.write(stream, AudioFileFormat.Type.WAVE, source.toFile());
+        }
+        var asset = SampleImporter.importFile(source, projectDirectory, "Vocal take");
+        UUID playlistId = UUID.randomUUID();
+        DawDocument document = DawDocument.empty("Audio export")
+                .addSampleAsset(asset)
+                .addPlaylist(new Playlist(playlistId, "Vocals", List.of()))
+                .addAudioClip(playlistId, asset.id(), 0, 0, 2240);
+
+        Path lane = DawAudioExporter.exportPlaylist(document, playlistId, null,
+                projectDirectory, directory.resolve("audio-exports/vocals.wav"));
+        Path master = DawAudioExporter.exportMasterMix(document, null,
+                projectDirectory, directory.resolve("audio-exports/master.wav"));
+
+        assertTrue(Files.size(lane) > 44);
+        assertEquals(Files.size(lane), Files.size(master));
+        assertEquals(2, Short.toUnsignedInt(ByteBuffer.wrap(Files.readAllBytes(lane))
+                .order(ByteOrder.LITTLE_ENDIAN).getShort(22)));
     }
 
     @Test void rendersPlaylistToStereoFloatWave() throws Exception {
