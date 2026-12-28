@@ -1,6 +1,7 @@
 package com.danikcely.mrs.client;
 
 import com.danikcely.mrs.audio.DawAudioSession;
+import com.danikcely.mrs.audio.MicrophoneRecorder;
 import com.danikcely.mrs.audio.DawAudioExporter;
 import com.danikcely.mrs.audio.DawPlaybackController;
 import com.danikcely.mrs.core.persistence.ProjectArchive;
@@ -24,6 +25,8 @@ public final class StudioScreen extends Screen {
     private String status = "Ready";
     private DawPlaybackController playbackController;
     private long lastMetricsPollMillis;
+    private MicrophoneRecorder microphoneRecorder;
+    private boolean microphoneOperationPending;
 
     public StudioScreen() {
         super(Component.literal("Minecraft Rap Studio"));
@@ -79,6 +82,9 @@ public final class StudioScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("STEP SEQUENCER"), button ->
                 this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated)))
                 .bounds(left + 310, 80, 132, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("RECORD MIC"), button ->
+                toggleMicrophoneRecording()).bounds(left, 108, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("MIXER"), button ->
                 this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated)))
@@ -309,6 +315,51 @@ public final class StudioScreen extends Screen {
         }
     }
 
+    private void toggleMicrophoneRecording() {
+        if (microphoneOperationPending) return;
+        var client = this.minecraft;
+        if (microphoneRecorder != null && microphoneRecorder.isRecording()) {
+            MicrophoneRecorder active = microphoneRecorder;
+            microphoneOperationPending = true;
+            status = "Finalizing microphone WAV...";
+            CompletableFuture.supplyAsync(() -> {
+                try { return active.stop(); }
+                catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
+            }).whenComplete((recording, failure) -> client.execute(() -> {
+                microphoneOperationPending = false;
+                microphoneRecorder = null;
+                if (failure == null) {
+                    status = "Recorded " + recording.file().getFileName() + " (" + recording.frames()
+                            + " frames, " + recording.sampleRate() + " Hz)";
+                } else {
+                    Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                    status = "Microphone recording failed: " + cause.getMessage();
+                }
+            }));
+            return;
+        }
+
+        Path directory = client.gameDirectory.toPath().resolve("mrs").resolve("recordings");
+        Path destination = directory.resolve("take_" + System.currentTimeMillis() + ".wav");
+        MicrophoneRecorder recorder = new MicrophoneRecorder();
+        microphoneRecorder = recorder;
+        microphoneOperationPending = true;
+        status = "Opening microphone...";
+        CompletableFuture.runAsync(() -> {
+            try { recorder.start(destination, 44100, 1); }
+            catch (IOException exception) { throw new java.util.concurrent.CompletionException(exception); }
+        }).whenComplete((ignored, failure) -> client.execute(() -> {
+            microphoneOperationPending = false;
+            if (failure == null) {
+                status = "Recording microphone to " + destination.getFileName() + " — press RECORD MIC to stop";
+            } else {
+                microphoneRecorder = null;
+                Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                status = "Microphone unavailable: " + cause.getMessage();
+            }
+        }));
+    }
+
     private void drawTransportMetrics(GuiGraphicsExtractor graphics) {
         if (playbackController == null) return;
         long now = System.currentTimeMillis();
@@ -418,6 +469,11 @@ public final class StudioScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (microphoneRecorder != null) {
+            MicrophoneRecorder activeRecorder = microphoneRecorder;
+            microphoneRecorder = null;
+            CompletableFuture.runAsync(activeRecorder::close);
+        }
         if (playbackController != null) {
             playbackController.close();
             playbackController = null;
