@@ -6,7 +6,7 @@
 - [x] Musical timeline base (960 PPQ)
 - [x] MIDI note and pattern models
 - [x] Step-sequencer data model
-- [x] Playlist arrangement model and edit operations
+- [x] Playlist arrangement model, move/resize/gain/mute/duplicate operations and clip identity validation
 - [x] Automation lanes and interpolation
 - [x] Bounded undo/redo command history
 - [x] Audio API contracts
@@ -16,7 +16,7 @@
 ## Sprint 1 — DAW Core
 - [x] Versioned `.mcrap` archive serializer and loader
 - [ ] Project migration and recovery
-- [x] Core Piano Roll note add/remove/move and start quantization operations
+- [x] Core Piano Roll note add/remove/move/resize, duplicate, velocity, transpose, inversion, deterministic humanize and quantization operations
 - [ ] Command implementations for every editor operation
 - [ ] Pattern/clip linking and arrangement model integration
 - [x] Tempo map and time-signature changes (tempo map implemented; signature automation still pending)
