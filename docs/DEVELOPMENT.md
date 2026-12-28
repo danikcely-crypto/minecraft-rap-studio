@@ -27,7 +27,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - Export runs asynchronously from the Studio screen for lane WAV, stems and summed `EXPORT MIX`. The offline mixer graph applies insert gain/pan/mute/solo, pre- and post-fader sends, implicit insert-to-Master routing, and the Master bus once after summing. The graph renderer is also used for individual lane/stem exports. Audio clips, live mixer DSP and effect chains remain future work.
 
 ## Known incomplete areas
-- Native audio backend, actual playback, recording and VST3 host are not implemented.
+- Native low-latency audio backend, recording and VST3 host are not implemented. Desktop playback currently pre-renders the complete arrangement to a bounded PCM buffer before starting Java Sound.
 - Mixer graph is a validated immutable domain model. Offline WAV rendering executes insert routing and sends, but live mixer processing and DSP effect chains are not implemented.
 - Automation currently supports STEP, LINEAR, EXPONENTIAL and LOGARITHMIC curves plus immutable point insertion/replacement/removal/movement. Bezier handles, automation recording and lane UI remain future work.
 - Version 1 .mcrap ZIP/JSON save/load exists with SHA-256 validation and embedded sample assets; schema migrations and recovery remain future work.
