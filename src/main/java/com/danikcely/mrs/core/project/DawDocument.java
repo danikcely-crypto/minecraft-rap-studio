@@ -32,6 +32,13 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
         stepPatterns = List.copyOf(stepPatterns);
         playlists = List.copyOf(playlists);
         automationLanes = List.copyOf(automationLanes);
+        for (Playlist playlist : playlists) {
+            if (playlist.instrumentId() != null
+                    && sampleLibrary.instruments().stream().noneMatch(item -> item.id().equals(playlist.instrumentId()))) {
+                throw new IllegalArgumentException("Playlist references missing sampler instrument: "
+                        + playlist.instrumentId());
+            }
+        }
     }
 
     public DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPattern> midiPatterns,
