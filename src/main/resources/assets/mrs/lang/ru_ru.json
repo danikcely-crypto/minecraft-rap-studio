@@ -193,5 +193,17 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Выбранный клип удалён",
   "ui.mrs.playlist.status.fit_view": "Аранжировка вписана в область просмотра",
   "ui.mrs.playlist.help.edit": "ЛКМ ПО ПУСТОМУ МЕСТУ: ДОБАВИТЬ ПАТТЕРН • ПЕРЕТАЩИТЬ: ПЕРЕМЕСТИТЬ • КРАЙ: ОБРЕЗАТЬ • ПКМ: УДАЛИТЬ",
-  "ui.mrs.playlist.help.shortcuts": "X РАЗДЕЛИТЬ • D ДУБЛИРОВАТЬ • B MUTE • N НОРМАЛИЗАЦИЯ • +/- GAIN • CTRL+Z/Y ОТМЕНА/ПОВТОР"
+  "ui.mrs.playlist.help.shortcuts": "X РАЗДЕЛИТЬ • D ДУБЛИРОВАТЬ • B MUTE • N НОРМАЛИЗАЦИЯ • +/- GAIN • CTRL+Z/Y ОТМЕНА/ПОВТОР",
+  "ui.mrs.playlist.status.comp_start": "Начало области компинга: %s",
+  "ui.mrs.playlist.status.comp_end": "Конец области компинга: %s",
+  "ui.mrs.playlist.status.comp_region_added": "Область дорожки %s добавлена в компинг (%s)",
+  "ui.mrs.playlist.status.comp_built": "Создан компинг %s — исходные тейки не изменены",
+  "ui.mrs.playlist.status.snap": "Сетка привязки: %s тиков на шаг",
+  "ui.mrs.playlist.status.cursor": "Курсор редактирования: %s тиков",
+  "ui.mrs.playlist.status.cursor_start": "Курсор перемещён в начало аранжировки",
+  "ui.mrs.playlist.status.split_at": "Клип разделён на отметке %s тиков",
+  "ui.mrs.playlist.status.duplicated": "Клип продублирован",
+  "ui.mrs.playlist.status.gain": "Усиление клипа: %s%%",
+  "ui.mrs.playlist.status.trim_start": "Начало клипа обрезано",
+  "ui.mrs.playlist.status.trim_end": "Конец клипа обрезан"
 }
