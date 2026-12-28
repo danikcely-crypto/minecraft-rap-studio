@@ -29,7 +29,8 @@
 - [x] Playlist-lane MIDI export with clip offsets/trims and mute handling
 - [x] Full-session MIDI export with one track per Playlist lane
 - [x] Shared tempo-map and time-signature conductor track
-- [ ] Multi-instrument routing, controller automation and audio-clip interchange
+- [x] Per-Playlist sampler instrument assignment and persistence
+- [ ] Controller automation and audio-clip interchange
 
 ## Sprint 2 — Studio UI
 - [x] Initial Studio screen shell and configurable open-studio keybinding
@@ -58,7 +59,7 @@
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
 - [x] PCM16 and packed PCM24 integer WAV writer formats
-- [ ] Recording and per-lane instrument assignment
+- [ ] Recording and mixer DSP execution
 
 ## Later
 VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, social features, marketplace, battles, radio and live events.
@@ -157,7 +158,7 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Atomic destination replacement where supported
 - [x] Per-lane stem export service and Studio action
 - [x] PCM16/PCM24 WAV writer formats
-- [ ] Per-lane instrument assignment
+- [x] Per-Playlist instrument assignment in Playlist editor
 
 
 ### Playlist rendering
@@ -166,7 +167,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Arrangement clip positions, source offsets, trim boundaries, gain and mute handling
 - [x] Independent sampler voice pool per clip instance
 - [x] Missing source and out-of-range clip validation with tests
-- [ ] Multi-track instrument assignment, audio clips, mixer DSP/routing and live transport
+- [x] Per-Playlist sampler instrument assignment used by playback and stem export
+- [ ] Audio clips, mixer DSP/routing and live transport
 
 
 ### Desktop audio output
