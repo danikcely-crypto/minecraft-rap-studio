@@ -44,7 +44,9 @@
 - [ ] Playlist advanced editing: trim edges, resize, clip gain/mute, multiple lanes and audio clips
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer advanced editing: configurable step count, multiple drum lanes, probability/microtiming controls and pattern chaining
-- [ ] Mixer advanced: effect racks, sends UI, metering, routing matrix, groups and sidechain and browser panels
+- [x] Offline mixer effect chains: parametric EQ, feedback Delay and algorithmic Reverb on inserts and Master
+- [x] Basic EQ / DLY / REV effect toggles in Mixer UI with persistent channel state
+- [ ] Mixer advanced: editable effect parameters, sends UI, metering, routing matrix, groups, sidechain and browser panels
 
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
@@ -60,7 +62,7 @@
 - [x] Sum rendered Playlist lanes into a stereo master-mix WAV with one final Master-bus stage
 - [x] Execute pre-fader and post-fader insert sends in offline master-mix, lane WAV and stem export
 - [x] Render the full arrangement for PLAY MIX with per-lane instruments, insert routing and pre/post-fader sends (offline pre-render)
-- [ ] Real-time mixer DSP, effect chains and live send processing
+- [ ] Real-time callback-safe mixer DSP and live send processing
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
