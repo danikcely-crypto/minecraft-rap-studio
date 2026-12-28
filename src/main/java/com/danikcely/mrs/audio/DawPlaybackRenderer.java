@@ -32,13 +32,16 @@ public final class DawPlaybackRenderer {
         Objects.requireNonNull(decodedSamples, "decodedSamples");
         Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
+        java.util.Set<UUID> audioAssetIds = document.sampleLibrary().assets().stream()
+                .map(com.danikcely.mrs.core.sampler.SampleAsset::id)
+                .collect(Collectors.toUnmodifiableSet());
         Map<UUID, float[]> laneInputs = new java.util.HashMap<>();
         UUID masterId = document.mixerState().masterChannelId();
         for (var playlist : document.playlists()) {
             UUID instrumentId = playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId();
             SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
             float[] lane = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
-                    decodedSamples, document.tempoMap(), sampleRate, maxVoices);
+                    decodedSamples, audioAssetIds, document.tempoMap(), sampleRate, maxVoices);
             if (lane.length == 0) continue;
             UUID channelId = playlist.mixerChannelId() == null ? masterId : playlist.mixerChannelId();
             float[] current = laneInputs.get(channelId);
@@ -71,8 +74,11 @@ public final class DawPlaybackRenderer {
         var playlist = document.playlist(playlistId);
         Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
+        java.util.Set<UUID> audioAssetIds = document.sampleLibrary().assets().stream()
+                .map(com.danikcely.mrs.core.sampler.SampleAsset::id)
+                .collect(Collectors.toUnmodifiableSet());
         float[] rendered = PlaylistSamplerRenderer.render(playlist, patterns, instrument,
-                decodedSamples, document.tempoMap(), sampleRate, maxVoices);
+                decodedSamples, audioAssetIds, document.tempoMap(), sampleRate, maxVoices);
         if (rendered.length == 0) return new PcmTransport(rendered, (int) Math.round(sampleRate));
         UUID channelId = playlist.mixerChannelId() == null
                 ? document.mixerState().masterChannelId() : playlist.mixerChannelId();
