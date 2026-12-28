@@ -1,6 +1,17 @@
 package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.playlist.Playlist;
+import com.danikcely.mrs.core.playlist.PlaylistClip;
+import com.danikcely.mrs.core.midi.MidiNote;
+import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.sampler.SampleImporter;
+import com.danikcely.mrs.core.sampler.SampleRegion;
+import javax.sound.sampled.AudioFileFormat;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sampler.SamplerInstrument;
 import org.junit.jupiter.api.Test;
@@ -8,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,6 +39,50 @@ class DawAudioExporterTest {
                 document, playlistId, instrumentId, directory.resolve("project"), directory.resolve("out.wav")));
         assertTrue(error.getMessage().contains("no audible MIDI notes"));
         assertFalse(directory.resolve("out.wav").toFile().exists());
+    }
+
+    @Test void rendersPlaylistToStereoFloatWave() throws Exception {
+        Path projectDirectory = directory.resolve("project");
+        Files.createDirectories(projectDirectory);
+        Path source = directory.resolve("tone.wav");
+        AudioFormat format = new AudioFormat(44100, 16, 1, true, false);
+        byte[] pcm = new byte[4410 * format.getFrameSize()];
+        for (int frame = 0; frame < 4410; frame++) {
+            short sample = (short) (Math.sin(frame * 2.0 * Math.PI * 220.0 / 44100.0) * 12000);
+            pcm[frame * 2] = (byte) sample;
+            pcm[frame * 2 + 1] = (byte) (sample >>> 8);
+        }
+        try (AudioInputStream stream = new AudioInputStream(
+                new java.io.ByteArrayInputStream(pcm), format, 4410)) {
+            AudioSystem.write(stream, AudioFileFormat.Type.WAVE, source.toFile());
+        }
+
+        var asset = SampleImporter.importFile(source, projectDirectory, "Tone");
+        UUID instrumentId = UUID.randomUUID();
+        var region = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
+                1, 127, 1.0, 0, false, 0, 0, false);
+        var instrument = new SamplerInstrument(instrumentId, "Lead", List.of(region));
+        UUID patternId = UUID.randomUUID();
+        var note = new MidiNote(UUID.randomUUID(), 60, 110, 0, 0, 960);
+        var pattern = new MidiPattern(patternId, "Phrase", 960, List.of(note));
+        UUID playlistId = UUID.randomUUID();
+        var clip = new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, false);
+        var playlist = new Playlist(playlistId, "Main", List.of(clip));
+        var document = DawDocument.empty("Export test")
+                .addSampleAsset(asset)
+                .addSamplerInstrument(instrument)
+                .addMidiPattern(pattern)
+                .addPlaylist(playlist);
+
+        Path output = DawAudioExporter.exportPlaylist(document, playlistId, instrumentId,
+                projectDirectory, directory.resolve("exports/beat.wav"));
+        assertTrue(Files.isRegularFile(output));
+        byte[] wave = Files.readAllBytes(output);
+        assertTrue(wave.length > 44);
+        assertEquals("RIFF", new String(wave, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        assertEquals(3, Short.toUnsignedInt(ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getShort(20)));
+        assertEquals(2, Short.toUnsignedInt(ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getShort(22)));
+        assertEquals(44100, ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getInt(24));
     }
 
     @Test void rejectsUnknownPlaylist() {
