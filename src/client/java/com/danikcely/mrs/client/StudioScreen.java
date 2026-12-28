@@ -31,6 +31,7 @@ public final class StudioScreen extends Screen {
     private long lastMetricsPollMillis;
     private MicrophoneRecorder microphoneRecorder;
     private boolean microphoneOperationPending;
+    private long microphoneStartTick;
 
     public StudioScreen() {
         super(Component.literal("Minecraft Rap Studio"));
@@ -387,7 +388,7 @@ public final class StudioScreen extends Screen {
                             Playlist lane = new Playlist(UUID.randomUUID(), "Vocal Take " + takeNumber,
                                     java.util.List.of());
                             document = document.addSampleAsset(asset).addPlaylist(lane)
-                                    .addAudioClip(lane.id(), asset.id(), 0, 0, lengthTicks);
+                                    .addAudioClip(lane.id(), asset.id(), microphoneStartTick, 0, lengthTicks);
                             status = "Vocal take imported as Playlist lane: " + lane.name();
                         } catch (RuntimeException exception) {
                             status = "Take recorded, but arrangement insertion failed: " + exception.getMessage()
@@ -402,6 +403,13 @@ public final class StudioScreen extends Screen {
             return;
         }
 
+        if (playbackController != null) {
+            playbackController.refreshMetrics();
+            microphoneStartTick = document.tempoMap().tickAtSeconds(
+                    playbackController.metrics().positionFrames() / (double) DawAudioSession.DEFAULT_SAMPLE_RATE);
+        } else {
+            microphoneStartTick = 0;
+        }
         Path directory = client.gameDirectory.toPath().resolve("mrs").resolve("recordings");
         Path destination = directory.resolve("take_" + System.currentTimeMillis() + ".wav");
         MicrophoneRecorder recorder = new MicrophoneRecorder();
