@@ -272,6 +272,11 @@ public final class MixerScreen extends Screen {
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = "Undo"; return true; }
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = "Redo"; return true; }
         if (key == 65) { addChannel(); return true; }
+        if (key == 66) { toggleSelectedEffectEnabled(); return true; }
+        if (key == 88) { removeSelectedEffect(); return true; }
+        if (key == 61 || key == 45 || key == 91 || key == 93 || key == 44 || key == 46) { adjustSelectedEffect(key); return true; }
+        if (key == 265) { moveSelectedEffect(-1); return true; }
+        if (key == 264) { moveSelectedEffect(1); return true; }
         return super.keyPressed(event);
     }
 
