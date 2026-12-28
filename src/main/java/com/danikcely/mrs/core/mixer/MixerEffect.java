@@ -1,0 +1,51 @@
+package com.danikcely.mrs.core.mixer;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/** Immutable parameters for one insert or master-bus DSP effect. */
+public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
+                          double frequencyHz, double gainDb, double delayMs,
+                          double feedback, double roomSize) {
+    public enum Type { EQ, DELAY, REVERB }
+
+    public MixerEffect {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(type, "type");
+        if (!Double.isFinite(wet) || wet < 0.0 || wet > 1.0)
+            throw new IllegalArgumentException("Effect wet amount must be between 0 and 1.");
+        if (!Double.isFinite(frequencyHz) || frequencyHz < 20.0 || frequencyHz > 20000.0)
+            throw new IllegalArgumentException("EQ frequency must be between 20 and 20000 Hz.");
+        if (!Double.isFinite(gainDb) || gainDb < -24.0 || gainDb > 24.0)
+            throw new IllegalArgumentException("EQ gain must be between -24 and 24 dB.");
+        if (!Double.isFinite(delayMs) || delayMs < 1.0 || delayMs > 2000.0)
+            throw new IllegalArgumentException("Delay time must be between 1 and 2000 ms.");
+        if (!Double.isFinite(feedback) || feedback < 0.0 || feedback > 0.95)
+            throw new IllegalArgumentException("Delay feedback must be between 0 and 0.95.");
+        if (!Double.isFinite(roomSize) || roomSize < 0.0 || roomSize > 1.0)
+            throw new IllegalArgumentException("Reverb room size must be between 0 and 1.");
+    }
+
+    public static MixerEffect eq(double frequencyHz, double gainDb, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.EQ, true, wet,
+                frequencyHz, gainDb, 250.0, 0.25, 0.5);
+    }
+
+    public static MixerEffect delay(double delayMs, double feedback, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.DELAY, true, wet,
+                1000.0, 0.0, delayMs, feedback, 0.5);
+    }
+
+    public static MixerEffect reverb(double roomSize, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.REVERB, true, wet,
+                1000.0, 0.0, 250.0, 0.25, roomSize);
+    }
+
+    public MixerEffect withEnabled(boolean value) {
+        return new MixerEffect(id, type, value, wet, frequencyHz, gainDb, delayMs, feedback, roomSize);
+    }
+
+    public MixerEffect withWet(double value) {
+        return new MixerEffect(id, type, enabled, value, frequencyHz, gainDb, delayMs, feedback, roomSize);
+    }
+}
