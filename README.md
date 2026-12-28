@@ -30,7 +30,7 @@ Implemented:
 - Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
 - Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
 - Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, Master send toggle, and undo/redo. Mixer state is saved inside `.mcrap` archives.
-- WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24; multi-lane stem export writes one file per audible lane using the selected sampler instrument.
+- WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24; multi-lane stem export writes one file per audible lane using its assigned sampler instrument and includes a CSV manifest.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
@@ -142,7 +142,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
 - Missing patterns, invalid source ranges and excessive render durations are rejected.
-- Playlist lanes can be exported individually as WAV stems. Current stem export uses one selected sampler instrument for every lane; audio clips, track-specific instrument assignment, mixer effects/routing and live MIDI scheduling are not yet part of the render path.
+- Playlist lanes can be exported individually as WAV stems, using per-lane sampler instrument assignments; a CSV manifest records each lane, instrument, filename, sample rate and format. Audio clips, mixer effects/routing and live MIDI scheduling are not yet part of the render path.
 
 
 ### Desktop audio output
