@@ -7,7 +7,11 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** Immutable arrangement lane. Overlapping clips are allowed intentionally. */
-public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
+public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID instrumentId) {
+    public Playlist(UUID id, String name, List<PlaylistClip> clips) {
+        this(id, name, clips, null);
+    }
+
     public Playlist {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
@@ -24,14 +28,14 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
             throw new IllegalArgumentException("A clip with this ID already exists.");
         var updated = new ArrayList<>(clips);
         updated.add(clip);
-        return new Playlist(id, name, updated);
+        return new Playlist(id, name, updated, instrumentId);
     }
 
     public Playlist remove(UUID clipId) {
         Objects.requireNonNull(clipId, "clipId");
         var updated = clips.stream().filter(clip -> !clip.id().equals(clipId)).toList();
         if (updated.size() == clips.size()) throw new IllegalArgumentException("Clip not found: " + clipId);
-        return new Playlist(id, name, updated);
+        return new Playlist(id, name, updated, instrumentId);
     }
 
     public Playlist move(UUID clipId, long newStartTick) {
@@ -89,12 +93,18 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips) {
         return add(copy);
     }
 
+
+    /** Assigns the sampler instrument used when rendering this arrangement lane. */
+    public Playlist withInstrument(UUID replacementInstrumentId) {
+        return new Playlist(id, name, clips, replacementInstrumentId);
+    }
+
     private Playlist replace(UUID clipId, java.util.function.UnaryOperator<PlaylistClip> edit) {
         Objects.requireNonNull(clipId, "clipId");
         boolean found = clips.stream().anyMatch(clip -> clip.id().equals(clipId));
         if (!found) throw new IllegalArgumentException("Clip not found: " + clipId);
         return new Playlist(id, name, clips.stream()
-                .map(clip -> clip.id().equals(clipId) ? edit.apply(clip) : clip).toList());
+                .map(clip -> clip.id().equals(clipId) ? edit.apply(clip) : clip).toList(), instrumentId);
     }
 
     private PlaylistClip find(UUID clipId) {
