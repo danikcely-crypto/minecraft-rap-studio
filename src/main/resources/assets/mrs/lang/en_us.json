@@ -1,4 +1,25 @@
 {
   "key.category.mrs.studio": "Minecraft Rap Studio",
-  "key.mrs.open_studio": "Open Studio"
+  "key.mrs.open_studio": "Open Studio",
+  "ui.mrs.button.new_project": "NEW PROJECT",
+  "ui.mrs.button.save_project": "SAVE PROJECT",
+  "ui.mrs.button.play_mix": "PLAY MIX",
+  "ui.mrs.button.pause": "PAUSE",
+  "ui.mrs.button.stop": "STOP",
+  "ui.mrs.button.loop": "LOOP",
+  "ui.mrs.button.open_latest_project": "OPEN LATEST PROJECT",
+  "ui.mrs.button.open_playlist": "OPEN PLAYLIST",
+  "ui.mrs.button.open_piano_roll": "OPEN PIANO ROLL",
+  "ui.mrs.button.step_sequencer": "STEP SEQUENCER",
+  "ui.mrs.button.record_mic": "RECORD MIC",
+  "ui.mrs.button.mixer": "MIXER",
+  "ui.mrs.button.sampler": "SAMPLER",
+  "ui.mrs.button.export_wav": "EXPORT WAV",
+  "ui.mrs.button.export_midi": "EXPORT MIDI",
+  "ui.mrs.button.export_stems": "EXPORT STEMS",
+  "ui.mrs.button.export_mix": "EXPORT MIX",
+  "ui.mrs.button.close": "CLOSE",
+  "ui.mrs.button.finalizing": "FINALIZING...",
+  "ui.mrs.button.importing_take": "IMPORTING TAKE...",
+  "ui.mrs.button.stop_recording": "STOP RECORDING"
 }
