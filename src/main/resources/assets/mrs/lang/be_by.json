@@ -1,4 +1,25 @@
 {
   "key.category.mrs.studio": "Студыя Minecraft Rap Studio",
-  "key.mrs.open_studio": "Адкрыць студыю"
+  "key.mrs.open_studio": "Адкрыць студыю",
+  "ui.mrs.button.new_project": "НОВЫ ПРАЕКТ",
+  "ui.mrs.button.save_project": "ЗАХАВАЦЬ ПРАЕКТ",
+  "ui.mrs.button.play_mix": "ПРАЙГРАЦЬ МІКС",
+  "ui.mrs.button.pause": "ПАЎЗА",
+  "ui.mrs.button.stop": "СТОП",
+  "ui.mrs.button.loop": "ЗАЦЫКЛІЦЬ",
+  "ui.mrs.button.open_latest_project": "АДКРЫЦЬ АПОШНІ ПРАЕКТ",
+  "ui.mrs.button.open_playlist": "АДКРЫЦЬ ПЛЭЙЛІСТ",
+  "ui.mrs.button.open_piano_roll": "АДКРЫЦЬ PIANO ROLL",
+  "ui.mrs.button.step_sequencer": "ПОШАГАВЫ СЕКВЕНСАР",
+  "ui.mrs.button.record_mic": "ЗАПІС З МІКРАФОНА",
+  "ui.mrs.button.mixer": "МІКШАР",
+  "ui.mrs.button.sampler": "СЭМПЛЕР",
+  "ui.mrs.button.export_wav": "ЭКСПАРТ WAV",
+  "ui.mrs.button.export_midi": "ЭКСПАРТ MIDI",
+  "ui.mrs.button.export_stems": "ЭКСПАРТ ДАРОЖАК",
+  "ui.mrs.button.export_mix": "ЭКСПАРТ МІКСА",
+  "ui.mrs.button.close": "ЗАКРЫЦЬ",
+  "ui.mrs.button.finalizing": "ЗАВЯРШЭННЕ...",
+  "ui.mrs.button.importing_take": "ІМПАРТ ДУБЛЯ...",
+  "ui.mrs.button.stop_recording": "СПЫНІЦЬ ЗАПІС"
 }
