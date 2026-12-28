@@ -677,6 +677,21 @@ public final class PlaylistScreen extends Screen {
             status = "Removed Playlist lane; source assets and patterns were kept";
             return true;
         }
+        if ((modifiers & 6) == 6 && key == 77) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            boolean mute = !lane.allMuted();
+            Playlist updatedLane = lane.setAllMuted(mute);
+            if (!lane.equals(updatedLane)) {
+                DawDocument after = before.replacePlaylist(updatedLane);
+                history.execute(new DawDocumentEditCommand(mute ? "Mute Playlist lane" : "Unmute Playlist lane",
+                        state, before, after));
+            }
+            selectedClips.clear();
+            activeClip = null;
+            status = (mute ? "Muted lane: " : "Unmuted lane: ") + lane.name();
+            return true;
+        }
         if ((modifiers & 7) == 7 && !selectedClips.isEmpty() && (key == 263 || key == 262)) {
             Playlist beforeLane = state.get().playlist(playlistId);
             Set<UUID> targetIds = Set.copyOf(selectedClips);
