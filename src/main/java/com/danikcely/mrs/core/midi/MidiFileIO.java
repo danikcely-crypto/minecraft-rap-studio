@@ -15,6 +15,7 @@ import com.danikcely.mrs.core.time.TempoMap;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -227,7 +228,10 @@ public final class MidiFileIO {
             arrangement.add(new MidiEvent(message, event.tick()));
         }
 
-        if (MidiSystem.write(sequence, 1, file.toFile()) <= 0)
+        Path output = file.toAbsolutePath().normalize();
+        Path parent = output.getParent();
+        if (parent != null) Files.createDirectories(parent);
+        if (MidiSystem.write(sequence, 1, output.toFile()) <= 0)
             throw new IOException("No MIDI file writer is available for Standard MIDI File type 1.");
     }
 
