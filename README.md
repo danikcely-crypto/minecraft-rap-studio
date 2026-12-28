@@ -2,7 +2,7 @@
 
 A modular music production studio and hip-hop ecosystem inside Minecraft.
 
-## Current milestone: DAW domain foundation
+## Current milestone: playable DAW prototype
 
 Implemented:
 - Fabric common and client entrypoints.
@@ -10,7 +10,7 @@ Implemented:
 - Project-level immutable editing: rename, tempo/time-signature changes, add/replace/remove tracks and stable track lookup, with duplicate-ID validation.
 - Musical timeline using integer ticks at 960 PPQ.
 - MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
-- Standard MIDI File (SMF) type-1 import/export for MIDI patterns, with PPQ resolution conversion and initial tempo handling.
+- Standard MIDI File (SMF) type-1 pattern import/export plus full-session export with one MIDI track per arrangement lane and a shared tempo/time-signature conductor.
 - MIDI pattern-to-Playlist clip linking with source offsets and bounds validation.
 - Reversible immutable DAW document edits integrated with bounded undo/redo history.
 - Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
@@ -22,7 +22,7 @@ Implemented:
 - Version 1 .mcrap ZIP/JSON save/load with atomic replacement and archive safety limits.
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
-- Audio-device/format API contracts (no native audio backend yet).
+- Polyphonic sampler rendering, offline Playlist rendering, Java Sound desktop playback and asynchronous PLAY/PAUSE/STOP controls (initial compatibility backend, not a low-latency native engine).
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
 - Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
@@ -30,6 +30,7 @@ Implemented:
 - Interactive Playlist arrangement screen: create MIDI-backed clips, move clips on the timeline, duplicate with Ctrl+D, delete with right-click/Delete, zoom and undo/redo.
 - Interactive 16-step sequencer screen with step toggle/clear, velocity editing by mouse wheel or arrow keys, and undo/redo.
 - Project-backed Mixer screen with Master/insert channels, volume and pan controls, mute/solo, channel creation/removal, Master send toggle, and undo/redo. Mixer state is saved inside `.mcrap` archives.
+- WAV export for arrangement lanes in 32-bit float, PCM16 or packed PCM24; multi-lane stem export writes one file per audible lane using the selected sampler instrument.
 - English and Russian keybinding translations.
 - Architecture, project-format, development and security documentation.
 
@@ -69,7 +70,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Project sample library metadata with safe relative asset paths and SHA-256 validation.
 - Multi-region sampler instrument model with key/velocity zones, root-note mapping, gain, tuning, reverse flag and loop points.
 - Sample assets and sampler instruments are persisted as part of .mcrap project documents.
-- Audio decoding and playback are intentionally separate follow-up work; metadata support does not yet produce sound.
+- Imported samples can be decoded, previewed, rendered through the polyphonic sampler and used for desktop playback or offline WAV export.
 
 
 ### Sample import foundation
@@ -122,7 +123,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 
 ### MIDI-to-Sampler rendering
 
-- MIDI patterns can be rendered through a polyphonic sampler using the project's piecewise tempo map.
+- MIDI patterns and Playlist arrangements can be rendered through a polyphonic sampler using the project's piecewise tempo map.
 - Note-on/note-off events are scheduled in sample frames, including tempo changes during a pattern.
 - Rendering produces interleaved stereo float PCM and is bounded to five minutes per offline render.
 - The sampler engine remains a core renderer; connecting it to the final low-latency device callback is a separate task.
@@ -141,7 +142,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
 - Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
 - Missing patterns, invalid source ranges and excessive render durations are rejected.
-- This is offline MIDI-clip rendering; audio clips, track-specific instrument assignment, mixer effects/routing and live transport are not yet part of the render path.
+- Playlist lanes can be exported individually as WAV stems. Current stem export uses one selected sampler instrument for every lane; audio clips, track-specific instrument assignment, mixer effects/routing and live MIDI scheduling are not yet part of the render path.
 
 
 ### Desktop audio output
@@ -150,3 +151,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Supports requested mono/stereo 16/24/32-bit signed PCM and 44.1/48/96 kHz formats when the selected device driver accepts them.
 - Audio output is a first compatibility backend, not a final low-latency or ASIO engine; see [Audio backends](docs/AUDIO_BACKENDS.md).
 - A render-source contract separates audio rendering from device output. Real-time lock-free command delivery, input recording and native backend integration remain future work.
+- Offline WAV output supports IEEE float32, signed PCM16 and packed PCM24. Integer output currently does not add dither.
