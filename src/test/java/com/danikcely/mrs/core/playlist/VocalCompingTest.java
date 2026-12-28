@@ -78,4 +78,19 @@ class VocalCompingTest {
                 List.of(take, take), List.of(new VocalComping.Region(take.id(), UUID.randomUUID(), 0, 100))));
     }
 
+
+    @Test void compRegionKeepsOnlyTheIntersectingPartsOfSourceFades() {
+        PlaylistClip source = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(),
+                0, 1000, 1.0, false, 50, 200, 300);
+        Playlist take = new Playlist(UUID.randomUUID(), "Take", List.of(source));
+
+        Playlist comp = VocalComping.assemble(UUID.randomUUID(), "Comp", List.of(take),
+                List.of(new VocalComping.Region(take.id(), source.id(), 100, 800)));
+
+        PlaylistClip region = comp.clips().getFirst();
+        assertEquals(100, region.fadeInTicks());
+        assertEquals(100, region.fadeOutTicks());
+        assertEquals(150, region.sourceOffsetTicks());
+    }
+
 }
