@@ -133,3 +133,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - The Sampler screen can split a single region into lower/upper keyboard zones (K) or low/high velocity layers (V).
 - New zones retain sample reference, gain, tuning, loop and reverse settings.
 - Region core also exposes immutable edits for key range, root key, velocity range, gain, tuning, loop and reverse.
+
+
+### Playlist sampler rendering
+
+- MIDI-backed arrangement clips can be rendered into one stereo float mix through a sampler instrument.
+- Clip start positions, source offsets, trims, gain and mute state are honored; notes crossing a clip source boundary are clipped to the audible region.
+- Each clip uses an independent voice pool so repeated/overlapping instances do not share note lifecycle state.
+- Missing patterns, invalid source ranges and excessive render durations are rejected.
+- This is offline MIDI-clip rendering; audio clips, track-specific instrument assignment, mixer effects/routing and live transport are not yet part of the render path.
