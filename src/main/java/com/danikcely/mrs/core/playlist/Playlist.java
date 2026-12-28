@@ -310,6 +310,38 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(replacementId, replacementName, copies, instrumentId, mixerChannelId);
     }
 
+    /**
+     * Joins exactly two adjacent clips when their source windows and playback settings are
+     * continuous. The outer fades are retained; an internal fade would be destructive.
+     */
+    public Playlist joinAdjacent(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.size() != 2)
+            throw new IllegalArgumentException("Select exactly two clips to join.");
+        List<PlaylistClip> selected = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() != 2)
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        PlaylistClip first = selected.get(0);
+        PlaylistClip second = selected.get(1);
+        if (first.endTick() != second.startTick())
+            throw new IllegalArgumentException("Clips must be adjacent with no timeline gap.");
+        if (!first.sourceId().equals(second.sourceId())
+                || Math.addExact(first.sourceOffsetTicks(), first.lengthTicks()) != second.sourceOffsetTicks())
+            throw new IllegalArgumentException("Clips must use one continuous source window.");
+        if (Double.compare(first.gain(), second.gain()) != 0 || first.muted() != second.muted())
+            throw new IllegalArgumentException("Clips must have matching gain and mute settings.");
+        if (first.fadeOutTicks() != 0 || second.fadeInTicks() != 0)
+            throw new IllegalArgumentException("Internal fades must be removed before joining clips.");
+        PlaylistClip joined = new PlaylistClip(UUID.randomUUID(), first.sourceId(), first.startTick(),
+                Math.addExact(first.lengthTicks(), second.lengthTicks()), first.gain(), first.muted(),
+                first.sourceOffsetTicks(), first.fadeInTicks(), second.fadeOutTicks());
+        var updated = new ArrayList<>(clips);
+        updated.removeIf(clip -> clipIds.contains(clip.id()));
+        updated.add(joined);
+        return new Playlist(id, name, updated, instrumentId, mixerChannelId);
+    }
+
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
         return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
