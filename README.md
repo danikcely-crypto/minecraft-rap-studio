@@ -8,9 +8,9 @@ Implemented:
 - Fabric common and client entrypoints.
 - Immutable project, track and clip domain records.
 - Musical timeline using integer ticks at 960 PPQ.
-- MIDI note and pattern models with immutable Piano Roll edits, add/remove/move/resize, velocity editing, transposition and integer-safe start quantization.
+- MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
 - Step-sequencer pattern model with velocity and probability.
-- Playlist arrangement clips and immutable edit operations.
+- Playlist arrangement clips with immutable move/resize/gain/mute/duplicate operations and unique clip identity.
 - Automation lanes with step, linear, exponential and logarithmic interpolation.
 - Bounded undo/redo command history.
 - Tempo map with tick-to-seconds conversion across tempo changes.
