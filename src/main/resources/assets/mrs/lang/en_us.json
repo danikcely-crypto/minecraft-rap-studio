@@ -21,5 +21,13 @@
   "ui.mrs.button.close": "CLOSE",
   "ui.mrs.button.finalizing": "FINALIZING...",
   "ui.mrs.button.importing_take": "IMPORTING TAKE...",
-  "ui.mrs.button.stop_recording": "STOP RECORDING"
+  "ui.mrs.button.stop_recording": "STOP RECORDING",
+  "ui.mrs.button.cancel": "CANCEL",
+  "ui.mrs.playlist.title": "PLAYLIST",
+  "ui.mrs.playlist.fit": "FIT",
+  "ui.mrs.playlist.rename": "RENAME",
+  "ui.mrs.playlist.add_track": "+ TRACK",
+  "ui.mrs.playlist.import_audio": "IMPORT AUDIO",
+  "ui.mrs.playlist.track_name": "Track name",
+  "ui.mrs.playlist.rename_title": "RENAME PLAYLIST TRACK"
 }
