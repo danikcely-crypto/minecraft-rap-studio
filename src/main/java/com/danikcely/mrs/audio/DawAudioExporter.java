@@ -110,9 +110,10 @@ public final class DawAudioExporter {
         Map<UUID, MidiPattern> patterns = document.midiPatterns().stream()
                 .collect(Collectors.toUnmodifiableMap(MidiPattern::id, Function.identity()));
         boolean hasMidiClips = playlist.clips().stream().anyMatch(clip -> patterns.containsKey(clip.sourceId()));
+        if (hasMidiClips && instrumentId == null)
+            throw new IOException("MIDI clips require a sampler instrument.");
         SamplerInstrument instrument = hasMidiClips
-                ? document.sampleLibrary().instrument(Objects.requireNonNull(instrumentId, "MIDI clips require an instrument"))
-                : null;
+                ? document.sampleLibrary().instrument(instrumentId) : null;
         Map<UUID, SamplePcmData> decoded = new HashMap<>();
         Path root = projectDirectory.toAbsolutePath().normalize();
         java.util.Set<UUID> assetIds = new java.util.HashSet<>();
