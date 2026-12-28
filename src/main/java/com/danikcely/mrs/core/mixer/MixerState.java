@@ -91,6 +91,19 @@ public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
         return new MixerState(updated, masterChannelId);
     }
 
+    /** Adds or replaces a send and validates the resulting routing graph. */
+    public MixerState withSend(UUID sourceChannelId, MixerSend send) {
+        Objects.requireNonNull(send, "send");
+        MixerChannel source = channel(sourceChannelId);
+        channel(send.targetChannelId());
+        return replaceChannel(source.withSend(send));
+    }
+
+    public MixerState withoutSend(UUID sourceChannelId, UUID targetChannelId) {
+        MixerChannel source = channel(sourceChannelId);
+        return replaceChannel(source.withoutSend(targetChannelId));
+    }
+
     public MixerState withMaster(UUID channelId) {
         channel(channelId);
         return new MixerState(channels, channelId);
