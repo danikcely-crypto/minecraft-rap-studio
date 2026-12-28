@@ -23,13 +23,15 @@
 - [ ] MIDI import/export
 
 ## Sprint 2 — Studio UI
-- [ ] Studio screen shell and resizable panels
+- [x] Initial Studio screen shell and configurable open-studio keybinding
+- [ ] Resizable panels and window docking
 - [ ] Playlist
 - [ ] Piano Roll
 - [ ] Step Sequencer
 - [ ] Mixer and browser panels
 
 ## Sprint 3 — Audio
+- [x] MIDI-to-sample-frame event scheduler with tempo-map support
 - [ ] Native audio backend and device enumeration
 - [ ] Audio callback and scheduler
 - [ ] Sampler and built-in instruments
