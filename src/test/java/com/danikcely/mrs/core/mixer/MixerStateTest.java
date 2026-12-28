@@ -50,6 +50,35 @@ class MixerStateTest {
         assertEquals(2, withDrums.channels().size(), "Original graph remains unchanged");
     }
 
+    @Test void canAddAndRemoveSendsWithoutMutatingOriginalGraph() {
+        UUID master = UUID.randomUUID();
+        UUID lead = UUID.randomUUID();
+        var initial = new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false, List.of()),
+                new MixerChannel(lead, "Lead", 1, 0, false, false, List.of())
+        ), master);
+
+        var routed = initial.withSend(lead, new MixerSend(master, 0.5, false));
+        assertEquals(0.5, routed.channel(lead).sends().getFirst().level());
+        assertTrue(initial.channel(lead).sends().isEmpty());
+
+        var removed = routed.withoutSend(lead, master);
+        assertTrue(removed.channel(lead).sends().isEmpty());
+        assertEquals(1, routed.channel(lead).sends().size());
+    }
+
+    @Test void rejectsSendRoutingThatCreatesFeedback() {
+        UUID master = UUID.randomUUID();
+        UUID insert = UUID.randomUUID();
+        var state = new MixerState(List.of(
+                new MixerChannel(master, "Master", 1, 0, false, false,
+                        List.of(new MixerSend(insert, 0.5, false))),
+                new MixerChannel(insert, "Insert", 1, 0, false, false, List.of())
+        ), master);
+        assertThrows(IllegalArgumentException.class,
+                () -> state.withSend(insert, new MixerSend(master, 0.5, false)));
+    }
+
     @Test void rejectsRemovingMasterAndAddingDuplicateIds() {
         UUID master = UUID.randomUUID();
         var initial = new MixerState(List.of(new MixerChannel(master, "Master", 1, 0, false, false, List.of())), master);
