@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 
 /** Project-backed sample library and first sampler-instrument authoring screen. */
 public final class SamplerScreen extends Screen {
-    private static final int LIST_TOP = 116;
+    private static final int LIST_TOP = 136;
     private static final int ROW_HEIGHT = 34;
     private final Screen parent;
     private final Consumer<DawDocument> onClose;
@@ -259,7 +259,7 @@ public final class SamplerScreen extends Screen {
         g.text(font, "MRS  /  SAMPLER & SAMPLE LIBRARY", 16, 15, 0xFFFF963F, true);
         g.text(font, "SAMPLES  " + document().sampleLibrary().assets().size()
                 + "     INSTRUMENTS  " + document().sampleLibrary().instruments().size(),
-                18, 91, 0xFFE0E2E8, true);
+                18, 112, 0xFFE0E2E8, true);
         g.text(font, "SAMPLE LIBRARY", 20, LIST_TOP - 18, 0xFFFF9A45, true);
 
         int index = 0;
