@@ -11,6 +11,7 @@ import com.danikcely.mrs.core.sampler.SampleImporter;
 import com.danikcely.mrs.core.sampler.SampleWaveformAnalyzer;
 import com.danikcely.mrs.core.playlist.Playlist;
 import com.danikcely.mrs.core.playlist.PlaylistClip;
+import com.danikcely.mrs.core.playlist.VocalComping;
 import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,6 +60,7 @@ public final class PlaylistScreen extends Screen {
     private final Map<UUID, float[]> audioWaveforms = new HashMap<>();
     private EditBox renameField;
     private boolean renameDialogOpen;
+    private final List<VocalComping.Region> compRegions = new java.util.ArrayList<>();
 
     private enum DragMode { MOVE, TRIM_LEFT, TRIM_RIGHT }
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
@@ -274,6 +276,7 @@ public final class PlaylistScreen extends Screen {
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 90, 0xFF9BC8FF, false);
         g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  D: DUPLICATE  •  ,/. SNAP", 16, 106, 0xFF9297A3, false);
         g.text(font, "CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  DEL DELETE  •  D DUPLICATE", 16, 118, 0xFF9297A3, false);
+        g.text(font, "A: ADD AUDIO CLIP TO COMP  •  C: BUILD COMP (" + compRegions.size() + ")", 16, 132, 0xFF75C9A8, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -332,7 +335,8 @@ public final class PlaylistScreen extends Screen {
             int left = Math.max(LABEL_WIDTH + 1, x);
             int r = Math.max(left + 5, Math.min(right - 1, x2));
             int y = HEADER + laneIndex * LANE_HEIGHT + 8;
-            int color = clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
+            boolean queuedForComp = compRegions.stream().anyMatch(region -> region.takePlaylistId().equals(laneData.id()) && region.sourceClipId().equals(clip.id()));
+            int color = queuedForComp ? 0xFF4D9B83 : clip.id().equals(activeClip) ? 0xFFFFB05C : (clip.muted() ? 0xFF555965 : 0xFFB85D22);
             g.fill(left, y, r, y + 30, color);
             g.fill(left, y, r, y + 3, 0xFFFFD1A0);
             boolean audioClip = state.get().sampleLibrary().assets().stream()
@@ -500,6 +504,28 @@ public final class PlaylistScreen extends Screen {
         int key = event.key();
         int modifiers = event.modifiers();
         if (key == 82) { openRenameDialog(); return true; }
+        if (key == 65 && activeClip != null) {
+            Playlist selectedLane = state.get().playlist(playlistId);
+            PlaylistClip selected = selectedLane.clips().stream().filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
+            if (selected == null) return true;
+            boolean audioClip = state.get().sampleLibrary().assets().stream().anyMatch(asset -> asset.id().equals(selected.sourceId()));
+            if (!audioClip) { status = "Comp selection supports audio clips only"; return true; }
+            VocalComping.Region region = new VocalComping.Region(playlistId, selected.id(), selected.startTick(), selected.endTick());
+            if (compRegions.contains(region)) status = "This clip is already queued for the vocal comp";
+            else { compRegions.add(region); status = "Added " + selectedLane.name() + " region to comp (" + compRegions.size() + ")"; }
+            return true;
+        }
+        if (key == 67) {
+            if (compRegions.isEmpty()) { status = "Select an audio clip and press A to add it to the comp"; return true; }
+            String compName = "Vocal Comp " + (state.get().playlists().stream().filter(lane -> lane.name().startsWith("Vocal Comp ")).count() + 1);
+            try {
+                history.execute(DawDocumentEditCommand.addVocalComp(state, UUID.randomUUID(), compName, List.copyOf(compRegions)));
+                Playlist created = state.get().playlists().getLast();
+                playlistId = created.id(); activeClip = null; dragPreview = null; compRegions.clear();
+                status = "Built " + compName + " — source takes remain untouched";
+            } catch (IllegalArgumentException | ArithmeticException exception) { status = "Could not build comp: " + exception.getMessage(); }
+            return true;
+        }
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
         if (key == 44 || key == 46) {
             long[] snapValues = {15, 30, 60, 120, 240, 480, 960};
