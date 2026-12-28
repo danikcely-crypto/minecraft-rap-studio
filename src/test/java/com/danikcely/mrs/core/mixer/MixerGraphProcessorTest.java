@@ -249,4 +249,84 @@ class MixerGraphProcessorTest {
                 "Pre-fader send remains audible when the source fader is at zero");
         assertEquals(0.25f, output[1], 0.0001f);
     }
+
+    @Test void preAndPostFaderSendsDivergeWhenSourceFaderIsAtZero() {
+        UUID masterId = UUID.randomUUID(), sourceId = UUID.randomUUID();
+        UUID preId = UUID.randomUUID(), postId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel source = new MixerChannel(sourceId, "Source", 0, 0, false, false, List.of(
+                new MixerSend(preId, 0.5, true), new MixerSend(postId, 0.5, false)));
+        MixerState state = new MixerState(List.of(master, source,
+                new MixerChannel(preId, "Pre", 1, 0, false, false, List.of()),
+                new MixerChannel(postId, "Post", 1, 0, false, false, List.of())), masterId);
+        float[] output = MixerGraphProcessor.mix(state, Map.of(sourceId, new float[]{0.8f, 0.8f}));
+        assertEquals(0.4f, output[0], 0.0001f);
+        assertEquals(0.4f, output[1], 0.0001f);
+    }
+
+    @Test void masterMuteSilencesDirectAndRoutedSignals() {
+        UUID masterId = UUID.randomUUID(), insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, true, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(masterId, new float[]{0.7f, -0.7f}, insertId, new float[]{0.3f, -0.3f}));
+        assertArrayEquals(new float[]{0.0f, 0.0f}, output);
+    }
+
+    @Test void centerPanPreservesUnityAndHardPanKeepsOnlyItsSide() {
+        UUID masterId = UUID.randomUUID(), leftId = UUID.randomUUID(), rightId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel left = new MixerChannel(leftId, "Left", 1, -1, false, false, List.of());
+        MixerChannel right = new MixerChannel(rightId, "Right", 1, 1, false, false, List.of());
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, left, right), masterId),
+                Map.of(leftId, new float[]{0.5f, 0.5f}, rightId, new float[]{0.5f, 0.5f}));
+        assertEquals((float)(Math.sqrt(2.0) * 0.5), output[0], 0.0001f);
+        assertEquals((float)(Math.sqrt(2.0) * 0.5), output[1], 0.0001f);
+    }
+
+    @Test void rejectsAutomationWithoutTempoMap() {
+        UUID masterId = UUID.randomUUID();
+        AutomationLane lane = new AutomationLane(UUID.randomUUID(), "Master volume",
+                MixerAutomation.targetKey(masterId, MixerAutomation.Parameter.VOLUME), CurveType.STEP,
+                List.of(new AutomationPoint(0, 0.5)));
+        assertThrows(IllegalArgumentException.class, () -> MixerGraphProcessor.mix(MixerState.empty(),
+                Map.of(masterId, new float[]{0.2f, 0.2f}), 44100.0, null, List.of(lane)));
+    }
+
+    @Test void ignoresAutomationForNonMixerTargets() {
+        UUID masterId = UUID.randomUUID();
+        AutomationLane lane = new AutomationLane(UUID.randomUUID(), "Clip gain", "clip:example:gain",
+                CurveType.STEP, List.of(new AutomationPoint(0, 0.0)));
+        float[] output = MixerGraphProcessor.mix(MixerState.empty(), Map.of(masterId, new float[]{0.3f, -0.3f}),
+                44100.0, TempoMap.constant(120), List.of(lane));
+        assertArrayEquals(new float[]{0.3f, -0.3f}, output, 0.0001f);
+    }
+
+    @Test void sanitizesNonFiniteInputSamplesAtMasterOutput() {
+        UUID masterId = UUID.randomUUID();
+        float[] output = MixerGraphProcessor.mix(MixerState.empty(),
+                Map.of(masterId, new float[]{Float.NaN, Float.POSITIVE_INFINITY}));
+        assertArrayEquals(new float[]{0.0f, 0.0f}, output);
+    }
+
+    @Test void rejectsInvalidSampleRates() {
+        UUID masterId = UUID.randomUUID();
+        assertThrows(IllegalArgumentException.class, () -> MixerGraphProcessor.mix(
+                MixerState.empty(), Map.of(masterId, new float[]{0, 0}), 7999.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerGraphProcessor.mix(
+                MixerState.empty(), Map.of(masterId, new float[]{0, 0}), Double.NaN));
+    }
+
+    @Test void mutedReturnChannelStopsIncomingSendAudio() {
+        UUID masterId = UUID.randomUUID(), sourceId = UUID.randomUUID(), returnId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel source = new MixerChannel(sourceId, "Source", 1, 0, false, false,
+                List.of(new MixerSend(returnId, 1, true)));
+        MixerChannel returned = new MixerChannel(returnId, "Return", 1, 0, true, false, List.of());
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, source, returned), masterId),
+                Map.of(sourceId, new float[]{0.4f, 0.4f}));
+        assertArrayEquals(new float[]{0.4f, 0.4f}, output, 0.0001f,
+                "The source dry path remains while the muted return path is removed");
+    }
+
 }
