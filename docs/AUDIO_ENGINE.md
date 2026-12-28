@@ -1,15 +1,25 @@
 # Audio Engine Boundary
 
-MRS separates music production audio from Minecraft's positional sound system.
+MRS keeps music-production audio separate from Minecraft's positional sound system.
+
+## Current implementation
+
+- **DAW core:** immutable project/document state, MIDI patterns, step patterns, playlists, tempo maps, automation lanes, sampler instruments and mixer state.
+- **Rendering:** playlist rendering combines MIDI sampler voices and imported audio clips into stereo PCM buffers. The offline mixer graph applies insert/master effect chains, faders, pan, mute/solo and pre/post-fader sends.
+- **Automation:** mixer volume and pan automation are evaluated against the project tempo map during playback rendering and WAV export. Supported target keys are created with `MixerAutomation.targetKey(channelId, parameter)`.
+- **Playback:** `DawPlaybackRenderer` creates a rendered transport buffer and `JavaSoundAudioEngine` sends it to the local audio device. Playback session setup and device operations are kept off the Minecraft client thread by `DawPlaybackController`.
+- **Recording:** `MicrophoneRecorder` captures local microphone input to WAV and the Studio workflow imports completed takes into the arrangement.
+- **Export:** WAV Float32, PCM16/24 (including dithered integer output), MIDI session export and per-lane WAV stems are available in the current code.
+
+The current renderer is primarily **offline/buffer-based**: it renders the arrangement before handing PCM to the Java Sound playback layer. It is not yet a low-latency, continuously streaming DAW engine. The current effect graph is a built-in processor chain, not a VST3 host.
 
 ## Planned layers
-- DAW core: immutable project state, commands, musical scheduling.
-- Audio API: device discovery, stream lifecycle, format negotiation.
-- Native backend: low-latency device I/O, DSP graph, sample-accurate event scheduling.
-- Plugin host: VST3 on the local client only.
-- Export: offline rendering and format encoders.
 
-The current Studio UI and Piano Roll are client-side editing prototypes; the Studio can save and load local `.mcrap` projects. The Java interface in `audio/api` is only a contract; it does not yet produce sound. The `audio/scheduling` package converts MIDI notes and step-sequencer hits into sample-frame events, accounting for tempo changes, hit probability and micro-timing. The core mixer model validates send targets and rejects feedback cycles; it does not yet process audio. A native backend must be selected after licensing, OS support, device-driver and packaging evaluation.
+- A real-time-safe streaming DSP engine with bounded processing and predictable callback behavior.
+- Device discovery, explicit input/output selection, buffer-size negotiation and latency monitoring.
+- A plugin host for VST3 on the local client, subject to licensing and platform packaging.
+- Expanded effect and instrument processing, plus additional export encoders.
 
 ## Real-time safety
-The audio callback must not allocate unpredictably, wait on locks, access disk, call network APIs, or touch UI state. Project changes should be transferred as immutable snapshots or bounded real-time-safe events.
+
+The eventual audio callback must not allocate unpredictably, wait on locks, access disk, call network APIs or touch UI state. Project changes should be transferred as immutable snapshots or bounded real-time-safe events. The current pre-rendered transport avoids doing project rendering inside the device callback, but it does not provide live low-latency editing of the audio graph.
