@@ -8,7 +8,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 
 public final class StudioScreen extends Screen {
     private DawDocument document = DawDocument.empty("Untitled Beat");
@@ -33,8 +35,29 @@ public final class StudioScreen extends Screen {
                 this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)))
                 .bounds(left + 240, 52, 132, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("OPEN LATEST PROJECT"), button -> loadLatestProject())
+                .bounds(left, 80, 160, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
+    }
+
+    private void loadLatestProject() {
+        Path directory = this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects");
+        try (var files = Files.list(directory)) {
+            Path latest = files.filter(path -> path.getFileName().toString().endsWith(".mcrap"))
+                    .filter(Files::isRegularFile)
+                    .max(Comparator.comparingLong(path -> path.toFile().lastModified()))
+                    .orElse(null);
+            if (latest == null) {
+                status = "No saved .mcrap projects found";
+                return;
+            }
+            document = ProjectArchive.load(latest);
+            status = "Opened: " + latest.getFileName();
+        } catch (IOException exception) {
+            status = "Open failed: " + exception.getMessage();
+        }
     }
 
     private void saveProject() {
