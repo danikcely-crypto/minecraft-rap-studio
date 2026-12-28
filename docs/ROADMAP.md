@@ -34,7 +34,7 @@
 - [x] Local project save and open-latest workflow
 - [x] Basic interactive Playlist screen with MIDI clip creation, movement, duplication, deletion, zoom and undo/redo
 - [x] Basic interactive 16-step sequencer with velocity editing and undo/redo
-- [x] Project-backed Mixer UI with channel volume/pan, mute/solo, channel add/remove and persistent `.mcrap` state
+- [x] Project-backed Mixer UI with channel volume/pan, mute/solo, channel add/remove, Master send toggle and persistent `.mcrap` state
 - [ ] Resizable panels and window docking
 - [ ] Playlist advanced editing: trim edges, resize, clip gain/mute, multiple lanes and audio clips
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
