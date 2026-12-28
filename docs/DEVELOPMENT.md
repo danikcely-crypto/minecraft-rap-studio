@@ -1,7 +1,7 @@
 # Development Notes
 
 ## Current state
-The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. MIDI/Piano Roll editing and quantization, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, mixer graph editing and feedback-cycle validation, tempo and time-signature maps, command-history, event scheduling, version 1 project persistence and an initial Studio screen are present.
+The repository contains a Fabric mod shell and a Minecraft-independent DAW domain layer. Project and track editing operations are immutable and validate stable IDs. MIDI/Piano Roll editing and quantization, Step Sequencer editing and scheduling, source-aware Playlist operations, automation interpolation and immutable point editing, mixer graph editing and feedback-cycle validation, tempo and time-signature maps, command-history, event scheduling, version 1 project persistence and an initial Studio screen are present.
 
 ## Local setup
 - JDK 25
