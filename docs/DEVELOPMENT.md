@@ -14,7 +14,7 @@ Run gradle clean build. The GitHub Actions workflow runs the same build on pushe
 - No Gradle wrapper JAR/scripts committed yet.
 - No successful build result has been confirmed in this environment.
 - No native audio backend, actual playback, recording or VST3 host.
-- No .mcrap serializer, ZIP archive loader or migration implementation.
+- Version 1 .mcrap ZIP/JSON save/load exists; embedded assets and schema migrations remain future work.
 - No functional Studio/Playlist/Piano Roll GUI yet.
 - The current Fabric entrypoints only log initialization.
 
