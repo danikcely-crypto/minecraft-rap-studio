@@ -73,6 +73,10 @@ class DawAudioExporterTest {
         assertEquals(Files.size(lane), Files.size(master));
         assertEquals(2, Short.toUnsignedInt(ByteBuffer.wrap(Files.readAllBytes(lane))
                 .order(ByteOrder.LITTLE_ENDIAN).getShort(22)));
+        Path stemDirectory = directory.resolve("audio-exports/stems");
+        List<Path> stems = DawAudioExporter.exportStems(document, null, projectDirectory, stemDirectory);
+        assertEquals(1, stems.size());
+        assertTrue(Files.isRegularFile(stemDirectory.resolve("stems_manifest.csv")));
     }
 
     @Test void rendersPlaylistToStereoFloatWave() throws Exception {
