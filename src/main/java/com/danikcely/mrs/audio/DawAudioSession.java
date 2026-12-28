@@ -95,6 +95,23 @@ public final class DawAudioSession implements DawPlaybackController.Session {
                 decoded.put(asset.id(), SamplePcmLoader.load(sample));
             }
         }
+        Set<UUID> audioClipAssets = new HashSet<>();
+        for (var playlist : document.playlists()) {
+            for (var clip : playlist.clips()) {
+                if (document.sampleLibrary().assets().stream().anyMatch(asset -> asset.id().equals(clip.sourceId())))
+                    audioClipAssets.add(clip.sourceId());
+            }
+        }
+        for (UUID assetId : audioClipAssets) {
+            if (decoded.containsKey(assetId)) continue;
+            SampleAsset asset = document.sampleLibrary().asset(assetId);
+            Path sample = root.resolve(asset.relativePath()).normalize();
+            if (!sample.startsWith(root))
+                throw new IOException("Audio clip path escapes the project directory: " + asset.name());
+            if (!Files.isRegularFile(sample))
+                throw new IOException("Missing audio clip file: " + asset.name());
+            decoded.put(asset.id(), SamplePcmLoader.load(sample));
+        }
         return Map.copyOf(decoded);
     }
 
