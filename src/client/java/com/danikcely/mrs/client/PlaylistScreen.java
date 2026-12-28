@@ -160,8 +160,10 @@ public final class PlaylistScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == 0 && dragPreview != null) {
             DawDocument before = state.get();
-            DawDocument after = before.replacePlaylist(dragPreview);
-            history.execute(new DawDocumentEditCommand("Move Playlist clip", state, before, after));
+            if (!before.playlist(playlistId).equals(dragPreview)) {
+                DawDocument after = before.replacePlaylist(dragPreview);
+                history.execute(new DawDocumentEditCommand("Move Playlist clip", state, before, after));
+            }
             dragPreview = null;
             status = "Clip moved";
         }
