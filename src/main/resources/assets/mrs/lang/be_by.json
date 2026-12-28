@@ -122,5 +122,22 @@
   "ui.mrs.studio.status.take_insert_failed": "Тэйк запісаны, але дадаць яго ў аранжыроўку не атрымалася: %s — WAV застаўся ў mrs/recordings",
   "ui.mrs.studio.status.mic_failed": "Памылка запісу мікрафона: %s",
   "ui.mrs.studio.status.recording_mic": "Запіс мікрафона ў %s — націсні STOP RECORDING для завяршэння",
-  "ui.mrs.studio.status.mic_unavailable": "Мікрафон недаступны: %s"
+  "ui.mrs.studio.status.mic_unavailable": "Мікрафон недаступны: %s",
+  "ui.mrs.common.undo": "Адмяніць",
+  "ui.mrs.common.redo": "Паўтарыць",
+  "ui.mrs.mixer.status.master_remove": "Майстар-канал нельга выдаліць",
+  "ui.mrs.mixer.status.removed_channel": "Выдалены канал: %s",
+  "ui.mrs.mixer.status.selected_channel": "Выбраны %s • наладзь гучнасць, панараму, mute, solo або эфекты",
+  "ui.mrs.mixer.status.master_send": "Нельга стварыць send з майстар-канала",
+  "ui.mrs.mixer.status.send_selected": "Выбраны Send на Master • +/- узровень • S pre/post • T мэта • R выдаліць",
+  "ui.mrs.mixer.status.send_feedback": "Send адхілены: маршрутызацыя створыць зваротную сувязь",
+  "ui.mrs.mixer.status.select_effect": "Спачатку абяры эфект",
+  "ui.mrs.mixer.status.parameter_limit": "Дасягнуты ліміт параметра",
+  "ui.mrs.mixer.status.effect_boundary": "Эфект ужо на мяжы ланцужка",
+  "ui.mrs.mixer.status.effect_moved": "Эфект перамешчаны ў слот %s",
+  "ui.mrs.mixer.status.select_send": "Спачатку абяры кнопку SEND",
+  "ui.mrs.mixer.status.no_send_targets": "Няма свабодных альтэрнатыўных мэт Send",
+  "ui.mrs.mixer.status.target_feedback": "Мэта адхілена: маршрутызацыя створыць зваротную сувязь",
+  "ui.mrs.mixer.status.send_removed": "Send выдалены",
+  "ui.mrs.mixer.status.added_channel": "Дададзены канал %s"
 }
