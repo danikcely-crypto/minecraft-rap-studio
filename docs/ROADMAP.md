@@ -54,7 +54,8 @@
 - [ ] Audio callback and scheduler
 - [x] Polyphonic sampler instrument and offline MIDI/Playlist rendering
 - [ ] Built-in synthesizer instruments
-- [ ] Mixer graph execution and DSP effects
+- [x] Tested stereo mixer channel DSP primitive (gain, pan, mute/solo, master gain)
+- [ ] Integrate mixer processing into playback/export; execute sends and add effect chains
 - [x] Stereo 32-bit float WAV export for a Playlist lane
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
