@@ -97,7 +97,7 @@ public final class PlaylistSamplerRenderer {
     private static void renderAudioClip(float[] output, long totalFrames, PlaylistClip clip,
                                          SamplePcmData audio, TempoMap tempoMap, double outputRate) {
         long destinationFrame = framesAt(clip.startTick(), tempoMap, outputRate);
-        long clipFrames = framesAt(clip.lengthTicks(), tempoMap, outputRate);
+        long clipFrames = Math.round(tempoMap.secondsBetween(clip.startTick(), clip.endTick()) * outputRate);
         long sourceOffsetFrame = Math.round(tempoMap.secondsBetween(0, clip.sourceOffsetTicks()) * audio.sampleRate());
         long availableFrames = Math.min(clipFrames, Math.max(0, audio.frameCount() - sourceOffsetFrame));
         availableFrames = Math.min(availableFrames, totalFrames - destinationFrame);
