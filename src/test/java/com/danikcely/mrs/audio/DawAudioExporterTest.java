@@ -168,6 +168,14 @@ class DawAudioExporterTest {
         var document = DawDocument.empty("Stem export")
                 .addSampleAsset(asset).addSamplerInstrument(instrument).addSamplerInstrument(bassInstrument).addMidiPattern(pattern)
                 .addPlaylist(first).addPlaylist(second).addPlaylist(silent);
+        UUID mutedInsertId = UUID.randomUUID();
+        MixerChannel mutedInsert = new MixerChannel(mutedInsertId, "Muted Insert", 1, 0,
+                true, false, List.of());
+        Playlist mixerMutedLane = new Playlist(UUID.randomUUID(), "Mixer muted lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 1920, 960, 1.0, false)))
+                .withMixerChannel(mutedInsertId);
+        document = document.withMixerState(document.mixerState().addChannel(mutedInsert))
+                .addPlaylist(mixerMutedLane);
 
         var stems = DawAudioExporter.exportStems(document, instrumentId, projectDirectory,
                 directory.resolve("stems"));
@@ -179,6 +187,8 @@ class DawAudioExporterTest {
         assertTrue(manifest.contains("\"Bass, \"\"lane\"\"\""), "CSV must quote commas and escape embedded quotes");
         assertTrue(manifest.contains("FLOAT32"));
         assertFalse(Files.exists(directory.resolve("stems/Muted_lane.wav")));
+        assertFalse(Files.exists(directory.resolve("stems/Mixer_muted_lane.wav")),
+                "Mixer-muted lanes should not produce silent stem files");
         float leadPeak = peakFloat32(directory.resolve("stems/Lead_lane.wav"));
         float bassPeak = peakFloat32(directory.resolve("stems/Bass___lane_.wav"));
         assertTrue(bassPeak > 0.0f && bassPeak < leadPeak * 0.4f,
