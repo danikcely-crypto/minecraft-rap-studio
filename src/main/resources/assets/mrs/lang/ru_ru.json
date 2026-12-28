@@ -222,5 +222,6 @@
   "ui.mrs.playlist.status.route_master": "Дорожка направлена напрямую в Master",
   "ui.mrs.playlist.status.route_channel": "Дорожка направлена в %s",
   "ui.mrs.playlist.status.fade_in": "Плавное появление: %s тиков",
-  "ui.mrs.playlist.status.fade_out": "Плавное затухание: %s тиков"
+  "ui.mrs.playlist.status.fade_out": "Плавное затухание: %s тиков",
+  "ui.mrs.studio.shortcuts": "CTRL+S СОХРАНИТЬ  •  CTRL+O ОТКРЫТЬ  •  ПРОБЕЛ ПУСК/ПАУЗА  •  CTRL+1 ПЛЕЙЛИСТ  CTRL+2 ПИАНО  CTRL+3 МИКШЕР  CTRL+4 СЕКВЕНСОР"
 }
