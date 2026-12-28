@@ -74,10 +74,10 @@ public final class StudioScreen extends Screen {
                 .bounds(left + 310, 108, 132, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("EXPORT WAV"), button -> exportWav())
-                .bounds(left, 136, 112, 20).build());
+                .bounds(left, 130, 112, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("EXPORT MIDI"), button -> exportMidi())
-                .bounds(left + 120, 136, 112, 20).build());
+                .bounds(left + 120, 130, 112, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
