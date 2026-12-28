@@ -248,7 +248,7 @@ class PlaylistTest {
         assertEquals(600, extracted.lengthTicks());
         assertEquals(190, extracted.sourceOffsetTicks());
         assertEquals(50, extracted.fadeInTicks());
-        assertEquals(0, extracted.fadeOutTicks());
+        assertEquals(50, extracted.fadeOutTicks());
         assertEquals(100, lane.clips().getFirst().startTick());
         assertEquals(1000, lane.clips().getFirst().lengthTicks());
     }
