@@ -83,6 +83,15 @@ class DawAudioExporterTest {
         assertEquals(3, Short.toUnsignedInt(ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getShort(20)));
         assertEquals(2, Short.toUnsignedInt(ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getShort(22)));
         assertEquals(44100, ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN).getInt(24));
+
+        Path pcm24 = directory.resolve("exports/beat-24.wav");
+        DawAudioExporter.exportPlaylist(document, playlistId, instrumentId, projectDirectory,
+                pcm24, DawAudioExporter.WavFormat.PCM24);
+        byte[] integerWave = Files.readAllBytes(pcm24);
+        assertEquals(1, Short.toUnsignedInt(ByteBuffer.wrap(integerWave)
+                .order(ByteOrder.LITTLE_ENDIAN).getShort(20)));
+        assertEquals(24, Short.toUnsignedInt(ByteBuffer.wrap(integerWave)
+                .order(ByteOrder.LITTLE_ENDIAN).getShort(34)));
     }
 
 
