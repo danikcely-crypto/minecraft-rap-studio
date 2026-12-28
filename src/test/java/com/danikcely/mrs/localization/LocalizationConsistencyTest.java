@@ -39,7 +39,7 @@ class LocalizationConsistencyTest {
     @Test
     void everyLiteralClientTranslationKeyExistsInEnglishLocale() throws IOException {
         JsonNode english = JSON.readTree(Files.readString(LANG_DIR.resolve("en_us.json")));
-        try (var files = Files.list(CLIENT_DIR)) {
+        try (var files = Files.walk(CLIENT_DIR)) {
             for (Path source : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String code = Files.readString(source);
                 Matcher matcher = TRANSLATION_KEY.matcher(code);
