@@ -206,4 +206,47 @@ class MixerGraphProcessorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> MixerGraphProcessor.mix(state, Map.of(masterId, new float[]{0, 0})));
     }
+
+    @Test void masterVolumeAutomationControlsTheFinalSummedSignal() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of());
+        AutomationLane masterVolume = new AutomationLane(UUID.randomUUID(), "Master fade",
+                MixerAutomation.targetKey(masterId, MixerAutomation.Parameter.VOLUME), CurveType.LINEAR,
+                List.of(new AutomationPoint(0, 1), new AutomationPoint(1920, 0)));
+        float[] input = new float[44100 * 2];
+        java.util.Arrays.fill(input, 0.8f);
+
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(insertId, input), 44100.0, TempoMap.constant(120), List.of(masterVolume));
+
+        assertEquals(0.8f, output[0], 0.0001f);
+        assertEquals(0.4f, output[22050 * 2], 0.002f);
+        assertEquals(0.0f, output[(44100 - 1) * 2], 0.002f);
+    }
+
+    @Test void preFaderSendIgnoresInsertVolumeAutomationWhilePostFaderSendFollowsIt() {
+        UUID masterId = UUID.randomUUID();
+        UUID sourceId = UUID.randomUUID();
+        UUID preReturnId = UUID.randomUUID();
+        UUID postReturnId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel source = new MixerChannel(sourceId, "Source", 1, 0, false, false, List.of(
+                new MixerSend(preReturnId, 1, true),
+                new MixerSend(postReturnId, 1, false)));
+        MixerChannel preReturn = new MixerChannel(preReturnId, "Pre return", 1, 0, false, false, List.of());
+        MixerChannel postReturn = new MixerChannel(postReturnId, "Post return", 1, 0, false, false, List.of());
+        AutomationLane fade = new AutomationLane(UUID.randomUUID(), "Source fade",
+                MixerAutomation.targetKey(sourceId, MixerAutomation.Parameter.VOLUME), CurveType.STEP,
+                List.of(new AutomationPoint(0, 0)));
+        float[] output = MixerGraphProcessor.mix(
+                new MixerState(List.of(master, source, preReturn, postReturn), masterId),
+                Map.of(sourceId, new float[]{0.25f, 0.25f}), 44100.0,
+                TempoMap.constant(120), List.of(fade));
+
+        assertEquals(0.25f, output[0], 0.0001f,
+                "Pre-fader send remains audible when the source fader is at zero");
+        assertEquals(0.0f, output[1], 0.0001f);
+    }
 }
