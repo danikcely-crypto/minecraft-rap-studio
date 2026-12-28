@@ -70,7 +70,6 @@ public final class DawAudioSession implements DawPlaybackController.Session {
     static DawAudioSession openMasterMix(DawDocument document, UUID fallbackInstrumentId,
                                          Path projectDirectory, JavaSoundAudioEngine engine) throws IOException {
         Objects.requireNonNull(document, "document");
-        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
         Objects.requireNonNull(projectDirectory, "projectDirectory");
         Objects.requireNonNull(engine, "engine");
         Set<UUID> instrumentIds = new HashSet<>();
