@@ -16,7 +16,7 @@ class NoteGridTest {
     @Test
     void snapsUsingAllModes() {
         assertEquals(240, NoteGrid.snap(359, 240, NoteGrid.SnapMode.FLOOR));
-        assertEquals(480, NoteGrid.snap(359, 240, NoteGrid.SnapMode.NEAREST));
+        assertEquals(240, NoteGrid.snap(359, 240, NoteGrid.SnapMode.NEAREST));
         assertEquals(480, NoteGrid.snap(241, 240, NoteGrid.SnapMode.CEIL));
         assertEquals(240, NoteGrid.snap(240, 240, NoteGrid.SnapMode.CEIL));
     }
