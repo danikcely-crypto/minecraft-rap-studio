@@ -21,6 +21,7 @@ public final class DawPlaybackController implements AutoCloseable {
         void play();
         void pause();
         void stop();
+        void seek(long frame);
         @Override void close();
     }
 
@@ -107,6 +108,19 @@ public final class DawPlaybackController implements AutoCloseable {
         });
     }
 
+    public void seek(long frame) {
+        if (frame < 0) throw new IllegalArgumentException("Frame position cannot be negative.");
+        enqueue(() -> {
+            if (session == null) return;
+            try {
+                session.seek(frame);
+                publish(State.PAUSED);
+            } catch (RuntimeException exception) {
+                publish(State.FAILED);
+            }
+        });
+    }
+
     public State state() { return state; }
 
     private void enqueue(Runnable action) {
@@ -128,12 +142,13 @@ public final class DawPlaybackController implements AutoCloseable {
         if (!closeRequested.compareAndSet(false, true)) return;
         try {
             worker.execute(() -> {
-                if (session != null) {
-                    session.close();
+                try {
+                    if (session != null) session.close();
+                } finally {
                     session = null;
+                    state = State.CLOSED;
+                    callbackExecutor.execute(() -> stateListener.accept(State.CLOSED));
                 }
-                state = State.CLOSED;
-                callbackExecutor.execute(() -> stateListener.accept(State.CLOSED));
             });
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // Worker was already shut down.
