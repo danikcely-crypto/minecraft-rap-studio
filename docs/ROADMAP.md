@@ -9,6 +9,7 @@
 - [x] Playlist arrangement model and source-aware editing operations
 - [x] Automation lane model, curve evaluation and immutable point editing
 - [x] Mixer graph model with immutable channel editing and feedback-cycle validation
+- [x] Tempo and time-signature maps
 - [x] Bounded undo/redo command history
 - [x] Audio API contracts
 - [x] Initial unit tests
@@ -21,7 +22,7 @@
 - [ ] Command implementations for every editor operation
 - [ ] Pattern/clip linking and arrangement model integration
 - [x] Tempo map
-- [ ] Time-signature map and automation
+- [x] Time-signature map and bar-boundary lookup
 - [ ] MIDI import/export
 
 ## Sprint 2 — Studio UI
