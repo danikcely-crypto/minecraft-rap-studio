@@ -3,7 +3,7 @@
 The `.mcrap` extension is a ZIP container containing:
 
 - `manifest.json`: format version, project UUID, project name, creation timestamp and SHA-256 digest of `project.json`.
-- `project.json`: the complete DAW document, including project metadata, tempo map, MIDI patterns, step patterns, playlists, automation, mixer state and sample-library metadata.
+- `project.json`: the complete DAW document, including project metadata, tempo map, MIDI patterns, step patterns, playlists (including optional per-lane sampler instrument UUIDs), automation, mixer state and sample-library metadata.
 - `samples/<generated-name>.<ext>`: every referenced sample asset, stored as its original imported file bytes.
 
 ## Save and load behavior
@@ -29,7 +29,7 @@ The `.mcrap` extension is a ZIP container containing:
 ## Compatibility rules
 
 1. Every archive declares a schema version.
-2. Entity IDs are stable UUIDs; display names are not identifiers.
+2. Entity IDs are stable UUIDs; display names are not identifiers. Playlist instrument assignments reference sampler instrument UUIDs; absent assignments use the caller's default instrument.
 3. Unknown required format versions fail with a useful error.
 4. Future migrations must write to a new temporary file and preserve the original until validation succeeds.
 5. Future asset types must use explicit allowlisted paths and content hashes.
