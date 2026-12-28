@@ -42,3 +42,8 @@ The first session implementation uses 44.1 kHz, stereo, 16-bit output and a 256-
 `DawPlaybackController` serializes session creation and play/pause/stop/close operations on a dedicated daemon worker. UI state notifications are dispatched through a caller-provided executor, allowing the client screen to receive status updates on the Minecraft client thread. The Studio screen now exposes PLAY, PAUSE and STOP controls. PLAY uses the first playlist and first sampler instrument in the current document; a project must contain both and the instrument must reference imported samples in the managed project directory. Opening a project or creating a new one resets the previous playback session. Closing the Studio screen requests asynchronous audio shutdown.
 
 This is an initial playback UI, not yet a full transport bar: there is no seek slider, playhead visualization, track/instrument selection dialog, or per-track routing. Opening a session renders the whole selected playlist before playback begins, so large arrangements can have startup delay and memory cost.
+
+
+## Mixer processing stage
+
+`MixerAudioProcessor` is an initial deterministic stereo DSP primitive. It applies a selected channel's mute/solo eligibility, gain and constant-power pan, then master mute/gain, in place. It clamps output to the normalized range and rejects incomplete stereo frames. The processor is covered by unit tests but is not yet connected to the Java Sound render worker, live playback session or offline WAV/stem exporter. Mixer send graph execution, lane-to-channel assignment, effects and master-bus export remain separate work; do not treat the current primitive as a complete mixer.
