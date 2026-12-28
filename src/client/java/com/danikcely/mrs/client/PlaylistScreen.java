@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 /** Multi-track arrangement editor for MIDI patterns and imported audio clips. */
 public final class PlaylistScreen extends Screen {
@@ -47,6 +48,8 @@ public final class PlaylistScreen extends Screen {
     private UUID activeClip;
     private long viewStartTick;
     private long editCursorTick;
+    private long transportPlayheadTick = -1;
+    private final LongSupplier transportTickSupplier;
     private double pixelsPerTick = 0.035;
     private long dragOriginTick;
     private long originalStart;
@@ -58,7 +61,13 @@ public final class PlaylistScreen extends Screen {
     private String status = "Left click empty lane: add clip  •  Drag: move  •  Right click: delete";
 
     public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose) {
+        this(parent, initial, onClose, () -> -1L);
+    }
+
+    public PlaylistScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose,
+                          LongSupplier transportTickSupplier) {
         super(Component.literal("MRS Playlist"));
+        this.transportTickSupplier = transportTickSupplier == null ? () -> -1L : transportTickSupplier;
         DawDocument document = initial;
         if (document.midiPatterns().isEmpty()) {
             document = document.addMidiPattern(new MidiPattern(UUID.randomUUID(), "Pattern 1", 30_720, List.of()));
@@ -211,6 +220,8 @@ public final class PlaylistScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
+        long liveTick = transportTickSupplier.getAsLong();
+        if (liveTick >= 0) transportPlayheadTick = liveTick;
         g.fill(0, 0, width, height, 0xFF101116);
         g.fill(0, 0, width, 42, 0xFF1A1C22);
         g.fill(0, 41, width, 43, 0xFFFF7A18);
@@ -227,7 +238,7 @@ public final class PlaylistScreen extends Screen {
                     .filter(channel -> channel.id().equals(playlist().mixerChannelId()))
                     .map(channel -> channel.name()).findFirst().orElse("MISSING CHANNEL");
         g.text(font, "MIXER: " + mixerLabel + "  [M] ROUTE", 16, 84, 0xFF9BC8FF, false);
-        g.text(font, "MIDDLE CLICK: CURSOR  •  X: SPLIT AT CURSOR  •  CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 94, 0xFF9297A3, false);
+        g.text(font, "GOLD: EDIT CURSOR  •  BLUE: PLAYHEAD  •  MIDDLE CLICK: CURSOR  •  X: SPLIT  •  CTRL+Z/Y  •  +/- GAIN  •  [/] TRIM  •  B MUTE  •  F/G FADE  •  N NORMALIZE", 16, 94, 0xFF9297A3, false);
 
         int right = width - 18;
         int bottom = height - 34;
@@ -261,6 +272,14 @@ public final class PlaylistScreen extends Screen {
         if (cursorX >= LABEL_WIDTH && cursorX <= right) {
             g.fill(cursorX - 1, HEADER, cursorX + 1, bottom, 0xFFFFE08A);
             g.fill(cursorX - 3, HEADER - 2, cursorX + 4, HEADER + 5, 0xFFFFE08A);
+        }
+
+        if (transportPlayheadTick >= 0) {
+            int playheadX = LABEL_WIDTH + (int) Math.round((transportPlayheadTick - viewStartTick) * pixelsPerTick);
+            if (playheadX >= LABEL_WIDTH && playheadX <= right) {
+                g.fill(playheadX - 1, HEADER, playheadX + 1, bottom, 0xFF56C8FF);
+                g.fill(playheadX - 3, HEADER - 2, playheadX + 4, HEADER + 5, 0xFF56C8FF);
+            }
         }
 
         for (int laneIndex = 0; laneIndex < Math.min(8, lanes.size()); laneIndex++) {
