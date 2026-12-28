@@ -202,7 +202,7 @@ public final class MixerScreen extends Screen {
         if (current == null) { status = "Select an effect chip first"; return; }
         try {
             MixerEffect updated = update.apply(current);
-            apply(mixer().replaceChannel(mixer().channel(selectedChannelId).withEffect(updated)));
+            apply(mixer().replaceChannel(mixer().channel(selectedChannelId).replaceEffect(updated)));
             status = describeEffect(updated) + " • " + description;
         } catch (IllegalArgumentException exception) { status = "Parameter limit reached"; }
     }
