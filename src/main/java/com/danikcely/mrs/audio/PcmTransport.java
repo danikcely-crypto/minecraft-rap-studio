@@ -1,0 +1,69 @@
+package com.danikcely.mrs.audio;
+
+import com.danikcely.mrs.audio.api.AudioRenderSource;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Thread-safe transport for an already-rendered interleaved stereo PCM buffer.
+ * Control operations are lock-free; the audio worker only copies samples and advances a cursor.
+ */
+public final class PcmTransport implements AudioRenderSource {
+    private final float[] pcm;
+    private final AtomicLong cursor = new AtomicLong();
+    private volatile boolean playing;
+
+    public PcmTransport(float[] interleavedStereoPcm) {
+        Objects.requireNonNull(interleavedStereoPcm, "interleavedStereoPcm");
+        if (interleavedStereoPcm.length % 2 != 0)
+            throw new IllegalArgumentException("Stereo PCM must contain complete frames.");
+        this.pcm = Arrays.copyOf(interleavedStereoPcm, interleavedStereoPcm.length);
+        for (float sample : pcm)
+            if (!Float.isFinite(sample))
+                throw new IllegalArgumentException("PCM contains a non-finite sample.");
+    }
+
+    public void play() {
+        if (cursor.get() >= frameCount()) cursor.set(0);
+        playing = true;
+    }
+
+    public void pause() { playing = false; }
+
+    /** Stops playback and returns the playhead to the beginning. */
+    public void stop() {
+        playing = false;
+        cursor.set(0);
+    }
+
+    public void seek(long frame) {
+        if (frame < 0 || frame > frameCount())
+            throw new IllegalArgumentException("Seek frame is outside the rendered audio.");
+        cursor.set(frame);
+    }
+
+    public long positionFrames() { return cursor.get(); }
+    public long frameCount() { return pcm.length / 2L; }
+    public boolean isPlaying() { return playing; }
+    public boolean isFinished() { return cursor.get() >= frameCount(); }
+
+    @Override
+    public void render(float[] output, int frameCount) {
+        Objects.requireNonNull(output, "output");
+        if (frameCount < 0 || (long) output.length < (long) frameCount * 2)
+            throw new IllegalArgumentException("Output buffer is too small for stereo frames.");
+        Arrays.fill(output, 0, frameCount * 2, 0.0f);
+        if (!playing || frameCount == 0) return;
+
+        long start = cursor.get();
+        long available = Math.max(0, this.frameCount() - start);
+        int copiedFrames = (int) Math.min(frameCount, available);
+        if (copiedFrames > 0) {
+            System.arraycopy(pcm, Math.toIntExact(start * 2), output, 0, copiedFrames * 2);
+            cursor.addAndGet(copiedFrames);
+        }
+        if (copiedFrames < frameCount || cursor.get() >= this.frameCount()) playing = false;
+    }
+}
