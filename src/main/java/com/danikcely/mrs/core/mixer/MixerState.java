@@ -42,6 +42,12 @@ public record MixerState(List<MixerChannel> channels, UUID masterChannelId) {
         marks.put(id, 2);
     }
 
+    public static MixerState empty() {
+        UUID masterId = UUID.randomUUID();
+        return new MixerState(List.of(new MixerChannel(masterId, "Master", 1.0, 0.0,
+                false, false, List.of())), masterId);
+    }
+
     public MixerChannel channel(UUID id) {
         return channels.stream().filter(channel -> channel.id().equals(id)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Mixer channel not found: " + id));
