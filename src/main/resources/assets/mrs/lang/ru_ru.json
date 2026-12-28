@@ -122,5 +122,22 @@
   "ui.mrs.studio.status.take_insert_failed": "Тейк записан, но добавить его в аранжировку не удалось: %s — WAV остался в mrs/recordings",
   "ui.mrs.studio.status.mic_failed": "Ошибка записи микрофона: %s",
   "ui.mrs.studio.status.recording_mic": "Запись микрофона в %s — нажми STOP RECORDING для завершения",
-  "ui.mrs.studio.status.mic_unavailable": "Микрофон недоступен: %s"
+  "ui.mrs.studio.status.mic_unavailable": "Микрофон недоступен: %s",
+  "ui.mrs.common.undo": "Отменить",
+  "ui.mrs.common.redo": "Повторить",
+  "ui.mrs.mixer.status.master_remove": "Мастер-канал нельзя удалить",
+  "ui.mrs.mixer.status.removed_channel": "Удалён канал: %s",
+  "ui.mrs.mixer.status.selected_channel": "Выбран %s • настрой громкость, панораму, mute, solo или эффекты",
+  "ui.mrs.mixer.status.master_send": "Нельзя создать send с мастер-канала",
+  "ui.mrs.mixer.status.send_selected": "Выбран Send на Master • +/- уровень • S pre/post • T цель • R удалить",
+  "ui.mrs.mixer.status.send_feedback": "Send отклонён: маршрутизация создаст обратную связь",
+  "ui.mrs.mixer.status.select_effect": "Сначала выбери эффект",
+  "ui.mrs.mixer.status.parameter_limit": "Достигнут предел параметра",
+  "ui.mrs.mixer.status.effect_boundary": "Эффект уже на границе цепочки",
+  "ui.mrs.mixer.status.effect_moved": "Эффект перемещён в слот %s",
+  "ui.mrs.mixer.status.select_send": "Сначала выбери кнопку SEND",
+  "ui.mrs.mixer.status.no_send_targets": "Нет свободных альтернативных целей Send",
+  "ui.mrs.mixer.status.target_feedback": "Цель отклонена: маршрутизация создаст обратную связь",
+  "ui.mrs.mixer.status.send_removed": "Send удалён",
+  "ui.mrs.mixer.status.added_channel": "Добавлен канал %s"
 }
