@@ -240,4 +240,27 @@ class DawDocumentEditingTest {
         external.execute();
         assertThrows(IllegalStateException.class, command::execute);
     }
+    @Test void reordersAndRemovesPlaylistLanesWithoutLosingSourcesOrOtherDocumentState() {
+        var first = new Playlist(UUID.randomUUID(), "First", List.of());
+        var second = new Playlist(UUID.randomUUID(), "Second", List.of());
+        var third = new Playlist(UUID.randomUUID(), "Third", List.of());
+        var initial = DawDocument.empty("Lane order").addPlaylist(first).addPlaylist(second).addPlaylist(third);
+
+        var moved = initial.movePlaylist(first.id(), 2);
+        assertEquals(List.of(second.id(), third.id(), first.id()),
+                moved.playlists().stream().map(Playlist::id).toList());
+        assertEquals(List.of(first.id(), second.id(), third.id()),
+                initial.playlists().stream().map(Playlist::id).toList());
+        assertSame(initial, initial.movePlaylist(first.id(), -1));
+        assertSame(initial, initial.movePlaylist(third.id(), 1));
+
+        var removed = moved.removePlaylist(second.id());
+        assertEquals(List.of(third.id(), first.id()),
+                removed.playlists().stream().map(Playlist::id).toList());
+        assertEquals(3, moved.playlists().size());
+        assertThrows(IllegalArgumentException.class, () -> initial.removePlaylist(UUID.randomUUID()));
+        assertThrows(IllegalArgumentException.class, () -> initial.movePlaylist(UUID.randomUUID(), 1));
+    }
+
+
 }
