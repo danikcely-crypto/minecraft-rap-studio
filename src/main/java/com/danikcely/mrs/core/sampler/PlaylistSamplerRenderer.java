@@ -36,7 +36,6 @@ public final class PlaylistSamplerRenderer {
                                  Set<UUID> audioAssetIds, TempoMap tempoMap, double sampleRate, int maxVoices) {
         Objects.requireNonNull(playlist, "playlist");
         Objects.requireNonNull(patterns, "patterns");
-        Objects.requireNonNull(instrument, "instrument");
         Objects.requireNonNull(samples, "samples");
         Objects.requireNonNull(audioAssetIds, "audioAssetIds");
         Objects.requireNonNull(tempoMap, "tempoMap");
@@ -68,6 +67,8 @@ public final class PlaylistSamplerRenderer {
             if (sourceEnd > source.lengthTicks())
                 throw new IllegalArgumentException("Playlist clip extends beyond its source MIDI pattern.");
 
+            if (instrument == null)
+                throw new IllegalArgumentException("MIDI clips require a sampler instrument.");
             List<MidiNote> notes = new ArrayList<>();
             for (MidiNote note : source.notes()) {
                 long clippedStart = Math.max(note.startTick(), clip.sourceOffsetTicks());
