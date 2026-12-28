@@ -10,8 +10,12 @@ import com.danikcely.mrs.core.sampler.SamplerInstrument;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -46,19 +50,56 @@ public final class DawAudioSession implements DawPlaybackController.Session {
         Objects.requireNonNull(engine, "engine");
 
         SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
+        Map<UUID, SamplePcmData> decoded = loadSamples(document, Set.of(instrumentId), projectDirectory);
+        PcmTransport transport = DawPlaybackRenderer.renderPlaylist(document, playlistId,
+                instrument, decoded, DEFAULT_SAMPLE_RATE, 64);
+        return openTransport(transport, engine);
+    }
+
+    /** Opens playback for the complete arrangement, honoring per-lane instruments and mixer routing. */
+    public static DawAudioSession openMasterMix(DawDocument document, UUID fallbackInstrumentId,
+                                                Path projectDirectory) throws IOException {
+        return openMasterMix(document, fallbackInstrumentId, projectDirectory, new JavaSoundAudioEngine());
+    }
+
+    static DawAudioSession openMasterMix(DawDocument document, UUID fallbackInstrumentId,
+                                         Path projectDirectory, JavaSoundAudioEngine engine) throws IOException {
+        Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(fallbackInstrumentId, "fallbackInstrumentId");
+        Objects.requireNonNull(projectDirectory, "projectDirectory");
+        Objects.requireNonNull(engine, "engine");
+        Set<UUID> instrumentIds = new HashSet<>();
+        for (var playlist : document.playlists()) {
+            instrumentIds.add(playlist.instrumentId() == null ? fallbackInstrumentId : playlist.instrumentId());
+        }
+        Map<UUID, SamplePcmData> decoded = loadSamples(document, instrumentIds, projectDirectory);
+        PcmTransport transport = DawPlaybackRenderer.renderMasterMix(document, fallbackInstrumentId,
+                decoded, DEFAULT_SAMPLE_RATE, 64);
+        return openTransport(transport, engine);
+    }
+
+    private static Map<UUID, SamplePcmData> loadSamples(DawDocument document, Set<UUID> instrumentIds,
+                                                        Path projectDirectory) throws IOException {
         Map<UUID, SamplePcmData> decoded = new HashMap<>();
-        for (var region : instrument.regions()) {
-            SampleAsset asset = document.sampleLibrary().asset(region.assetId());
-            if (!decoded.containsKey(asset.id())) {
-                Path root = projectDirectory.toAbsolutePath().normalize();
+        Path root = projectDirectory.toAbsolutePath().normalize();
+        for (UUID instrumentId : instrumentIds) {
+            SamplerInstrument instrument = document.sampleLibrary().instrument(instrumentId);
+            for (var region : instrument.regions()) {
+                SampleAsset asset = document.sampleLibrary().asset(region.assetId());
+                if (decoded.containsKey(asset.id())) continue;
                 Path sample = root.resolve(asset.relativePath()).normalize();
-                if (!sample.startsWith(root)) throw new IOException("Sample path escapes the project directory.");
+                if (!sample.startsWith(root))
+                    throw new IOException("Sample path escapes the project directory: " + asset.name());
+                if (!Files.isRegularFile(sample))
+                    throw new IOException("Missing sample file: " + asset.name());
                 decoded.put(asset.id(), SamplePcmLoader.load(sample));
             }
         }
+        return Map.copyOf(decoded);
+    }
 
-        PcmTransport transport = DawPlaybackRenderer.renderPlaylist(document, playlistId,
-                instrument, decoded, DEFAULT_SAMPLE_RATE, 64);
+    private static DawAudioSession openTransport(PcmTransport transport, JavaSoundAudioEngine engine)
+            throws IOException {
         var outputs = engine.devices().stream()
                 .filter(device -> device.direction() != AudioDeviceInfo.Direction.INPUT && device.maxChannels() >= 2)
                 .toList();
