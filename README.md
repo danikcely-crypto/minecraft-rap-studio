@@ -9,7 +9,7 @@ Implemented:
 - Immutable project, track and clip domain records.
 - Musical timeline using integer ticks at 960 PPQ.
 - MIDI note and pattern models with immutable Piano Roll edits: add/remove/move/resize, duplicate, velocity, transpose, pitch inversion, deterministic humanize and integer-safe quantization.
-- Step-sequencer pattern model with velocity and probability.
+- Step-sequencer pattern model with velocity, probability, micro-timing, rotation and deterministic velocity humanization.
 - Playlist arrangement clips with immutable move/resize/trim/gain/mute/duplicate operations, source offsets and unique clip identity.
 - Automation lanes with step, linear, exponential and logarithmic interpolation.
 - Bounded undo/redo command history.
