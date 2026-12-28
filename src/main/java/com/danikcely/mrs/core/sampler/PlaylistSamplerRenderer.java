@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -26,10 +27,18 @@ public final class PlaylistSamplerRenderer {
     public static float[] render(Playlist playlist, Map<UUID, MidiPattern> patterns,
                                  SamplerInstrument instrument, Map<UUID, SamplePcmData> samples,
                                  TempoMap tempoMap, double sampleRate, int maxVoices) {
+        return render(playlist, patterns, instrument, samples, Set.of(), tempoMap, sampleRate, maxVoices);
+    }
+
+    /** Renders MIDI clips and audio-asset clips in the same arrangement lane. */
+    public static float[] render(Playlist playlist, Map<UUID, MidiPattern> patterns,
+                                 SamplerInstrument instrument, Map<UUID, SamplePcmData> samples,
+                                 Set<UUID> audioAssetIds, TempoMap tempoMap, double sampleRate, int maxVoices) {
         Objects.requireNonNull(playlist, "playlist");
         Objects.requireNonNull(patterns, "patterns");
         Objects.requireNonNull(instrument, "instrument");
         Objects.requireNonNull(samples, "samples");
+        Objects.requireNonNull(audioAssetIds, "audioAssetIds");
         Objects.requireNonNull(tempoMap, "tempoMap");
         if (!Double.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 384000)
             throw new IllegalArgumentException("Render sample rate must be between 8 and 384 kHz.");
@@ -46,8 +55,15 @@ public final class PlaylistSamplerRenderer {
         for (PlaylistClip clip : playlist.clips()) {
             if (clip.muted()) continue;
             MidiPattern source = patterns.get(clip.sourceId());
-            if (source == null)
-                throw new IllegalArgumentException("Playlist clip references missing MIDI pattern: " + clip.sourceId());
+            if (source == null) {
+                if (!audioAssetIds.contains(clip.sourceId()))
+                    throw new IllegalArgumentException("Playlist clip references missing MIDI pattern or audio asset: " + clip.sourceId());
+                SamplePcmData audio = samples.get(clip.sourceId());
+                if (audio == null)
+                    throw new IllegalArgumentException("Audio clip source was not decoded: " + clip.sourceId());
+                renderAudioClip(output, totalFrames, clip, audio, tempoMap, sampleRate);
+                continue;
+            }
             long sourceEnd = Math.addExact(clip.sourceOffsetTicks(), clip.lengthTicks());
             if (sourceEnd > source.lengthTicks())
                 throw new IllegalArgumentException("Playlist clip extends beyond its source MIDI pattern.");
@@ -76,6 +92,35 @@ public final class PlaylistSamplerRenderer {
             }
         }
         return output;
+    }
+
+    private static void renderAudioClip(float[] output, long totalFrames, PlaylistClip clip,
+                                         SamplePcmData audio, TempoMap tempoMap, double outputRate) {
+        long destinationFrame = framesAt(clip.startTick(), tempoMap, outputRate);
+        long clipFrames = framesAt(clip.lengthTicks(), tempoMap, outputRate);
+        long sourceOffsetFrame = Math.round(tempoMap.secondsBetween(0, clip.sourceOffsetTicks()) * audio.sampleRate());
+        long availableFrames = Math.min(clipFrames, Math.max(0, audio.frameCount() - sourceOffsetFrame));
+        availableFrames = Math.min(availableFrames, totalFrames - destinationFrame);
+        if (availableFrames <= 0) return;
+        float[] source = audio.samples();
+        int sourceChannels = audio.channels();
+        double sourceStep = audio.sampleRate() / outputRate;
+        for (long frame = 0; frame < availableFrames; frame++) {
+            double position = sourceOffsetFrame + frame * sourceStep;
+            int first = (int) position;
+            int second = Math.min(audio.frameCount() - 1, first + 1);
+            float fraction = (float) (position - first);
+            float left = interpolate(source[first * sourceChannels], source[second * sourceChannels], fraction);
+            float right = sourceChannels == 1 ? left
+                    : interpolate(source[first * sourceChannels + 1], source[second * sourceChannels + 1], fraction);
+            int destination = Math.toIntExact((destinationFrame + frame) * 2);
+            output[destination] += left * (float) clip.gain();
+            output[destination + 1] += right * (float) clip.gain();
+        }
+    }
+
+    private static float interpolate(float first, float second, float fraction) {
+        return first + (second - first) * fraction;
     }
 
     private static long framesAt(long tick, TempoMap tempoMap, double sampleRate) {
