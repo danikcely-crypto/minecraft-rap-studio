@@ -162,6 +162,24 @@ class PlaylistTest {
         assertNull(new Playlist(UUID.randomUUID(), "Legacy", List.of()).mixerChannelId());
     }
 
+
+    @Test void renamePreservesClipAndRoutingAssignmentsAndRejectsBlankNames() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 0.9, false, 120);
+        UUID instrumentId = UUID.randomUUID();
+        UUID mixerId = UUID.randomUUID();
+        var lane = new Playlist(UUID.randomUUID(), "Vocal Take 1", List.of(clip))
+                .withInstrument(instrumentId).withMixerChannel(mixerId);
+
+        var renamed = lane.rename("Lead - best take");
+        assertEquals(lane.id(), renamed.id());
+        assertEquals("Lead - best take", renamed.name());
+        assertEquals(clip, renamed.clips().getFirst());
+        assertEquals(instrumentId, renamed.instrumentId());
+        assertEquals(mixerId, renamed.mixerChannelId());
+        assertEquals("Vocal Take 1", lane.name());
+        assertThrows(IllegalArgumentException.class, () -> lane.rename("  "));
+    }
+
     @Test void rejectsDuplicateClipIdsAndInvalidEdits() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         assertThrows(IllegalArgumentException.class,
