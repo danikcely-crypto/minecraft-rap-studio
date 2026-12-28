@@ -102,7 +102,8 @@ public final class StudioScreen extends Screen {
                                  java.util.function.Consumer<Button> action) {
         int gap = 8;
         int x = 18 + column * (buttonWidth + gap);
-        int y = 52 + row * (buttonHeight + 4);
+        int groupOffset = (row / 2) * 16;
+        int y = 52 + row * (buttonHeight + 4) + groupOffset;
         Button control = Button.builder(Component.literal(label), action::accept)
                 .bounds(x, y, buttonWidth, buttonHeight).build();
         addRenderableWidget(control);
@@ -503,13 +504,18 @@ public final class StudioScreen extends Screen {
         graphics.fill(0, 41, this.width, 43, 0xFFFF7A18);
         super.extractRenderState(graphics);
 
-        graphics.text(this.font, "MRS  /  MINECRAFT RAP STUDIO", 18, 15, 0xFFFF8A2A, true);
-        drawTransportMetrics(graphics);
-        graphics.text(this.font, "STUDIO", 18, 202, 0xFFFFFFFF, true);
-        graphics.text(this.font, "PROJECT: " + document.project().name(), 18, 218, 0xFFB8BBC5, false);
-        graphics.text(this.font, "BPM: " + document.project().bpm() + "     TIME: "
+        graphics.text(this.font, "MRS", 18, 15, 0xFFFF8A2A, true);
+        graphics.text(this.font, "/  STUDIO WORKSPACE", 49, 15, 0xFFE0E2E8, true);
+        graphics.text(this.font, document.project().name(), Math.max(220, this.width - 300), 15,
+                0xFFB8BBC5, false);
+        graphics.text(this.font, document.project().bpm() + " BPM  •  "
                 + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
-                18, 234, 0xFFB8BBC5, false);
+                Math.max(220, this.width - 300), 28, 0xFF858A96, false);
+
+        drawWorkspaceGroup(graphics, 18, 44, this.width - 36, 48, "PROJECT  /  TRANSPORT");
+        drawWorkspaceGroup(graphics, 18, 108, this.width - 36, 48, "ARRANGEMENT  /  EDITORS");
+        drawWorkspaceGroup(graphics, 18, 172, this.width - 36, 48, "INSTRUMENTS  /  EXPORT");
+        drawTransportMetrics(graphics);
 
         int panelTop = 258;
         int panelBottom = Math.max(panelTop + 100, this.height - 54);
@@ -526,6 +532,14 @@ public final class StudioScreen extends Screen {
         graphics.text(this.font, status, 18, this.height - 24, 0xFFFFA45C, false);
         graphics.text(this.font, "Desktop audio backend  •  PLAY / PAUSE / STOP",
                 18, this.height - 40, 0xFF777B86, false);
+    }
+
+    private void drawWorkspaceGroup(GuiGraphicsExtractor graphics, int x, int top, int width, int height,
+                                    String heading) {
+        graphics.fill(x, top, x + width, top + height, 0xFF17191F);
+        graphics.outline(x, top, width, height, 0xFF343843);
+        graphics.fill(x, top, x + 3, top + height, 0xFFFF7A18);
+        graphics.text(this.font, heading, x + 9, top + 3, 0xFF9A9EAA, true);
     }
 
     private void drawPanel(GuiGraphicsExtractor graphics, int x, int top, int width, int bottom,
