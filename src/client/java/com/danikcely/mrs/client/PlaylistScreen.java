@@ -190,7 +190,7 @@ public final class PlaylistScreen extends Screen {
             PlaylistClip currentClip = currentLane.clips().stream()
                     .filter(clip -> clip.id().equals(clipId)).findFirst().orElse(null);
             if (currentClip == null) { status = "Clip changed before normalization finished"; return; }
-            double requested = currentClip.gain() * normalizationGain;
+            double requested = normalizationGain;
             double applied = Math.max(0.0, Math.min(4.0, requested));
             DawDocument before = state.get();
             history.execute(DawDocumentEditCommand.setPlaylistClipGain(state, laneId, clipId, applied));
