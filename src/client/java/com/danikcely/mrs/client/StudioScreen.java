@@ -22,6 +22,7 @@ public final class StudioScreen extends Screen {
     private DawDocument document = DawDocument.empty("Untitled Beat");
     private String status = "Ready";
     private DawPlaybackController playbackController;
+    private long lastMetricsPollMillis;
 
     public StudioScreen() {
         super(Component.literal("Minecraft Rap Studio"));
@@ -293,6 +294,45 @@ public final class StudioScreen extends Screen {
         }
     }
 
+    private void drawTransportMetrics(GuiGraphicsExtractor graphics) {
+        if (playbackController == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastMetricsPollMillis >= 100) {
+            playbackController.refreshMetrics();
+            lastMetricsPollMillis = now;
+        }
+        DawPlaybackController.Metrics metrics = playbackController.metrics();
+        String position = formatTime(metrics.positionFrames() / 44100.0);
+        String duration = formatTime(metrics.frameCount() / 44100.0);
+        graphics.text(this.font, "PLAYHEAD  " + position + " / " + duration,
+                18, 157, 0xFFB8BBC5, false);
+
+        int barLeft = 18, barRight = this.width - 18;
+        graphics.fill(barLeft, 171, barRight, 175, 0xFF30343E);
+        if (metrics.frameCount() > 0) {
+            double progress = Math.min(1.0, (double) metrics.positionFrames() / metrics.frameCount());
+            int progressRight = barLeft + (int) ((barRight - barLeft) * progress);
+            graphics.fill(barLeft, 171, progressRight, 175, 0xFFFF812B);
+        }
+
+        var levels = metrics.levels();
+        int meterLeft = Math.max(180, this.width - 190);
+        int meterRight = this.width - 18;
+        graphics.fill(meterLeft, 157, meterRight, 161, 0xFF30343E);
+        graphics.fill(meterLeft, 164, meterRight, 168, 0xFF30343E);
+        int available = meterRight - meterLeft;
+        int leftWidth = (int) (available * Math.min(1.0, levels.leftPeak()));
+        int rightWidth = (int) (available * Math.min(1.0, levels.rightPeak()));
+        int meterColor = levels.clipping() ? 0xFFE34D4D : 0xFFFF963F;
+        graphics.fill(meterLeft, 157, meterLeft + leftWidth, 161, meterColor);
+        graphics.fill(meterLeft, 164, meterLeft + rightWidth, 168, meterColor);
+    }
+
+    private String formatTime(double seconds) {
+        long totalSeconds = Math.max(0, (long) seconds);
+        return String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.fill(0, 0, this.width, this.height, 0xFF101116);
@@ -301,13 +341,14 @@ public final class StudioScreen extends Screen {
         super.extractRenderState(graphics);
 
         graphics.text(this.font, "MRS  /  MINECRAFT RAP STUDIO", 18, 15, 0xFFFF8A2A, true);
+        drawTransportMetrics(graphics);
         graphics.text(this.font, "STUDIO", 18, 88, 0xFFFFFFFF, true);
         graphics.text(this.font, "PROJECT: " + document.project().name(), 18, 108, 0xFFB8BBC5, false);
         graphics.text(this.font, "BPM: " + document.project().bpm() + "     TIME: "
                 + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
                 18, 124, 0xFFB8BBC5, false);
 
-        int panelTop = 154;
+        int panelTop = 182;
         int panelBottom = Math.max(panelTop + 100, this.height - 54);
         int gap = 10;
         int usableWidth = this.width - 36 - gap * 2;
