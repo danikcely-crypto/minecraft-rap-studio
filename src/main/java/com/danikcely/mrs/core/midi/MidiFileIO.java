@@ -35,6 +35,7 @@ public final class MidiFileIO {
     }
 
     private record NoteKey(int channel, int pitch) {}
+    private record ActiveNote(long startTick, int velocity) {}
 
     /** Imports a PPQ MIDI file. SMPTE-timed MIDI files are rejected because they lack musical ticks. */
     public static ImportResult read(Path file) throws IOException, InvalidMidiDataException {
@@ -46,7 +47,7 @@ public final class MidiFileIO {
         if (resolution <= 0) throw new InvalidMidiDataException("Invalid MIDI PPQ resolution.");
 
         int bpm = readInitialTempo(sequence);
-        Map<NoteKey, ArrayDeque<Long>> active = new HashMap<>();
+        Map<NoteKey, ArrayDeque<ActiveNote>> active = new HashMap<>();
         List<MidiNote> notes = new ArrayList<>();
         long sequenceEnd = scaleTick(sequence.getTickLength(), resolution);
         long maxEnd = 1;
@@ -63,26 +64,29 @@ public final class MidiFileIO {
                 NoteKey key = new NoteKey(channel, pitch);
 
                 if (command == ShortMessage.NOTE_ON && shortMessage.getData2() > 0) {
-                    active.computeIfAbsent(key, ignored -> new ArrayDeque<>()).addLast(tick);
+                    active.computeIfAbsent(key, ignored -> new ArrayDeque<>())
+                            .addLast(new ActiveNote(tick, shortMessage.getData2()));
                 } else if (command == ShortMessage.NOTE_OFF
                         || (command == ShortMessage.NOTE_ON && shortMessage.getData2() == 0)) {
                     ArrayDeque<Long> starts = active.get(key);
                     if (starts == null || starts.isEmpty()) continue;
-                    long start = starts.removeFirst();
+                    ActiveNote activeNote = starts.removeFirst();
+                    long start = activeNote.startTick();
                     long end = Math.max(Math.addExact(start, 1), tick);
-                    MidiNote note = new MidiNote(UUID.randomUUID(), pitch, shortMessage.getData2() == 0
-                            ? 100 : shortMessage.getData2(), channel, start, end - start);
+                    MidiNote note = new MidiNote(UUID.randomUUID(), pitch, activeNote.velocity(), channel,
+                            start, end - start);
                     notes.add(note);
                     maxEnd = Math.max(maxEnd, end);
                 }
             }
         }
 
-        for (Map.Entry<NoteKey, ArrayDeque<Long>> entry : active.entrySet()) {
+        for (Map.Entry<NoteKey, ArrayDeque<ActiveNote>> entry : active.entrySet()) {
             while (!entry.getValue().isEmpty()) {
-                long start = entry.getValue().removeFirst();
+                ActiveNote activeNote = entry.getValue().removeFirst();
+                long start = activeNote.startTick();
                 long end = Math.max(Math.addExact(start, 1), sequenceEnd);
-                notes.add(new MidiNote(UUID.randomUUID(), entry.getKey().pitch(), 100,
+                notes.add(new MidiNote(UUID.randomUUID(), entry.getKey().pitch(), activeNote.velocity(),
                         entry.getKey().channel(), start, end - start));
                 maxEnd = Math.max(maxEnd, end);
             }
