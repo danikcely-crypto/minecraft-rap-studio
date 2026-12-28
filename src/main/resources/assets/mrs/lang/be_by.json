@@ -193,7 +193,7 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Выбраны кліп выдалены",
   "ui.mrs.playlist.status.fit_view": "Аранжыроўка змешчана ў акно прагляду",
   "ui.mrs.playlist.help.edit": "ЛКМ ПА ПУСТЫМ МЕСЦЫ: ДАДАЦЬ ПАТЭРН • ПЕРАЦЯГНУЦЬ: ПЕРАМЯСЦІЦЬ • КРАЙ: АБРЭЗАЦЬ • ПКМ: ВЫДАЛІЦЬ",
-  "ui.mrs.playlist.help.shortcuts": "X ПАДЗЯЛІЦЬ • D ДУБЛЯВАЦЬ • B MUTE • N НАРМАЛІЗАЦЫЯ • +/- GAIN • CTRL+Z/Y АДМЕНА/ПАЎТОР",
+  "ui.mrs.playlist.help.shortcuts": "X ПАДЗЯЛІЦЬ • D ДУБЛЯВАЦЬ • B MUTE • N НАРМАЛІЗАЦЫЯ • +/- GAIN • CTRL+A ВЫБРАЦЬ УСЁ • CTRL+K ПАДЗЯЛІЦЬ ПА КУРСОРЫ • CTRL+SHIFT+K ПАДЗЯЛІЦЬ ДАРОЖКУ",
   "ui.mrs.playlist.status.comp_start": "Пачатак вобласці кампінгу: %s",
   "ui.mrs.playlist.status.comp_end": "Канец вобласці кампінгу: %s",
   "ui.mrs.playlist.status.comp_region_added": "Вобласць дарожкі %s дададзена ў кампінг (%s)",
