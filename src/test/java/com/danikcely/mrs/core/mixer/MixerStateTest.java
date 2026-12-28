@@ -34,6 +34,18 @@ class MixerStateTest {
                 .effects().isEmpty(), "The original constructor remains backwards compatible");
     }
 
+    @Test void effectChainsCanBeReorderedWithoutChangingEffectIdentity() {
+        MixerEffect eq = MixerEffect.eq(1000.0, 2.0, 0.5);
+        MixerEffect delay = MixerEffect.delay(200.0, 0.3, 0.25);
+        MixerEffect reverb = MixerEffect.reverb(0.6, 0.2);
+        MixerChannel channel = new MixerChannel(UUID.randomUUID(), "Bus", 1, 0, false, false, List.of())
+                .withEffect(eq).withEffect(delay).withEffect(reverb);
+        MixerChannel moved = channel.moveEffect(reverb.id(), 0);
+        assertEquals(List.of(reverb, eq, delay), moved.effects());
+        assertEquals(List.of(eq, delay, reverb), channel.effects(), "Original immutable chain remains unchanged");
+        assertThrows(IllegalArgumentException.class, () -> channel.moveEffect(UUID.randomUUID(), 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> channel.moveEffect(eq.id(), 3));
+    }
     @Test void rejectsFeedbackRouting() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
