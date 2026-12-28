@@ -71,6 +71,7 @@
 - [x] Playlist-lane Standard MIDI File export
 - [x] Per-lane WAV stem export using the selected sampler instrument (muted/silent lanes skipped)
 - [x] PCM16 and packed PCM24 integer WAV writer formats
+- [x] Optional deterministic TPDF dither for PCM16 and packed PCM24 WAV export
 - [ ] Recording and mixer DSP execution
 
 ## Later

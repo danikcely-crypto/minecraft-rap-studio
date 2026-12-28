@@ -20,7 +20,7 @@ The first desktop output backend uses the Java Sound API and writes signed littl
 
 ## Output format
 
-AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioEngine encodes them to the selected signed PCM output format. Offline export is separate: WavFileWriter writes 32-bit IEEE-float, signed PCM16 and packed signed PCM24 WAV, with RIFF size validation and temporary-file replacement. Integer export clips normalized samples to [-1, 1] and currently does not add dither.
+AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioEngine encodes them to the selected signed PCM output format. Offline export is separate: WavFileWriter writes 32-bit IEEE-float, signed PCM16 and packed signed PCM24 WAV, with RIFF size validation and temporary-file replacement. Integer export clips normalized samples to [-1, 1]. Optional deterministic TPDF dither is available through the explicit PCM16_DITHERED and PCM24_DITHERED exporter formats; the existing PCM16/PCM24 methods remain undithered.
 
 
 ## PCM transport
