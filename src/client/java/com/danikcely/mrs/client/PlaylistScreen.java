@@ -808,6 +808,26 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 2) != 0 && key == 74 && selectedClips.size() == 2) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            try {
+                Playlist afterLane = beforeLane.joinAdjacent(Set.copyOf(selectedClips));
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(afterLane);
+                history.execute(new DawDocumentEditCommand("Join adjacent Playlist clips", state, before, after));
+                PlaylistClip joined = afterLane.clips().stream()
+                        .filter(clip -> selectedClips.contains(clip.id()) == false)
+                        .filter(clip -> beforeLane.clips().stream().noneMatch(old -> old.id().equals(clip.id())))
+                        .findFirst().orElseThrow();
+                selectedClips.clear();
+                selectedClips.add(joined.id());
+                activeClip = joined.id();
+                status = "Joined two adjacent clips";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Clip join rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 65) {
             selectedClips.clear();
             selectedClips.addAll(state.get().playlist(playlistId).clips().stream()
