@@ -99,6 +99,13 @@ class DawAudioExporterTest {
         assertEquals(peakFloat32(output), peakFloat32(masterMix), 0.0001f,
                 "A one-lane master mix should match its direct-to-master lane export");
 
+        DawDocument doubled = document.addPlaylist(new Playlist(UUID.randomUUID(), "Second lane", List.of(
+                new PlaylistClip(UUID.randomUUID(), patternId, 0, 960, 1.0, false))));
+        Path doubledMix = directory.resolve("exports/doubled-mix.wav");
+        DawAudioExporter.exportMasterMix(doubled, instrumentId, projectDirectory, doubledMix);
+        assertEquals(peakFloat32(output) * 2.0f, peakFloat32(doubledMix), 0.001f,
+                "Master mix must sum simultaneous Playlist lanes");
+
         UUID insertId = UUID.randomUUID();
         MixerChannel insert = new MixerChannel(insertId, "Insert 1", 0.25, 0,
                 false, false, List.of());
