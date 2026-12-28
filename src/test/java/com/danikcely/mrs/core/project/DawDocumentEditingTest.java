@@ -176,6 +176,24 @@ class DawDocumentEditingTest {
         assertEquals(compClip, state.get().playlist(compId).clips().getFirst());
     }
 
+
+    @Test void renamesVocalTakeLaneAndSupportsUndoRedoWithoutChangingClips() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 0.9, false, 120);
+        var take = new Playlist(UUID.randomUUID(), "Vocal Take 1", List.of(clip));
+        var initial = DawDocument.empty("Vocal").addPlaylist(take);
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+
+        history.execute(DawDocumentEditCommand.renamePlaylist(state, take.id(), "Verse - best take"));
+        assertEquals("Verse - best take", state.get().playlist(take.id()).name());
+        assertEquals(clip, state.get().playlist(take.id()).clips().getFirst());
+
+        history.undo();
+        assertEquals("Vocal Take 1", state.get().playlist(take.id()).name());
+        history.redo();
+        assertEquals("Verse - best take", state.get().playlist(take.id()).name());
+    }
+
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
         var initial = DawDocument.empty("Original");
         var state = new DawDocumentState(initial);
