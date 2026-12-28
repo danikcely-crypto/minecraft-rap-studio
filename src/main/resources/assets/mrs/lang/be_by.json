@@ -193,5 +193,17 @@
   "ui.mrs.playlist.status.selected_clip_deleted": "Выбраны кліп выдалены",
   "ui.mrs.playlist.status.fit_view": "Аранжыроўка змешчана ў акно прагляду",
   "ui.mrs.playlist.help.edit": "ЛКМ ПА ПУСТЫМ МЕСЦЫ: ДАДАЦЬ ПАТЭРН • ПЕРАЦЯГНУЦЬ: ПЕРАМЯСЦІЦЬ • КРАЙ: АБРЭЗАЦЬ • ПКМ: ВЫДАЛІЦЬ",
-  "ui.mrs.playlist.help.shortcuts": "X ПАДЗЯЛІЦЬ • D ДУБЛЯВАЦЬ • B MUTE • N НАРМАЛІЗАЦЫЯ • +/- GAIN • CTRL+Z/Y АДМЕНА/ПАЎТОР"
+  "ui.mrs.playlist.help.shortcuts": "X ПАДЗЯЛІЦЬ • D ДУБЛЯВАЦЬ • B MUTE • N НАРМАЛІЗАЦЫЯ • +/- GAIN • CTRL+Z/Y АДМЕНА/ПАЎТОР",
+  "ui.mrs.playlist.status.comp_start": "Пачатак вобласці кампінгу: %s",
+  "ui.mrs.playlist.status.comp_end": "Канец вобласці кампінгу: %s",
+  "ui.mrs.playlist.status.comp_region_added": "Вобласць дарожкі %s дададзена ў кампінг (%s)",
+  "ui.mrs.playlist.status.comp_built": "Створаны кампінг %s — зыходныя тейкі не зменены",
+  "ui.mrs.playlist.status.snap": "Сетка прывязкі: %s тыкаў на крок",
+  "ui.mrs.playlist.status.cursor": "Курсор рэдагавання: %s тыкаў",
+  "ui.mrs.playlist.status.cursor_start": "Курсор перамешчаны ў пачатак аранжыроўкі",
+  "ui.mrs.playlist.status.split_at": "Кліп падзелены на адзнацы %s тыкаў",
+  "ui.mrs.playlist.status.duplicated": "Кліп прадубляваны",
+  "ui.mrs.playlist.status.gain": "Узмацненне кліпа: %s%%",
+  "ui.mrs.playlist.status.trim_start": "Пачатак кліпа абрэзаны",
+  "ui.mrs.playlist.status.trim_end": "Канец кліпа абрэзаны"
 }
