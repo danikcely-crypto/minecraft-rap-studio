@@ -488,7 +488,11 @@ public final class PlaylistScreen extends Screen {
             PlaylistClip selected = playlist().clips().stream()
                     .filter(clip -> clip.id().equals(activeClip)).findFirst().orElse(null);
             if (selected != null) {
-                long splitTick = selected.startTick() + selected.lengthTicks() / 2;
+                long splitTick = editCursorTick;
+                if (splitTick <= selected.startTick() || splitTick >= selected.endTick()) {
+                    status = "Move the edit cursor inside the selected clip before splitting";
+                    return true;
+                }
                 try {
                     history.execute(DawDocumentEditCommand.splitPlaylistClip(
                             state, playlistId, activeClip, splitTick));
@@ -496,7 +500,7 @@ public final class PlaylistScreen extends Screen {
                             .filter(clip -> clip.startTick() == splitTick
                                     && clip.sourceId().equals(selected.sourceId()))
                             .findFirst().map(PlaylistClip::id).orElse(null);
-                    status = "Clip split at cursor (" + splitTick + " ticks)";
+                    status = "Clip split at " + splitTick + " ticks";
                 } catch (IllegalArgumentException exception) {
                     status = exception.getMessage();
                 }
@@ -589,8 +593,15 @@ public final class PlaylistScreen extends Screen {
         if (key == 68 && (modifiers & 2) != 0 && activeClip != null) {
             PlaylistClip source = playlist().clips().stream().filter(c -> c.id().equals(activeClip)).findFirst().orElse(null);
             if (source != null) {
+                long duplicateStart = source.endTick();
                 history.execute(DawDocumentEditCommand.duplicatePlaylistClip(state, playlistId,
-                        source.id(), source.endTick()));
+                        source.id(), duplicateStart));
+                activeClip = state.get().playlist(playlistId).clips().stream()
+                        .filter(clip -> clip.sourceId().equals(source.sourceId())
+                                && clip.startTick() == duplicateStart
+                                && clip.lengthTicks() == source.lengthTicks())
+                        .map(PlaylistClip::id).findFirst().orElse(null);
+                status = "Clip duplicated";
             }
             return true;
         }
