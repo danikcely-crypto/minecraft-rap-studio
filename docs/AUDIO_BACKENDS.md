@@ -28,3 +28,10 @@ AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioE
 `PcmTransport` is the first playback-control source for a pre-rendered stereo float buffer. It exposes play, pause, stop-to-start, seek, playhead and end-of-buffer state. It implements `AudioRenderSource`, so it can be supplied directly to `JavaSoundAudioEngine.setRenderSource`. Cursor updates use compare-and-set so a concurrent seek or stop is not blindly overwritten by the render worker. `DawPlaybackRenderer` now bridges a selected `DawDocument` playlist and its MIDI patterns to this transport, while decoded sample PCM is supplied by the caller so decoding and file I/O remain outside the audio worker.
 
 This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, loop regions, punch-in recording, live MIDI scheduling and direct StudioScreen Play/Pause/Stop integration remain future work.
+
+
+## Managed DAW playback session
+
+`DawAudioSession` owns the desktop playback lifecycle for a selected playlist and sampler instrument. It resolves the instrument's referenced sample assets beneath the project's managed directory, decodes each distinct asset once, renders the arrangement to stereo PCM, selects an available stereo output, and opens the Java Sound backend. The caller can then use `play()`, `pause()`, `stop()`, query frame position, and close the session. Create/open the session away from the Minecraft UI thread because decoding and offline arrangement rendering are synchronous and can take time.
+
+The first session implementation uses 44.1 kHz, stereo, 16-bit output and a 256-frame requested buffer. Device availability and actual latency depend on the host Java Sound provider. The session currently supports one selected sampler instrument for the entire playlist; it does not yet resolve per-track instrument assignments or process mixer DSP. It decodes referenced samples eagerly, so very large arrangements can require substantial memory. The UI has not yet been wired to this session.
