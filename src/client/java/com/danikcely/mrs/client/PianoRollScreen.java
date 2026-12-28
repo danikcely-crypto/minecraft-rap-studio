@@ -150,7 +150,7 @@ public final class PianoRollScreen extends Screen {
             }
             return true;
         }
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        if (button != 0) return super.mouseClicked(event, doubleClick);
 
         if (hit == null) {
             long duration = Math.min(480, pattern().lengthTicks() - tick);
@@ -228,8 +228,8 @@ public final class PianoRollScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int keyCode = event.key();
         int modifiers = event.modifiers();
-        if (keyCode == 90 && (modifiers & 2) != 0) { history.undo(); activeNote = null; return true; }
-        if (keyCode == 89 && (modifiers & 2) != 0) { history.redo(); activeNote = null; return true; }
+        if (keyCode == 90 && (modifiers & 2) != 0) { history.undo(); dragPreview = null; activeNote = null; return true; }
+        if (keyCode == 89 && (modifiers & 2) != 0) { history.redo(); dragPreview = null; activeNote = null; return true; }
         if (keyCode == 261 && activeNote != null) {
             replace(pattern().removeNote(activeNote), "Delete MIDI note");
             activeNote = null;
