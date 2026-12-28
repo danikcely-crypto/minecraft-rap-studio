@@ -47,7 +47,7 @@ public final class PcmTransport implements AudioRenderSource {
     public long positionFrames() { return cursor.get(); }
     public long frameCount() { return pcm.length / 2L; }
     public boolean isPlaying() { return playing; }
-    public boolean isFinished() { return cursor.get() >= frameCount(); }
+    @Override public boolean isFinished() { return cursor.get() >= frameCount(); }
 
     @Override
     public void render(float[] output, int frameCount) {
