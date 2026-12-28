@@ -48,7 +48,8 @@
 - [x] Basic EQ / DLY / REV effect controls in Mixer UI with persistent channel state
 - [x] Keyboard editing for effect wet amount, EQ frequency/gain, Delay time/feedback and Reverb room size
 - [x] Reorder effects in an insert chain and bypass/remove selected effects
-- [ ] Mixer advanced: interactive send targets/levels, live metering, routing matrix, groups, sidechain and browser panels
+- [x] Basic send target cycling, send level adjustment and pre/post-fader toggle in Mixer UI
+- [ ] Mixer advanced: routing matrix, live metering, groups, sidechain and browser panels
 
 ## Sprint 3 — Audio
 - [x] MIDI-to-sample-frame event scheduler with tempo-map support
