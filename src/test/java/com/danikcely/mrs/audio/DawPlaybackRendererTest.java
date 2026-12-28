@@ -64,9 +64,10 @@ class DawPlaybackRendererTest {
                 .withInstrument(instrumentId).withMixerChannel(insertId);
         var insert = new com.danikcely.mrs.core.mixer.MixerChannel(insertId, "Muted Insert",
                 1.0, 0.0, true, false, List.of());
-        DawDocument document = DawDocument.empty("Single lane routing")
+        var mixer = DawDocument.empty("Mixer base").mixerState().addChannel(insert);
+        DawDocument document = DawDocument.empty("Single lane routing").withMixerState(mixer)
                 .addSampleAsset(asset).addSamplerInstrument(instrument).addMidiPattern(pattern)
-                .addPlaylist(playlist).withMixerState(DawDocument.empty("Mixer base").mixerState().addChannel(insert));
+                .addPlaylist(playlist);
         float[] sample = new float[4000];
         java.util.Arrays.fill(sample, 0.25f);
         PcmTransport transport = DawPlaybackRenderer.renderPlaylist(document, playlistId, instrument,
