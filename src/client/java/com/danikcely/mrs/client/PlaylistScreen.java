@@ -30,6 +30,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -48,6 +50,7 @@ public final class PlaylistScreen extends Screen {
     private final Consumer<DawDocument> onClose;
     private final CommandHistory history = new CommandHistory();
     private UUID activeClip;
+    private final Set<UUID> selectedClips = new LinkedHashSet<>();
     private long viewStartTick;
     private long editCursorTick;
     private long transportPlayheadTick = -1;
@@ -376,7 +379,7 @@ public final class PlaylistScreen extends Screen {
             boolean queuedForComp = compRegions.stream().anyMatch(region -> region.takePlaylistId().equals(laneData.id()) && region.sourceClipId().equals(clip.id()));
             int[] lanePalette = {0xFFB85D22, 0xFF347F9E, 0xFF7C65A8, 0xFF39866F,
                     0xFF9A7040, 0xFF9A526E, 0xFF647D42, 0xFF68738F};
-            boolean selectedClip = clip.id().equals(activeClip);
+            boolean selectedClip = selectedClips.contains(clip.id()) || clip.id().equals(activeClip);
             int color = queuedForComp ? 0xFF397E69 : selectedClip ? 0xFFB87532
                     : clip.muted() ? 0xFF454A55 : lanePalette[laneIndex % lanePalette.length];
             g.fill(left, y, r, y + 46, color);
@@ -444,6 +447,7 @@ public final class PlaylistScreen extends Screen {
             if (event.button() == 0) {
                 playlistId = lanes.get(laneIndex).id();
                 activeClip = null;
+                selectedClips.clear();
                 dragPreview = null;
                 status = Component.translatable("ui.mrs.playlist.status.selected_lane", playlist().name()).getString();
             }
@@ -472,6 +476,14 @@ public final class PlaylistScreen extends Screen {
                     .filter(clip -> clip.startTick() == tick).reduce((a, b) -> b).orElseThrow().id();
             status = Component.translatable("ui.mrs.playlist.status.midi_added").getString();
         } else {
+            if ((event.modifiers() & 1) != 0) {
+                if (!selectedClips.add(hit.id())) selectedClips.remove(hit.id());
+                activeClip = selectedClips.isEmpty() ? null : hit.id();
+                status = "Selected " + selectedClips.size() + " clip(s) — Ctrl+←/→ move, Ctrl+B mute, Ctrl+Delete remove";
+                return true;
+            }
+            selectedClips.clear();
+            selectedClips.add(hit.id());
             activeClip = hit.id();
             originalStart = hit.startTick();
             dragOriginTick = tick;
@@ -557,6 +569,42 @@ public final class PlaylistScreen extends Screen {
         }
         int key = event.key();
         int modifiers = event.modifiers();
+        if ((modifiers & 2) != 0 && !selectedClips.isEmpty()
+                && (key == 263 || key == 262 || key == 66 || key == 261)) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            List<PlaylistClip> targets = beforeLane.clips().stream()
+                    .filter(clip -> selectedClips.contains(clip.id())).toList();
+            if (targets.isEmpty()) {
+                selectedClips.clear();
+                activeClip = null;
+                return true;
+            }
+            try {
+                Playlist afterLane = beforeLane;
+                if (key == 263 || key == 262) {
+                    long delta = key == 263 ? -snapTicks : snapTicks;
+                    for (PlaylistClip clip : targets) afterLane = afterLane.nudge(clip.id(), delta);
+                    status = "Moved " + targets.size() + " selected clip(s) by " + delta + " ticks";
+                } else if (key == 66) {
+                    boolean mute = targets.stream().anyMatch(clip -> !clip.muted());
+                    for (PlaylistClip clip : targets) afterLane = afterLane.setMuted(clip.id(), mute);
+                    status = (mute ? "Muted " : "Unmuted ") + targets.size() + " selected clip(s)";
+                } else {
+                    for (PlaylistClip clip : targets) afterLane = afterLane.remove(clip.id());
+                    status = "Deleted " + targets.size() + " selected clip(s)";
+                    selectedClips.clear();
+                    activeClip = null;
+                }
+                if (!beforeLane.equals(afterLane)) {
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(afterLane);
+                    history.execute(new DawDocumentEditCommand("Edit selected Playlist clips", state, before, after));
+                }
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Group edit rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if (key == 82) { openRenameDialog(); return true; }
         if (key == 49) { compRangeStartTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_start", compRangeStartTick).getString(); return true; }
         if (key == 50) { compRangeEndTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_end", compRangeEndTick).getString(); return true; }
@@ -592,7 +640,7 @@ public final class PlaylistScreen extends Screen {
             } catch (IllegalArgumentException | ArithmeticException exception) { status = Component.translatable("ui.mrs.playlist.status.comp_failed", exception.getMessage()).getString(); }
             return true;
         }
-        if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 90 && (modifiers & 2) != 0) { history.undo(); activeClip = null; selectedClips.clear(); dragPreview = null; return true; }
         if (key == 44 || key == 46) {
             long[] snapValues = {15, 30, 60, 120, 240, 480, 960};
             int current = 3;
@@ -614,7 +662,7 @@ public final class PlaylistScreen extends Screen {
             status = Component.translatable("ui.mrs.playlist.status.cursor_start").getString();
             return true;
         }
-        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; dragPreview = null; return true; }
+        if (key == 89 && (modifiers & 2) != 0) { history.redo(); activeClip = null; selectedClips.clear(); dragPreview = null; return true; }
         if (key == 73) {
             var instruments = state.get().sampleLibrary().instruments();
             if (instruments.isEmpty()) {
