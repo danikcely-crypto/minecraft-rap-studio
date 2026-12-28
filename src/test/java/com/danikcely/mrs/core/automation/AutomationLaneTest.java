@@ -46,7 +46,7 @@ class AutomationLaneTest {
         var original = lane(CurveType.LINEAR, new AutomationPoint(0, 0), new AutomationPoint(100, 1));
         var moved = original.movePoint(100, 200);
         assertEquals(1, original.points().size() == 2 ? original.valueAt(100) : -1);
-        assertEquals(0, moved.valueAt(100));
+        assertEquals(0.5, moved.valueAt(100), 0.00001);
         assertEquals(1, moved.valueAt(200));
         assertEquals(1, moved.withoutPoint(200).points().size());
     }
