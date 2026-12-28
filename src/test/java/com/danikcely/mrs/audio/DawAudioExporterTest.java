@@ -138,6 +138,8 @@ class DawAudioExporterTest {
         assertEquals(2, stems.size());
         assertTrue(Files.isRegularFile(directory.resolve("stems/Lead_lane.wav")));
         assertTrue(Files.isRegularFile(directory.resolve("stems/Bass_lane.wav")));
+        String manifest = Files.readString(directory.resolve("stems/stems_manifest.csv"));
+        assertTrue(manifest.contains("\\"Bass\\",\\"Bass\\",\\"Bass_lane.wav\\",44100,FLOAT32"));
         assertFalse(Files.exists(directory.resolve("stems/Muted_lane.wav")));
         float leadPeak = peakFloat32(directory.resolve("stems/Lead_lane.wav"));
         float bassPeak = peakFloat32(directory.resolve("stems/Bass_lane.wav"));
