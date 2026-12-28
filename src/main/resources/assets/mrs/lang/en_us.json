@@ -139,5 +139,10 @@
   "ui.mrs.mixer.status.no_send_targets": "No unused alternate send targets",
   "ui.mrs.mixer.status.target_feedback": "Target rejected: routing would create feedback",
   "ui.mrs.mixer.status.send_removed": "Send removed",
-  "ui.mrs.mixer.status.added_channel": "Added %s"
+  "ui.mrs.mixer.status.added_channel": "Added %s",
+  "ui.mrs.piano_roll.status.end_of_pattern": "End of pattern",
+  "ui.mrs.sequencer.status.step_cleared": "Step %s cleared",
+  "ui.mrs.sequencer.status.step_enabled": "Step %s enabled",
+  "ui.mrs.sequencer.status.step_disabled": "Step %s disabled",
+  "ui.mrs.sequencer.status.velocity": "Step %s velocity: %s"
 }
