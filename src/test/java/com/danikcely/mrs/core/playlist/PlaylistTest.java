@@ -20,7 +20,8 @@ class PlaylistTest {
         var unmuted = muted.setAllMuted(false);
         assertFalse(unmuted.allMuted());
         assertTrue(unmuted.clips().stream().noneMatch(PlaylistClip::muted));
-        assertSame(lane, lane.setAllMuted(false), "No-op lane mute should retain identity");
+        var alreadyUnmuted = new Playlist(UUID.randomUUID(), "Already unmuted", List.of(first));
+        assertSame(alreadyUnmuted, alreadyUnmuted.setAllMuted(false), "No-op lane mute should retain identity");
     }
 
     @Test void laneGainAdjustmentClampsAndPreservesClipProperties() {
