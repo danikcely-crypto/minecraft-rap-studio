@@ -30,6 +30,13 @@ class TimeSignatureMapTest {
         assertEquals(7680, map.nextBarTick(7680));
     }
 
+    @Test void nextBarStopsAtAnEarlierSignatureChange() {
+        var map = new TimeSignatureMap(List.of(
+                new TimeSignatureChange(0, 4, 4),
+                new TimeSignatureChange(2000, 3, 4)));
+        assertEquals(2000, map.nextBarTick(1000));
+    }
+
     @Test void editsChangesImmutably() {
         var original = TimeSignatureMap.constant(4, 4);
         var changed = original.withChange(new TimeSignatureChange(3840, 7, 8));
