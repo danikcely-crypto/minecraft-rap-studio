@@ -55,7 +55,8 @@ class MixerGraphProcessorTest {
         MixerState state = new MixerState(List.of(master, source, returned), masterId);
         float[] output = MixerGraphProcessor.mix(state, Map.of(
                 sourceId, new float[]{0.5f, 0.5f}, returnId, new float[]{0.7f, 0.7f}));
-        assertArrayEquals(new float[]{0.5f, 0.5f}, output, 0.0001f);
+        assertArrayEquals(new float[]{1.0f, 1.0f}, output, 0.0001f,
+                "The solo source and its send return both reach Master");
     }
 
     @Test void mutedSourceStopsItsDryAndSendPathsWithoutMutatingInputs() {
