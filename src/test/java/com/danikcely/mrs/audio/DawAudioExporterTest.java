@@ -116,7 +116,9 @@ class DawAudioExporterTest {
                 1, 127, 1.0, 0, false, 0, 0, false);
         var instrument = new SamplerInstrument(instrumentId, "Lead", List.of(region));
         UUID bassInstrumentId = UUID.randomUUID();
-        var bassInstrument = new SamplerInstrument(bassInstrumentId, "Bass", List.of(region));
+        var bassRegion = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
+                1, 127, 0.25, 0, false, 0, 0, false);
+        var bassInstrument = new SamplerInstrument(bassInstrumentId, "Bass", List.of(bassRegion));
         UUID patternId = UUID.randomUUID();
         var pattern = new MidiPattern(patternId, "Phrase", 960, List.of(
                 new MidiNote(UUID.randomUUID(), 60, 100, 0, 0, 480)));
@@ -137,6 +139,20 @@ class DawAudioExporterTest {
         assertTrue(Files.isRegularFile(directory.resolve("stems/Lead_lane.wav")));
         assertTrue(Files.isRegularFile(directory.resolve("stems/Bass_lane.wav")));
         assertFalse(Files.exists(directory.resolve("stems/Muted_lane.wav")));
+        float leadPeak = peakFloat32(directory.resolve("stems/Lead_lane.wav"));
+        float bassPeak = peakFloat32(directory.resolve("stems/Bass_lane.wav"));
+        assertTrue(bassPeak > 0.0f && bassPeak < leadPeak * 0.4f,
+                "Bass stem must use its assigned lower-gain instrument");
+    }
+
+    private static float peakFloat32(Path waveFile) throws IOException {
+        byte[] bytes = Files.readAllBytes(waveFile);
+        ByteBuffer pcm = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        float peak = 0.0f;
+        for (int offset = 44; offset + 4 <= bytes.length; offset += 4) {
+            peak = Math.max(peak, Math.abs(pcm.getFloat(offset)));
+        }
+        return peak;
     }
 
     @Test void rejectsUnknownPlaylist() {
