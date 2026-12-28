@@ -15,7 +15,7 @@
 - [ ] Add Gradle wrapper binaries and verify CI
 
 ## Sprint 1 — DAW Core
-- [ ] Versioned `.mcrap` archive serializer and loader
+- [x] Versioned `.mcrap` archive serializer and loader
 - [ ] Project migration and recovery
 - [ ] Command implementations for every editor operation
 - [ ] Pattern/clip linking and arrangement model integration
