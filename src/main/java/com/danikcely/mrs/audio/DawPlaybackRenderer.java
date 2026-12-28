@@ -56,7 +56,7 @@ public final class DawPlaybackRenderer {
             if (entry.getValue().length != frameBufferLength)
                 laneInputs.put(entry.getKey(), java.util.Arrays.copyOf(entry.getValue(), frameBufferLength));
         }
-        return new PcmTransport(MixerGraphProcessor.mix(document.mixerState(), laneInputs));
+        return new PcmTransport(MixerGraphProcessor.mix(document.mixerState(), laneInputs, sampleRate));
     }
 
     public static PcmTransport renderPlaylist(DawDocument document, UUID playlistId,
