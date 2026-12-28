@@ -75,7 +75,7 @@ public final class PcmTransport implements AudioRenderSource {
         loopEndFrame = endFrame;
         loopEnabled = true;
         long position = cursor.get();
-        if (position < startFrame || position >= endFrame) cursor.set(startFrame);
+        if (position < startFrame || position >= endFrame) cursor.compareAndSet(position, startFrame);
     }
 
     public void clearLoopRegion() {

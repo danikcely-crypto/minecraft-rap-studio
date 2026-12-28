@@ -195,7 +195,8 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [ ] Native backend evaluation, ASIO strategy and cross-platform latency tests
 - [x] PLAY MIX / PAUSE / STOP controls connected to asynchronous full-arrangement desktop playback transport
 - [x] Studio playhead visualization, transport time readout and click-to-seek for pre-rendered PCM
-- [ ] Loop regions and live MIDI event scheduling
+- [x] PCM loop-region playback and Studio full-arrangement LOOP toggle
+- [ ] Custom loop-range selection and live MIDI event scheduling
 
 
 ### PCM playback transport

@@ -30,6 +30,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The GitHub Act
 - `PcmTransport` analyzes rendered output blocks and publishes immutable stereo Peak/RMS snapshots, peak-hold values and clipping state.
 - The Studio screen polls the controller asynchronously at a throttled cadence; the controller coalesces pending refresh requests so a long offline render cannot accumulate an unbounded UI polling queue.
 - The Studio transport shows current/total time, a progress line and separate left/right Peak and RMS bars. Clicking the line seeks the pre-rendered transport.
+- The transport can loop the full rendered arrangement; the PCM core also accepts explicit half-open loop frame ranges and wraps across the loop boundary without ending the output worker.
 - Metering currently observes the final Master output only. Per-insert meters, loop regions, live MIDI scheduling and streaming playback remain future work.
 
 ## Known incomplete areas

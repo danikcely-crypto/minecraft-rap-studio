@@ -23,7 +23,7 @@ Implemented:
 - MIDI-to-sample-frame event scheduler that accounts for tempo changes.
 - Step-sequencer scheduler with probability, micro-timing and deterministic playback seeds.
 - Polyphonic sampler rendering, offline Playlist and full-arrangement rendering, Java Sound desktop playback and asynchronous PLAY MIX/PAUSE/STOP controls (initial compatibility backend, not a low-latency native engine).
-- Studio transport includes a playhead time readout, click-to-seek timeline, live Master stereo Peak/RMS meters, peak hold and clipping indication. Meter snapshots are refreshed asynchronously and coalesced; per-channel meters and loop regions remain future work.
+- Studio transport includes a playhead time readout, click-to-seek timeline, live Master stereo Peak/RMS meters, peak hold, clipping indication and a full-arrangement LOOP toggle. Loop boundaries are supported by the PCM transport API; custom loop selection and per-channel meters remain future work. Meter snapshots are refreshed asynchronously and coalesced.
 - Unit tests for core validation and behavior.
 - Initial in-game Studio screen shell, opened with the configurable O key.
 - Interactive Piano Roll screen with note creation, drag-move, edge resize, velocity editing, deletion, timeline zoom, pitch-range scrolling and undo/redo.
