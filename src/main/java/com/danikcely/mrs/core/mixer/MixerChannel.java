@@ -33,4 +33,16 @@ public record MixerChannel(UUID id, String name, double volume, double pan,
     public MixerChannel withSolo(boolean value) {
         return new MixerChannel(id, name, volume, pan, muted, value, sends);
     }
+    public MixerChannel withSend(MixerSend send) {
+        Objects.requireNonNull(send, "send");
+        var updated = new java.util.ArrayList<>(sends);
+        updated.removeIf(existing -> existing.targetChannelId().equals(send.targetChannelId()));
+        updated.add(send);
+        return new MixerChannel(id, name, volume, pan, muted, solo, updated);
+    }
+    public MixerChannel withoutSend(UUID targetChannelId) {
+        Objects.requireNonNull(targetChannelId, "targetChannelId");
+        return new MixerChannel(id, name, volume, pan, muted, solo,
+                sends.stream().filter(send -> !send.targetChannelId().equals(targetChannelId)).toList());
+    }
 }
