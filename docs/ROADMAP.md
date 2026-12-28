@@ -88,3 +88,13 @@ VST3, multiplayer collaboration, Simple Voice Chat, Minecraft studio blocks, soc
 - [x] Restore validated sample files safely on project load
 - [ ] Streaming archive I/O for very large projects and progress/cancellation
 - [ ] Project archive migration/version upgrade tooling
+
+
+### Sampler client UI
+
+- [x] Studio navigation to Sampler and sample library screen
+- [x] Native audio file import into project-managed storage
+- [x] Sample metadata list and asynchronous waveform preview
+- [x] Create a basic full-keyboard sampler instrument from a selected sample
+- [ ] Sample preview playback, keyboard audition and editable key/velocity zones
+- [ ] Envelope, tuning, loop and gain controls

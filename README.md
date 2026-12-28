@@ -92,3 +92,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AUDIO_ENGINE.md](docs/AU
 - Sample bytes are checked against the stored SHA-256 before saving and after loading.
 - Loading restores validated assets next to the project archive using temporary files and atomic replacement where supported.
 - Archive limits cap total uncompressed content at 512 MiB and individual entries at 512 MiB.
+
+
+### Sampler client screen
+
+- The Studio screen opens a project-backed Sampler page.
+- Import samples with the native file picker into the managed project sample directory.
+- Browse sample metadata, asynchronously generate waveform peak previews, and create a full-keyboard sampler instrument from a selected sample.
+- Save a portable .mcrap archive directly from the Sampler page.
+- Audio playback and detailed zone editing remain future work.

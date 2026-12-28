@@ -50,6 +50,11 @@ public final class StudioScreen extends Screen {
                 this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated)))
                 .bounds(left + 170, 108, 132, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.literal("SAMPLER"), button ->
+                this.minecraft.gui.setScreen(new SamplerScreen(this, document, updated -> document = updated,
+                        this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects"))))
+                .bounds(left + 310, 108, 132, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
     }

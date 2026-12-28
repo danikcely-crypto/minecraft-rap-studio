@@ -1,0 +1,230 @@
+package com.danikcely.mrs.client;
+
+import com.danikcely.mrs.core.history.CommandHistory;
+import com.danikcely.mrs.core.history.DawDocumentEditCommand;
+import com.danikcely.mrs.core.history.DawDocumentState;
+import com.danikcely.mrs.core.persistence.ProjectArchive;
+import com.danikcely.mrs.core.project.DawDocument;
+import com.danikcely.mrs.core.sampler.SampleAsset;
+import com.danikcely.mrs.core.sampler.SampleImporter;
+import com.danikcely.mrs.core.sampler.SampleRegion;
+import com.danikcely.mrs.core.sampler.SampleWaveformAnalyzer;
+import com.danikcely.mrs.core.sampler.SamplerInstrument;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+import java.awt.FileDialog;
+import java.awt.Frame;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Project-backed sample library and first sampler-instrument authoring screen. */
+public final class SamplerScreen extends Screen {
+    private static final int LIST_TOP = 116;
+    private static final int ROW_HEIGHT = 34;
+    private final Screen parent;
+    private final Consumer<DawDocument> onClose;
+    private final DawDocumentState state;
+    private final CommandHistory history = new CommandHistory();
+    private final Path projectDirectory;
+    private UUID selectedAssetId;
+    private volatile SampleWaveformAnalyzer.Waveform waveform;
+    private volatile UUID waveformAssetId;
+    private volatile String waveformStatus = "Select a sample to analyze its waveform";
+    private String status = "Import a sample, select it, then create a sampler instrument";
+
+    public SamplerScreen(Screen parent, DawDocument initial, Consumer<DawDocument> onClose, Path projectDirectory) {
+        super(Component.literal("MRS Sampler"));
+        this.parent = parent;
+        this.onClose = onClose;
+        this.state = new DawDocumentState(initial);
+        this.projectDirectory = projectDirectory.toAbsolutePath().normalize();
+        if (!initial.sampleLibrary().assets().isEmpty())
+            selectedAssetId = initial.sampleLibrary().assets().getFirst().id();
+    }
+
+    @Override
+    protected void init() {
+        int left = Math.max(12, width / 2 - 210);
+        addRenderableWidget(Button.builder(Component.literal("IMPORT SAMPLE"), button -> importSample())
+                .bounds(left, 52, 124, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("CREATE INSTRUMENT"), button -> createInstrument())
+                .bounds(left + 132, 52, 148, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
+                .bounds(left + 288, 52, 112, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
+                .bounds(width - 92, height - 30, 80, 20).build());
+    }
+
+    private DawDocument document() { return state.get(); }
+
+    private void importSample() {
+        try {
+            FileDialog dialog = new FileDialog((Frame) null, "Import sample into Minecraft Rap Studio", FileDialog.LOAD);
+            dialog.setFilenameFilter((directory, name) -> {
+                String lower = name.toLowerCase(java.util.Locale.ROOT);
+                return lower.endsWith(".wav") || lower.endsWith(".wave") || lower.endsWith(".flac")
+                        || lower.endsWith(".mp3") || lower.endsWith(".ogg") || lower.endsWith(".aiff")
+                        || lower.endsWith(".aif") || lower.endsWith(".m4a") || lower.endsWith(".aac")
+                        || lower.endsWith(".opus") || lower.endsWith(".wma");
+            });
+            dialog.setVisible(true);
+            String filename = dialog.getFile();
+            if (filename == null) return;
+            File directory = dialog.getDirectory() == null ? new File(".") : new File(dialog.getDirectory());
+            Path source = new File(directory, filename).toPath();
+            SampleAsset asset = SampleImporter.importFile(source, projectDirectory,
+                    source.getFileName().toString().replaceFirst("\\.[^.]+$", ""));
+            var updated = document().addSampleAsset(asset);
+            history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
+            selectedAssetId = asset.id();
+            analyzeSelected();
+            status = "Imported " + asset.name();
+        } catch (IOException | RuntimeException exception) {
+            status = "Import failed: " + exception.getMessage();
+        }
+    }
+
+    private void createInstrument() {
+        SampleAsset asset = selectedAsset();
+        if (asset == null) {
+            status = "Select a sample first";
+            return;
+        }
+        SampleRegion region = new SampleRegion(UUID.randomUUID(), asset.id(), 60, 0, 127,
+                1, 127, 1.0, 0, false, 0, 0, false);
+        SamplerInstrument instrument = new SamplerInstrument(UUID.randomUUID(),
+                asset.name() + " Sampler", List.of(region));
+        var updated = document().addSamplerInstrument(instrument);
+        history.execute(DawDocumentEditCommand.replaceSampleLibrary(state, updated.sampleLibrary()));
+        status = "Created " + instrument.name() + " • full keyboard zone";
+    }
+
+    private void analyzeSelected() {
+        SampleAsset asset = selectedAsset();
+        if (asset == null) return;
+        waveform = null;
+        waveformAssetId = asset.id();
+        waveformStatus = "Analyzing waveform…";
+        Path path = projectDirectory.resolve(asset.relativePath()).normalize();
+        Thread worker = new Thread(() -> {
+            try {
+                var result = SampleWaveformAnalyzer.analyze(path, 160);
+                waveform = result;
+                waveformStatus = String.format("WAVEFORM  %.2f s  •  %d Hz  •  %d ch",
+                        result.durationSeconds(), Math.round(result.sampleRate()), result.channels());
+            } catch (IOException | RuntimeException exception) {
+                waveformStatus = "Waveform unavailable: " + exception.getMessage();
+            }
+        }, "mrs-waveform-analysis");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private SampleAsset selectedAsset() {
+        if (selectedAssetId == null) return null;
+        return document().sampleLibrary().assets().stream()
+                .filter(asset -> asset.id().equals(selectedAssetId)).findFirst().orElse(null);
+    }
+
+    private void saveProject() {
+        String safeName = document().project().name().replaceAll("[^a-zA-Z0-9._-]", "_");
+        try {
+            ProjectArchive.save(projectDirectory.resolve(safeName + ".mcrap"), document());
+            status = "Saved portable project archive";
+        } catch (IOException exception) {
+            status = "Save failed: " + exception.getMessage();
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        g.fill(0, 0, width, height, 0xFF101116);
+        g.fill(0, 0, width, 42, 0xFF1A1C22);
+        g.fill(0, 41, width, 43, 0xFFFF7A18);
+        super.extractRenderState(g);
+        g.text(font, "MRS  /  SAMPLER & SAMPLE LIBRARY", 16, 15, 0xFFFF963F, true);
+        g.text(font, "SAMPLES  " + document().sampleLibrary().assets().size()
+                + "     INSTRUMENTS  " + document().sampleLibrary().instruments().size(),
+                18, 91, 0xFFE0E2E8, true);
+        g.text(font, "SAMPLE LIBRARY", 20, LIST_TOP - 18, 0xFFFF9A45, true);
+
+        int index = 0;
+        for (SampleAsset asset : document().sampleLibrary().assets()) {
+            int y = LIST_TOP + index++ * ROW_HEIGHT;
+            if (y + ROW_HEIGHT > height - 70) break;
+            boolean selected = asset.id().equals(selectedAssetId);
+            g.fill(18, y, Math.min(width - 30, width / 2 - 14), y + ROW_HEIGHT - 4,
+                    selected ? 0xFF633719 : 0xFF20232B);
+            g.text(font, asset.name(), 28, y + 5, 0xFFF0F1F4, true);
+            g.text(font, asset.format() + "  •  " + asset.sampleRate() + " Hz  •  "
+                    + asset.channels() + " ch  •  " + String.format("%.2f s", asset.durationSeconds()),
+                    28, y + 18, 0xFF9CA2AE, false);
+        }
+
+        int panelLeft = width / 2 + 8;
+        int panelRight = width - 18;
+        int panelTop = LIST_TOP;
+        int panelBottom = Math.max(panelTop + 120, height - 76);
+        g.fill(panelLeft, panelTop, panelRight, panelBottom, 0xFF1B1E26);
+        g.outline(panelLeft, panelTop, panelRight - panelLeft, panelBottom - panelTop, 0xFF3B3E49);
+        SampleAsset selected = selectedAsset();
+        if (selected == null) {
+            g.text(font, "No sample selected", panelLeft + 16, panelTop + 18, 0xFFB8BBC5, false);
+        } else {
+            g.text(font, selected.name(), panelLeft + 16, panelTop + 14, 0xFFFFA45C, true);
+            g.text(font, waveformStatus, panelLeft + 16, panelTop + 34, 0xFFB8BBC5, false);
+            var current = waveform;
+            if (current != null && selected.id().equals(waveformAssetId)) {
+                float[] peaks = current.peaks();
+                int mid = (panelTop + panelBottom) / 2 + 16;
+                int available = Math.max(1, panelRight - panelLeft - 32);
+                for (int i = 0; i < peaks.length; i++) {
+                    int x = panelLeft + 16 + i * available / peaks.length;
+                    int bar = Math.max(1, Math.round(peaks[i] * Math.max(1, (panelBottom - panelTop - 90) / 2)));
+                    g.fill(x, mid - bar, x + Math.max(1, available / peaks.length - 1), mid + bar, 0xFFFF8A32);
+                }
+            }
+        }
+        g.text(font, "CTRL+Z UNDO   CTRL+Y REDO", 18, height - 52, 0xFF858A96, false);
+        g.text(font, status, 18, height - 18, 0xFFFFA45C, false);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && event.x() < width / 2 && event.y() >= LIST_TOP) {
+            int index = (int) ((event.y() - LIST_TOP) / ROW_HEIGHT);
+            if (index >= 0 && index < document().sampleLibrary().assets().size()) {
+                selectedAssetId = document().sampleLibrary().assets().get(index).id();
+                analyzeSelected();
+                status = "Selected " + selectedAsset().name();
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
+        int modifiers = event.modifiers();
+        if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = "Undo"; return true; }
+        if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = "Redo"; return true; }
+        if (key == 261 && selectedAssetId != null) {
+            status = "Sample assets used by instruments cannot be removed";
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override public void onClose() { onClose.accept(document()); this.minecraft.gui.setScreen(parent); }
+    @Override public boolean isPauseScreen() { return false; }
+}
