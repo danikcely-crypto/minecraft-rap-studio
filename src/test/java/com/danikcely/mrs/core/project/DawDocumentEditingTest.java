@@ -150,6 +150,32 @@ class DawDocumentEditingTest {
         assertEquals("Lead Comp", state.get().playlist(compId).name());
     }
 
+
+    @Test void vocalCompUndoRedoPreservesNonDestructiveSourceLinksAndFades() {
+        var sourceClip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(),
+                0, 960, 0.85, false, 120, 240, 240);
+        var take = new Playlist(UUID.randomUUID(), "Vocal Take 1", List.of(sourceClip));
+        var initial = DawDocument.empty("Vocal").addPlaylist(take);
+        var state = new DawDocumentState(initial);
+        var history = new CommandHistory();
+        var compId = UUID.randomUUID();
+        var region = new VocalComping.Region(take.id(), sourceClip.id(), 120, 840);
+
+        history.execute(DawDocumentEditCommand.addVocalComp(
+                state, compId, "Lead Comp", List.of(region)));
+        var compClip = state.get().playlist(compId).clips().getFirst();
+        assertEquals(sourceClip.sourceId(), compClip.sourceId());
+        assertEquals(240, compClip.sourceOffsetTicks());
+        assertEquals(120, compClip.fadeInTicks());
+        assertEquals(120, compClip.fadeOutTicks());
+        assertEquals(sourceClip, state.get().playlist(take.id()).clips().getFirst());
+
+        history.undo();
+        assertThrows(IllegalArgumentException.class, () -> state.get().playlist(compId));
+        history.redo();
+        assertEquals(compClip, state.get().playlist(compId).clips().getFirst());
+    }
+
     @Test void refusesToOverwriteAnUntrackedDocumentChange() {
         var initial = DawDocument.empty("Original");
         var state = new DawDocumentState(initial);
