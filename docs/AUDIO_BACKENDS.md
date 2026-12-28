@@ -21,3 +21,10 @@ The first desktop output backend uses the Java Sound API and writes signed littl
 ## Output format
 
 AudioRenderSource supplies interleaved normalized float samples. JavaSoundAudioEngine encodes them to the selected signed PCM output format. Offline export is separate: WavFileWriter writes 32-bit IEEE-float WAV, with RIFF size validation and temporary-file replacement.
+
+
+## PCM transport
+
+`PcmTransport` is the first playback-control source for a pre-rendered stereo float buffer. It exposes play, pause, stop-to-start, seek, playhead and end-of-buffer state. It implements `AudioRenderSource`, so it can be supplied directly to `JavaSoundAudioEngine.setRenderSource`.
+
+This is deliberately a bounded first transport: it plays a rendered buffer rather than scheduling MIDI events live. The current Playlist renderer has a five-minute limit, so long-form streaming, loop regions, punch-in recording and live MIDI scheduling remain future work.
