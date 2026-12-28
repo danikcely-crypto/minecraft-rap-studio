@@ -42,7 +42,7 @@
 - [x] Project-backed Mixer UI with channel volume/pan, mute/solo, channel add/remove, Master send toggle and persistent `.mcrap` state
 - [ ] Resizable panels and window docking
 - [x] Import managed audio assets as Playlist clips with waveform display, move/duplicate/delete, edge trim, gain and mute
-- [x] Multi-track Playlist UI: create/select independent lanes and drag clip edges to trim MIDI/audio clips
+- [x] Multi-track Playlist UI: create/select independent lanes, drag clip edges to trim MIDI/audio clips, and apply non-destructive fade envelopes
 - [ ] Extend clip source ranges with resize handles, lane reordering/renaming and direct recording into the arrangement
 - [ ] Piano Roll advanced editing: snap controls, scale highlighting, multi-select, clipboard, note properties and signature-aware bar grid
 - [ ] Step Sequencer advanced editing: configurable step count, multiple drum lanes, probability/microtiming controls and pattern chaining
