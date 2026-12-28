@@ -40,86 +40,77 @@ public final class StudioScreen extends Screen {
     @Override
     protected void init() {
         if (playbackController == null) createPlaybackController();
-        int left = Math.max(12, this.width / 2 - 190);
-        this.addRenderableWidget(Button.builder(Component.literal("NEW PROJECT"), button -> {
+        int margin = 18;
+        int gap = 8;
+        int columns = 3;
+        int buttonWidth = Math.max(72, (this.width - margin * 2 - gap * (columns - 1)) / columns);
+        int buttonHeight = 20;
+        int rowGap = 4;
+        int top = 52;
+        java.util.function.BiFunction<Integer, Integer, Integer> x = (column, row) ->
+                margin + column * (buttonWidth + gap);
+        java.util.function.BiFunction<Integer, Integer, Integer> y = (column, row) ->
+                top + row * (buttonHeight + rowGap);
+        java.util.function.Consumer<Button.Builder> unused = ignored -> {};
+        addStudioButton("NEW PROJECT", 0, 0, buttonWidth, buttonHeight, button -> {
             resetPlaybackController();
-            this.document = DawDocument.empty("Untitled Beat");
-            this.status = "New project created";
-        }).bounds(left, 52, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("SAVE PROJECT"), button -> saveProject())
-                .bounds(left + 120, 52, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("PLAY MIX"), button -> startPlayback())
-                .bounds(left + 240, 52, 58, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("PAUSE"), button -> {
+            document = DawDocument.empty("Untitled Beat");
+            status = "New project created";
+        });
+        addStudioButton("SAVE PROJECT", 1, 0, buttonWidth, buttonHeight, button -> saveProject());
+        addStudioButton("PLAY MIX", 2, 0, buttonWidth, buttonHeight, button -> startPlayback());
+        addStudioButton("PAUSE", 0, 1, buttonWidth, buttonHeight, button -> {
             if (playbackController != null) playbackController.pause();
-        }).bounds(left + 302, 52, 58, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("STOP"), button -> {
+        });
+        addStudioButton("STOP", 1, 1, buttonWidth, buttonHeight, button -> {
             if (playbackController != null) playbackController.stop();
-        }).bounds(left + 364, 52, 58, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("LOOP"), button -> {
+        });
+        addStudioButton("LOOP", 2, 1, buttonWidth, buttonHeight, button -> {
             if (playbackController == null) return;
             DawPlaybackController.Metrics metrics = playbackController.metrics();
-            if (metrics.frameCount() <= 0) {
-                status = "Start PLAY MIX before enabling loop";
-            } else if (metrics.loopEnabled()) {
+            if (metrics.frameCount() <= 0) status = "Start PLAY MIX before enabling loop";
+            else if (metrics.loopEnabled()) {
                 playbackController.clearLoopRegion();
                 status = "Loop disabled";
             } else {
                 playbackController.setLoopRegion(0, metrics.frameCount());
                 status = "Looping full arrangement";
             }
-        }).bounds(left + 426, 52, 58, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("OPEN PIANO ROLL"), button ->
-                this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)))
-                .bounds(left + 240, 80, 132, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("OPEN LATEST PROJECT"), button -> loadLatestProject())
-                .bounds(left, 80, 160, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("OPEN PLAYLIST"), button ->
+        });
+        addStudioButton("OPEN LATEST PROJECT", 0, 2, buttonWidth, buttonHeight, button -> loadLatestProject());
+        addStudioButton("OPEN PLAYLIST", 1, 2, buttonWidth, buttonHeight, button ->
                 this.minecraft.gui.setScreen(new PlaylistScreen(this, document, updated -> document = updated,
                         () -> {
                             if (playbackController == null) return -1L;
                             playbackController.refreshMetrics();
                             long frames = playbackController.metrics().positionFrames();
                             return document.tempoMap().tickAtSeconds(frames / (double) DawAudioSession.DEFAULT_SAMPLE_RATE);
-                        })))
-                .bounds(left + 170, 80, 132, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("STEP SEQUENCER"), button ->
-                this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated)))
-                .bounds(left + 310, 80, 132, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("RECORD MIC"), button ->
-                toggleMicrophoneRecording()).bounds(left, 108, 150, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("MIXER"), button ->
-                this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated)))
-                .bounds(left + 170, 108, 132, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("SAMPLER"), button ->
+                        })));
+        addStudioButton("OPEN PIANO ROLL", 2, 2, buttonWidth, buttonHeight, button ->
+                this.minecraft.gui.setScreen(new PianoRollScreen(this, document, updated -> document = updated)));
+        addStudioButton("STEP SEQUENCER", 0, 3, buttonWidth, buttonHeight, button ->
+                this.minecraft.gui.setScreen(new StepSequencerScreen(this, document, updated -> document = updated)));
+        addStudioButton("RECORD MIC", 1, 3, buttonWidth, buttonHeight, button -> toggleMicrophoneRecording());
+        addStudioButton("MIXER", 2, 3, buttonWidth, buttonHeight, button ->
+                this.minecraft.gui.setScreen(new MixerScreen(this, document, updated -> document = updated)));
+        addStudioButton("SAMPLER", 0, 4, buttonWidth, buttonHeight, button ->
                 this.minecraft.gui.setScreen(new SamplerScreen(this, document, updated -> document = updated,
-                        this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects"))))
-                .bounds(left + 310, 108, 132, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("EXPORT WAV"), button -> exportWav())
-                .bounds(left, 130, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("EXPORT MIDI"), button -> exportMidi())
-                .bounds(left + 120, 130, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("EXPORT STEMS"), button -> exportStems())
-                .bounds(left + 240, 130, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("EXPORT MIX"), button -> exportMasterMix())
-                .bounds(left + 360, 130, 112, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> this.onClose())
+                        this.minecraft.gameDirectory.toPath().resolve("mrs").resolve("projects"))));
+        addStudioButton("EXPORT WAV", 1, 4, buttonWidth, buttonHeight, button -> exportWav());
+        addStudioButton("EXPORT MIDI", 2, 4, buttonWidth, buttonHeight, button -> exportMidi());
+        addStudioButton("EXPORT STEMS", 0, 5, buttonWidth, buttonHeight, button -> exportStems());
+        addStudioButton("EXPORT MIX", 1, 5, buttonWidth, buttonHeight, button -> exportMasterMix());
+        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
                 .bounds(this.width - 92, this.height - 30, 80, 20).build());
+    }
+
+    private void addStudioButton(String label, int column, int row, int buttonWidth, int buttonHeight,
+                                 java.util.function.Consumer<Button> action) {
+        int gap = 8;
+        int x = 18 + column * (buttonWidth + gap);
+        int y = 52 + row * (buttonHeight + 4);
+        addRenderableWidget(Button.builder(Component.literal(label), action::accept)
+                .bounds(x, y, buttonWidth, buttonHeight).build());
     }
 
     private void createPlaybackController() {
@@ -449,37 +440,37 @@ public final class StudioScreen extends Screen {
         String position = formatTime(metrics.positionFrames() / 44100.0);
         String duration = formatTime(metrics.frameCount() / 44100.0);
         graphics.text(this.font, "PLAYHEAD  " + position + " / " + duration,
-                18, 157, 0xFFB8BBC5, false);
+                18, 230, 0xFFB8BBC5, false);
 
         int barLeft = 18, barRight = this.width - 18;
-        graphics.fill(barLeft, 171, barRight, 175, 0xFF30343E);
+        graphics.fill(barLeft, 244, barRight, 248, 0xFF30343E);
         if (metrics.frameCount() > 0) {
             double progress = Math.min(1.0, (double) metrics.positionFrames() / metrics.frameCount());
             int progressRight = barLeft + (int) ((barRight - barLeft) * progress);
-            graphics.fill(barLeft, 171, progressRight, 175, 0xFFFF812B);
+            graphics.fill(barLeft, 244, progressRight, 248, 0xFFFF812B);
         }
 
         var levels = metrics.levels();
         int meterLeft = Math.max(180, this.width - 190);
         int meterRight = this.width - 18;
-        graphics.fill(meterLeft, 155, meterRight, 158, 0xFF30343E);
-        graphics.fill(meterLeft, 159, meterRight, 162, 0xFF30343E);
-        graphics.fill(meterLeft, 164, meterRight, 167, 0xFF30343E);
-        graphics.fill(meterLeft, 168, meterRight, 171, 0xFF30343E);
+        graphics.fill(meterLeft, 228, meterRight, 231, 0xFF30343E);
+        graphics.fill(meterLeft, 232, meterRight, 235, 0xFF30343E);
+        graphics.fill(meterLeft, 237, meterRight, 240, 0xFF30343E);
+        graphics.fill(meterLeft, 241, meterRight, 244, 0xFF30343E);
         int available = meterRight - meterLeft;
         int leftPeakWidth = (int) (available * Math.min(1.0, levels.leftPeak()));
         int leftRmsWidth = (int) (available * Math.min(1.0, levels.leftRms()));
         int rightPeakWidth = (int) (available * Math.min(1.0, levels.rightPeak()));
         int rightRmsWidth = (int) (available * Math.min(1.0, levels.rightRms()));
         int meterColor = levels.clipping() ? 0xFFE34D4D : 0xFFFF963F;
-        graphics.fill(meterLeft, 155, meterLeft + leftPeakWidth, 158, meterColor);
-        graphics.fill(meterLeft, 159, meterLeft + leftRmsWidth, 162, 0xFFB9682B);
-        graphics.fill(meterLeft, 164, meterLeft + rightPeakWidth, 167, meterColor);
-        graphics.fill(meterLeft, 168, meterLeft + rightRmsWidth, 171, 0xFFB9682B);
+        graphics.fill(meterLeft, 228, meterLeft + leftPeakWidth, 231, meterColor);
+        graphics.fill(meterLeft, 232, meterLeft + leftRmsWidth, 235, 0xFFB9682B);
+        graphics.fill(meterLeft, 237, meterLeft + rightPeakWidth, 240, meterColor);
+        graphics.fill(meterLeft, 241, meterLeft + rightRmsWidth, 244, 0xFFB9682B);
         int leftHold = meterLeft + (int) (available * Math.min(1.0, levels.leftPeakHold()));
         int rightHold = meterLeft + (int) (available * Math.min(1.0, levels.rightPeakHold()));
-        graphics.fill(leftHold, 154, leftHold + 1, 159, 0xFFFFFFFF);
-        graphics.fill(rightHold, 163, rightHold + 1, 168, 0xFFFFFFFF);
+        graphics.fill(leftHold, 227, leftHold + 1, 232, 0xFFFFFFFF);
+        graphics.fill(rightHold, 236, rightHold + 1, 241, 0xFFFFFFFF);
     }
 
     private String formatTime(double seconds) {
@@ -496,13 +487,13 @@ public final class StudioScreen extends Screen {
 
         graphics.text(this.font, "MRS  /  MINECRAFT RAP STUDIO", 18, 15, 0xFFFF8A2A, true);
         drawTransportMetrics(graphics);
-        graphics.text(this.font, "STUDIO", 18, 88, 0xFFFFFFFF, true);
-        graphics.text(this.font, "PROJECT: " + document.project().name(), 18, 108, 0xFFB8BBC5, false);
+        graphics.text(this.font, "STUDIO", 18, 202, 0xFFFFFFFF, true);
+        graphics.text(this.font, "PROJECT: " + document.project().name(), 18, 218, 0xFFB8BBC5, false);
         graphics.text(this.font, "BPM: " + document.project().bpm() + "     TIME: "
                 + document.project().timeSignatureNumerator() + "/" + document.project().timeSignatureDenominator(),
-                18, 124, 0xFFB8BBC5, false);
+                18, 234, 0xFFB8BBC5, false);
 
-        int panelTop = 182;
+        int panelTop = 258;
         int panelBottom = Math.max(panelTop + 100, this.height - 54);
         int gap = 10;
         int usableWidth = this.width - 36 - gap * 2;
