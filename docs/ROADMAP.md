@@ -27,8 +27,9 @@
 - [x] Time-signature map and bar-boundary lookup
 - [x] Standard MIDI File import/export for MIDI patterns
 - [x] Playlist-lane MIDI export with clip offsets/trims and mute handling
-- [x] Tempo-map and time-signature export for a Playlist lane
-- [ ] Multi-lane and multi-instrument arrangement interchange
+- [x] Full-session MIDI export with one track per Playlist lane
+- [x] Shared tempo-map and time-signature conductor track
+- [ ] Multi-instrument routing, controller automation and audio-clip interchange
 
 ## Sprint 2 — Studio UI
 - [x] Initial Studio screen shell and configurable open-studio keybinding
