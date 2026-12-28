@@ -38,6 +38,11 @@ public record DawDocument(StudioProject project, TempoMap tempoMap, List<MidiPat
                 throw new IllegalArgumentException("Playlist references missing sampler instrument: "
                         + playlist.instrumentId());
             }
+            if (playlist.mixerChannelId() != null
+                    && mixerState.channels().stream().noneMatch(channel -> channel.id().equals(playlist.mixerChannelId()))) {
+                throw new IllegalArgumentException("Playlist references missing mixer channel: "
+                        + playlist.mixerChannelId());
+            }
         }
     }
 
