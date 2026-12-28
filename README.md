@@ -8,7 +8,7 @@ Implemented:
 - Fabric common and client entrypoints.
 - Immutable project, track and clip domain records.
 - Musical timeline using integer ticks at 960 PPQ.
-- MIDI note and pattern models.
+- MIDI note and pattern models with immutable Piano Roll edits, move/remove/add and start quantization.
 - Step-sequencer pattern model with velocity and probability.
 - Playlist arrangement clips and immutable edit operations.
 - Automation lanes with step, linear, exponential and logarithmic interpolation.

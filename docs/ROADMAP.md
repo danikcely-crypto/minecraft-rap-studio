@@ -16,6 +16,7 @@
 ## Sprint 1 — DAW Core
 - [x] Versioned `.mcrap` archive serializer and loader
 - [ ] Project migration and recovery
+- [x] Core Piano Roll note add/remove/move and start quantization operations
 - [ ] Command implementations for every editor operation
 - [ ] Pattern/clip linking and arrangement model integration
 - [x] Tempo map and time-signature changes (tempo map implemented; signature automation still pending)
