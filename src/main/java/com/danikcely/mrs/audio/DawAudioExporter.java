@@ -1,6 +1,7 @@
 package com.danikcely.mrs.audio;
 
 import com.danikcely.mrs.core.midi.MidiPattern;
+import com.danikcely.mrs.core.mixer.MixerAudioProcessor;
 import com.danikcely.mrs.core.project.DawDocument;
 import com.danikcely.mrs.core.sampler.PlaylistSamplerRenderer;
 import com.danikcely.mrs.core.sampler.SampleAsset;
@@ -68,6 +69,12 @@ public final class DawAudioExporter {
         }
         if (rendered.length == 0)
             throw new IOException("Playlist contains no audible MIDI notes to export.");
+        if (playlist.mixerChannelId() == null) {
+            MixerAudioProcessor.processMasterStereo(rendered, document.mixerState());
+        } else {
+            MixerAudioProcessor.processStereo(rendered, document.mixerState(),
+                    document.mixerState().channel(playlist.mixerChannelId()));
+        }
 
         Path output = destination.toAbsolutePath().normalize();
         switch (format) {
