@@ -46,7 +46,7 @@ public final class MixerGraphProcessor {
 
         for (MixerChannel channel : topologicalInserts(state)) {
             UUID id = channel.id();
-            float[] incoming = accumulated.computeIfAbsent(id, ignored -> new float[length]);
+            float[] incoming = accumulated.computeIfAbsent(id, ignored -> new float[bufferLength]);
             float[] local = laneInputs.get(id);
             if (local != null && !state.isAudible(id)) {
                 // A solo elsewhere suppresses this channel's own lanes, but not
