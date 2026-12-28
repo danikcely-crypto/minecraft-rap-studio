@@ -5,6 +5,7 @@ import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.mixer.MixerState;
+import com.danikcely.mrs.core.mixer.MixerSend;
 import com.danikcely.mrs.core.project.DawDocument;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,18 +62,23 @@ public final class MixerScreen extends Screen {
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
-            int volumeRight = Math.max(volumeX + 80, width - 250);
+            int volumeRight = Math.max(volumeX + 80, width - 300);
             g.fill(volumeX, y + 29, volumeRight, y + 39, 0xFF353A45);
             int fill = volumeX + (int)((volumeRight - volumeX) * channel.volume() / 2.0);
             g.fill(volumeX, y + 29, fill, y + 39, 0xFFFF812B);
             g.text(font, String.format("PAN %+.2f", channel.pan()), volumeRight + 14, y + 8, 0xFFB8BBC5, false);
             int panLeft = volumeRight + 14;
-            int panRight = Math.max(panLeft + 70, width - 160);
+            int panRight = Math.max(panLeft + 55, width - 226);
             int center = (panLeft + panRight) / 2;
             g.fill(panLeft, y + 29, panRight, y + 39, 0xFF353A45);
             g.fill(center, y + 25, center + 2, y + 43, 0xFF777D8B);
             int knob = center + (int)(channel.pan() * (panRight - panLeft) / 2.0);
             g.fill(knob - 3, y + 24, knob + 4, y + 44, 0xFFFFA45C);
+            boolean sendsToMaster = channel.sends().stream()
+                    .anyMatch(send -> send.targetChannelId().equals(mixer().masterChannelId()));
+            g.fill(width - 214, y + 9, width - 164, y + 48,
+                    sendsToMaster ? 0xFFB87924 : 0xFF303640);
+            g.text(font, "SEND", width - 207, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 132, y + 9, width - 78, y + 48, channel.muted() ? 0xFF9B3F37 : 0xFF303640);
             g.text(font, channel.muted() ? "MUTED" : "MUTE", width - 124, y + 24, 0xFFFFFFFF, true);
             g.fill(width - 70, y + 9, width - 18, y + 48, channel.solo() ? 0xFFB87924 : 0xFF303640);
@@ -105,9 +111,9 @@ public final class MixerScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
 
         int volumeLeft = LABEL_WIDTH;
-        int volumeRight = Math.max(volumeLeft + 80, width - 250);
+        int volumeRight = Math.max(volumeLeft + 80, width - 300);
         int panLeft = volumeRight + 14;
-        int panRight = Math.max(panLeft + 70, width - 160);
+        int panRight = Math.max(panLeft + 55, width - 226);
         if (x >= volumeLeft && x <= volumeRight) {
             double volume = Math.max(0.0, Math.min(2.0, (x - volumeLeft) / (volumeRight - volumeLeft) * 2.0));
             apply(mixer().replaceChannel(channel.withVolume(volume)));
@@ -116,6 +122,21 @@ public final class MixerScreen extends Screen {
             double pan = Math.max(-1.0, Math.min(1.0, (x - (panLeft + panRight) / 2.0) / ((panRight - panLeft) / 2.0)));
             apply(mixer().replaceChannel(channel.withPan(pan)));
             status = channel.name() + " pan " + String.format("%+.2f", pan);
+        } else if (x >= width - 214 && x < width - 164) {
+            if (channel.id().equals(mixer().masterChannelId())) {
+                status = "Master cannot send to itself";
+            } else {
+                boolean exists = channel.sends().stream()
+                        .anyMatch(send -> send.targetChannelId().equals(mixer().masterChannelId()));
+                if (exists) {
+                    apply(mixer().withoutSend(channel.id(), mixer().masterChannelId()));
+                    status = channel.name() + " send to Master disabled";
+                } else {
+                    apply(mixer().withSend(channel.id(),
+                            new MixerSend(mixer().masterChannelId(), 0.5, false)));
+                    status = channel.name() + " send to Master enabled at -6 dB";
+                }
+            }
         } else if (x >= width - 140 && x < width - 74) {
             apply(mixer().replaceChannel(channel.withMute(!channel.muted())));
             status = channel.name() + (channel.muted() ? " unmuted" : " muted");
