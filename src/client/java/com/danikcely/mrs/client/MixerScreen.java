@@ -279,7 +279,7 @@ public final class MixerScreen extends Screen {
         MixerSend send = selectedSend();
         if (send == null) { status = "Select a SEND button first"; return; }
         double level = Math.max(0.0, Math.min(1.0, send.level() + delta));
-        MixerSend updated = new MixerSend(send.targetChannelId(), level, send.preFader());
+        MixerSend updated = send.withLevel(level);
         apply(mixer().withSend(selectedSendChannelId, updated));
         status = describeSend(updated);
     }
@@ -287,7 +287,7 @@ public final class MixerScreen extends Screen {
     private void toggleSelectedSendMode() {
         MixerSend send = selectedSend();
         if (send == null) { status = "Select a SEND button first"; return; }
-        MixerSend updated = new MixerSend(send.targetChannelId(), send.level(), !send.preFader());
+        MixerSend updated = send.withPreFader(!send.preFader());
         apply(mixer().withSend(selectedSendChannelId, updated));
         status = describeSend(updated);
     }
