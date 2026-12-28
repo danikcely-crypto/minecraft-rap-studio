@@ -223,6 +223,20 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
                 clip.fadeInTicks(), clip.fadeOutTicks()));
     }
 
+    /** Slips the source window of every selected clip by the same timeline amount. */
+    public Playlist slipSources(Set<UUID> clipIds, long sourceDeltaTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty() || sourceDeltaTicks == 0) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), Math.addExact(clip.sourceOffsetTicks(), sourceDeltaTicks),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Sets the source offset without moving or resizing the arrangement clip. */
     public Playlist setSourceOffset(UUID clipId, long sourceOffsetTicks) {
         if (sourceOffsetTicks < 0) throw new IllegalArgumentException("Source offset cannot be negative.");
