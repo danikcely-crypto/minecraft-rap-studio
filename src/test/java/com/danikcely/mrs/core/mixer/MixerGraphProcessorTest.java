@@ -105,6 +105,19 @@ class MixerGraphProcessorTest {
                 "Master effects run after insert signals are summed");
     }
 
+    @Test void effectDelayUsesTheRequestedRenderSampleRate() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of());
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.delay(10.0, 0.0, 1.0));
+        MixerState state = new MixerState(List.of(master, insert), masterId);
+        float[] input = new float[322 * 2];
+        input[0] = 1.0f;
+        float[] output = MixerGraphProcessor.mix(state, Map.of(insertId, input), 16000.0);
+        assertEquals(1.0f, output[160 * 2], 0.0001f, "10 ms at 16 kHz is 160 frames");
+        assertEquals(0.0f, output[80 * 2], 0.0001f);
+    }
     @Test void rejectsMismatchedBuffersAndMasterOutgoingSends() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();
