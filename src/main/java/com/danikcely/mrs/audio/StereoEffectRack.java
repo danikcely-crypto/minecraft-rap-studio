@@ -16,6 +16,20 @@ public final class StereoEffectRack implements AudioRenderSource {
         chain = Objects.requireNonNull(source, "source");
     }
 
+    public StereoBiquadAudioRenderSource addBiquad(int sampleRate) {
+        StereoBiquadAudioRenderSource stage = new StereoBiquadAudioRenderSource(chain, sampleRate);
+        chain = stage;
+        stageCount++;
+        return stage;
+    }
+
+    public StereoDelayAudioRenderSource addDelay(int sampleRate, float maxDelayMs) {
+        StereoDelayAudioRenderSource stage = new StereoDelayAudioRenderSource(chain, sampleRate, maxDelayMs);
+        chain = stage;
+        stageCount++;
+        return stage;
+    }
+
     public StereoChorusAudioRenderSource addChorus(int sampleRate) {
         StereoChorusAudioRenderSource stage = new StereoChorusAudioRenderSource(chain, sampleRate);
         chain = stage;

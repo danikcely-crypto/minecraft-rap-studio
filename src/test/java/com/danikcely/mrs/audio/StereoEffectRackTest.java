@@ -74,4 +74,23 @@ class StereoEffectRackTest {
         for (int i = 0; i < values.length; i++) converted[i] = values[i];
         return converted;
     }
+
+    @Test
+    void addsFilterAndDelayStagesToTheSameOrderedChain() {
+        AudioRenderSource source = (output, frames) -> {
+            for (int i = 0; i < frames * 2; i++) output[i] = 0.0f;
+        };
+        StereoEffectRack rack = new StereoEffectRack(source);
+        StereoBiquadAudioRenderSource filter = rack.addBiquad(48000);
+        filter.setType(StereoBiquadAudioRenderSource.Type.HIGH_PASS);
+        StereoDelayAudioRenderSource delay = rack.addDelay(48000, 1000.0f);
+        delay.setDelayMs(125.0f);
+        delay.setFeedback(0.4f);
+        delay.setWet(0.5f);
+
+        assertEquals(2, rack.stageCount());
+        assertEquals(125.0f, delay.delayMs());
+        assertEquals(0.4f, delay.feedback());
+        assertEquals(StereoBiquadAudioRenderSource.Type.HIGH_PASS, filter.type());
+    }
 }
