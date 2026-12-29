@@ -41,7 +41,7 @@ class StereoPeakLimiterAudioRenderSourceTest {
         float[] output = new float[400];
         limiter.render(output, 200);
         assertTrue(output[0] < 0.51f);
-        assertTrue(output[398] > output[0]);
+        assertTrue(output[398] > 0.05f);
         assertTrue(output[398] < 0.1f);
     }
 

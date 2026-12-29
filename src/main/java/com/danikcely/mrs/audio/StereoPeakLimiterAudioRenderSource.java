@@ -62,8 +62,17 @@ public final class StereoPeakLimiterAudioRenderSource implements AudioRenderSour
             } else {
                 gain = 1.0f - (1.0f - gain) * releaseCoefficient;
             }
-            output[index] = left * gain;
-            output[index + 1] = right * gain;
+            float limitedLeft = left * gain;
+            float limitedRight = right * gain;
+            float outputPeak = Math.max(Math.abs(limitedLeft), Math.abs(limitedRight));
+            if (outputPeak > ceiling) {
+                float safetyScale = ceiling / outputPeak;
+                gain *= safetyScale;
+                limitedLeft *= safetyScale;
+                limitedRight *= safetyScale;
+            }
+            output[index] = limitedLeft;
+            output[index + 1] = limitedRight;
         }
     }
 
