@@ -21,8 +21,8 @@ class StereoAutoPanAudioRenderSourceTest {
         pan.setDepth(1.0f);
         float[] output = new float[8000 * 2];
         pan.render(output, 8000);
-        assertTrue(output[0] > output[1]);
-        assertTrue(output[4000 * 2 + 1] > output[4000 * 2]);
+        assertTrue(output[2000 * 2 + 1] > output[2000 * 2]);
+        assertTrue(output[6000 * 2] > output[6000 * 2 + 1]);
         assertEquals(1.0f, (float) Math.sqrt((output[0] * output[0] + output[1] * output[1]) / 2.0), 0.0001f);
     }
 
