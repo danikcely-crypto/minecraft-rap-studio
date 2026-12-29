@@ -61,7 +61,8 @@ class ProjectArchiveTest {
                 MixerEffect.compressor(-12.0, 4.0, 120.0, 0.85),
                 MixerEffect.gate(-38.0, 9.0, 12.0, 240.0, 1.0),
                 MixerEffect.saturation(14.0, 0.2, -2.0, 0.75),
-                MixerEffect.bitCrusher(16, 8, -3.0, 0.6),\n                MixerEffect.deEsser(7100.0, -34.0, 10.0, 90.0, 0.7)));
+                MixerEffect.bitCrusher(16, 8, -3.0, 0.6),
+                MixerEffect.deEsser(7100.0, -34.0, 10.0, 90.0, 0.7)));
         var original = DawDocument.empty("Effect Persistence")
                 .withMixerState(DawDocument.empty("Effect Persistence").mixerState().addChannel(channel));
         Path archive = tempDir.resolve("advanced-effects.mcrap");
@@ -77,7 +78,11 @@ class ProjectArchiveTest {
         assertEquals(240.0, restored.effects().get(1).gateReleaseMs(), 0.0001);
         assertEquals(0.2, restored.effects().get(2).saturationBias(), 0.0001);
         assertEquals(16, restored.effects().get(3).bitCrusherBitDepth());
-        assertEquals(8, restored.effects().get(3).bitCrusherDownsampleFactor());\n        assertEquals(7100.0, restored.effects().get(4).frequencyHz(), 0.0001);\n        assertEquals(-34.0, restored.effects().get(4).deEsserThresholdDb(), 0.0001);\n        assertEquals(10.0, restored.effects().get(4).deEsserReductionDb(), 0.0001);\n        assertEquals(90.0, restored.effects().get(4).deEsserReleaseMs(), 0.0001);
+        assertEquals(8, restored.effects().get(3).bitCrusherDownsampleFactor());
+        assertEquals(7100.0, restored.effects().get(4).frequencyHz(), 0.0001);
+        assertEquals(-34.0, restored.effects().get(4).deEsserThresholdDb(), 0.0001);
+        assertEquals(10.0, restored.effects().get(4).deEsserReductionDb(), 0.0001);
+        assertEquals(90.0, restored.effects().get(4).deEsserReleaseMs(), 0.0001);
     }
 
     @Test void embedsAndRestoresSamplerAssets() throws Exception {
