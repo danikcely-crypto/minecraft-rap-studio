@@ -600,4 +600,41 @@ class PlaylistTest {
     }
 
 
+
+    @Test void rippleDeleteClosesSelectedGapsAndPreservesRetainedClipData() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 200,
+                0.7, true, 30, 20, 40);
+        var middle = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 500, 100,
+                1.0, false);
+        var last = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 900, 300,
+                0.9, false, 50, 10, 20);
+        var lane = new Playlist(UUID.randomUUID(), "Ripple", List.of(first, middle, last));
+        var result = lane.rippleDelete(java.util.Set.of(first.id(), middle.id()));
+        assertEquals(1, result.clips().size());
+        var shifted = result.clips().getFirst();
+        assertEquals(last.id(), shifted.id());
+        assertEquals(600, shifted.startTick());
+        assertEquals(last.lengthTicks(), shifted.lengthTicks());
+        assertEquals(last.sourceOffsetTicks(), shifted.sourceOffsetTicks());
+        assertEquals(last.fadeInTicks(), shifted.fadeInTicks());
+        assertEquals(last.fadeOutTicks(), shifted.fadeOutTicks());
+        assertEquals(3, lane.clips().size());
+    }
+
+    @Test void rippleDeleteRejectsOverlappingRegionsAndClipsCrossingDeletedSpace() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 400, 1, false);
+        var overlap = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 300, 400, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Overlap", List.of(first, overlap));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.rippleDelete(java.util.Set.of(first.id(), overlap.id())));
+        var crossing = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 200, 500, 1, false);
+        var crossingLane = new Playlist(UUID.randomUUID(), "Crossing", List.of(first, crossing));
+        assertThrows(IllegalArgumentException.class,
+                () -> crossingLane.rippleDelete(java.util.Set.of(first.id())));
+        assertSame(lane, lane.rippleDelete(java.util.Set.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.rippleDelete(java.util.Set.of(UUID.randomUUID())));
+    }
+
+
 }
