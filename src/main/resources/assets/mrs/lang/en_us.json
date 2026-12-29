@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Mixer",
   "ui.mrs.mixer.breadcrumb": "MRS  /  MIXER",
   "ui.mrs.mixer.add_channel": "+ ADD CHANNEL",
-  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K EQ Q / COMP ATTACK / GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE • V VOCAL CHAIN",
+  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K EQ Q / COMP ATTACK / LIMITER LOOK / GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "MUTE",
   "ui.mrs.mixer.muted": "MUTED",

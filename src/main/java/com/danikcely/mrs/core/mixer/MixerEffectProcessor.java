@@ -304,7 +304,7 @@ public final class MixerEffectProcessor {
         for (int frame = 0; frame < frames; frame++)
             truePeaks[frame] = interpolatedStereoPeak(samples, frame);
 
-        int lookaheadFrames = Math.max(1, (int) Math.ceil(sampleRate * 0.001));
+        int lookaheadFrames = Math.max(1, (int) Math.ceil(sampleRate * effect.limiterLookAheadMs() * 0.001));
         int[] peakDeque = new int[frames];
         int dequeHead = 0, dequeTail = 0, nextFrameToAdd = 0;
         double gain = 1.0;

@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Мікшар",
   "ui.mrs.mixer.breadcrumb": "MRS  /  МІКШАР",
   "ui.mrs.mixer.add_channel": "+ ДАРОЖКА",
-  "ui.mrs.mixer.help": "КАНАЛ: КЛІК ПА НАЗВЕ • VOL/PAN: КЛІК ПА ШКАЛЕ • ЭФЕКТ: КЛІК ПА ЧЫПЕ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K Q ЭКВАЛАЙЗЕРА / ATTACK КАМПРЭСАРА / HYST / RELEASE ДЫ-ЭСЭРА • B BYPASS • X ВЫДАЛІЦЬ • V VOCAL CHAIN",
+  "ui.mrs.mixer.help": "КАНАЛ: КЛІК ПА НАЗВЕ • VOL/PAN: КЛІК ПА ШКАЛЕ • ЭФЕКТ: КЛІК ПА ЧЫПЕ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K Q ЭКВАЛАЙЗЕРА / ATTACK КАМПРЭСАРА / LOOK ЛІМІТЭРА / HYST / RELEASE ДЫ-ЭСЭРА • B BYPASS • X ВЫДАЛІЦЬ • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "ЗАГЛУШЫЦЬ",
   "ui.mrs.mixer.muted": "ЗАГЛУШАНЫ",

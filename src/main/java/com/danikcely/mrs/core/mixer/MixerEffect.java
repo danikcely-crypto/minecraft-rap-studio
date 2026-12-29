@@ -366,13 +366,36 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         return new MixerEffect(UUID.randomUUID(), Type.DC_BLOCKER, true, wet, cutoffHz, 0.0, 250.0, 0.25, 0.5);
     }
 
-    /** 4x-interpolated stereo-linked true-peak limiter with 1 ms offline look-ahead; gainDb stores the ceiling and delayMs stores release time. */
+    /** 4x-interpolated true-peak limiter with 1 ms look-ahead by default. */
     public static MixerEffect limiter(double ceilingDb, double releaseMs, double wet) {
+        return limiter(ceilingDb, releaseMs, 1.0, wet);
+    }
+
+    /** True-peak limiter with configurable offline look-ahead (0.1..10 ms). */
+    public static MixerEffect limiter(double ceilingDb, double releaseMs, double lookAheadMs, double wet) {
         if (!Double.isFinite(ceilingDb) || ceilingDb < -24.0 || ceilingDb > 0.0)
             throw new IllegalArgumentException("Limiter ceiling must be between -24 and 0 dBFS.");
         if (!Double.isFinite(releaseMs) || releaseMs < 1.0 || releaseMs > 1000.0)
             throw new IllegalArgumentException("Limiter release must be between 1 and 1000 ms.");
-        return new MixerEffect(UUID.randomUUID(), Type.LIMITER, true, wet, 1000.0, ceilingDb, releaseMs, 0.0, 0.5);
+        validateLimiterLookAhead(lookAheadMs);
+        return new MixerEffect(UUID.randomUUID(), Type.LIMITER, true, wet,
+                lookAheadMs * 1000.0, ceilingDb, releaseMs, 0.0, 0.5);
+    }
+
+    private static void validateLimiterLookAhead(double value) {
+        if (!Double.isFinite(value) || value < 0.1 || value > 10.0)
+            throw new IllegalArgumentException("Limiter look-ahead must be between 0.1 and 10 ms.");
+    }
+
+    public double limiterLookAheadMs() {
+        if (type != Type.LIMITER) throw new IllegalStateException("Look-ahead is only available on a limiter effect.");
+        return frequencyHz / 1000.0;
+    }
+
+    public MixerEffect withLimiterLookAheadMs(double value) {
+        if (type != Type.LIMITER) throw new IllegalStateException("Look-ahead is only available on a limiter effect.");
+        validateLimiterLookAhead(value);
+        return withFrequencyHz(value * 1000.0);
     }
 
     public MixerEffect withEnabled(boolean value) {

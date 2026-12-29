@@ -386,6 +386,29 @@ class MixerEffectProcessorTest {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(-1.0, 0.0, 1.0));
     }
 
+    @Test void limiterLookAheadIsAdjustableAndAnticipatesUpcomingPeaks() {
+        MixerEffect defaultLimiter = MixerEffect.limiter(-6.0, 80.0, 1.0);
+        assertEquals(1.0, defaultLimiter.limiterLookAheadMs(), 0.000001);
+        MixerEffect longLookAhead = MixerEffect.limiter(-6.0, 80.0, 10.0, 1.0);
+        assertEquals(10.0, longLookAhead.limiterLookAheadMs(), 0.000001);
+        assertEquals(3.0, longLookAhead.withLimiterLookAheadMs(3.0).limiterLookAheadMs(), 0.000001);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(-6.0, 80.0, 0.09, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(-6.0, 80.0, 10.1, 1.0));
+
+        float[] shortBuffer = new float[2000 * 2];
+        float[] longBuffer = new float[2000 * 2];
+        for (int frame = 0; frame < 2000; frame++) {
+            float sample = frame == 1000 ? 1.5f : 0.2f;
+            shortBuffer[frame * 2] = shortBuffer[frame * 2 + 1] = sample;
+            longBuffer[frame * 2] = longBuffer[frame * 2 + 1] = sample;
+        }
+        MixerEffectProcessor.processStereo(shortBuffer,
+                List.of(MixerEffect.limiter(-6.0, 80.0, 0.1, 1.0)), 44100.0);
+        MixerEffectProcessor.processStereo(longBuffer, List.of(longLookAhead), 44100.0);
+        assertTrue(longBuffer[800 * 2] < shortBuffer[800 * 2] * 0.5f,
+                "A longer look-ahead should begin gain reduction before the transient arrives");
+    }
+
     @Test void limiterCatchesAnInterSamplePeakEvenWhenEveryStoredSampleIsBelowCeiling() {
         double scale = 0.49 / 0.8282906469662148;
         float[] left = {(float) (-0.5 * scale), (float) (0.8 * scale),
