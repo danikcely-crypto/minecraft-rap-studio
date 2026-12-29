@@ -296,7 +296,7 @@ public final class MixerScreen extends Screen {
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
-                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
+                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + stepDirection)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
                 case DELAY -> updateSelectedEffect(value -> value.withFeedback(Math.max(0.0, Math.min(0.95, value.feedback() + direction * 0.05))), "feedback adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
                 case CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "depth/width adjusted");
@@ -308,14 +308,15 @@ public final class MixerScreen extends Screen {
                 case SATURATION -> updateSelectedEffect(value -> value.withSaturationBias(Math.max(-0.5, Math.min(0.5, value.saturationBias() + direction * 0.05))), "bias adjusted");
             }
         } else if (key == 59 || key == 222) {
+            double stepDirection = key == 222 ? 1.0 : -1.0;
             if (effect.type() == MixerEffect.Type.COMPRESSOR) {
-                double ratio = Math.max(1.0, Math.min(20.0, 1.0 + effect.feedback() * 19.0 + direction));
+                double ratio = Math.max(1.0, Math.min(20.0, 1.0 + effect.feedback() * 19.0 + stepDirection));
                 updateSelectedEffect(value -> value.withFeedback((ratio - 1.0) / 19.0), "ratio " + String.format("%.1f:1", ratio));
             } else if (effect.type() == MixerEffect.Type.GATE) {
-                double release = Math.max(1.0, Math.min(2000.0, effect.gateReleaseMs() + direction * 10.0));
+                double release = Math.max(1.0, Math.min(2000.0, effect.gateReleaseMs() + stepDirection * 10.0));
                 updateSelectedEffect(value -> value.withGateReleaseMs(release), "release " + String.format("%.0fms", release));
             } else if (effect.type() == MixerEffect.Type.SATURATION) {
-                double output = Math.max(-24.0, Math.min(24.0, effect.saturationOutputDb() + direction));
+                double output = Math.max(-24.0, Math.min(24.0, effect.saturationOutputDb() + stepDirection));
                 updateSelectedEffect(value -> value.withSaturationOutputDb(output), "output " + String.format("%+.0fdB", output));
             } else if (effect.type() == MixerEffect.Type.BIT_CRUSHER) {
                 double output = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction));

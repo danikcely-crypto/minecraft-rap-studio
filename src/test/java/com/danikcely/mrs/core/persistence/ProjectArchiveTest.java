@@ -55,6 +55,31 @@ class ProjectArchiveTest {
         assertEquals(channel.id(), loaded.playlist(lane.id()).mixerChannelId());
     }
 
+    @Test void savesAndLoadsAdvancedMixerEffectParametersWithoutLoss() throws IOException {
+        var channel = new MixerChannel(UUID.randomUUID(), "Vocal FX", 1.0, 0.0,
+                false, false, List.of()).withEffects(List.of(
+                MixerEffect.compressor(-12.0, 4.0, 120.0, 0.85),
+                MixerEffect.gate(-38.0, 9.0, 12.0, 240.0, 1.0),
+                MixerEffect.saturation(14.0, 0.2, -2.0, 0.75),
+                MixerEffect.bitCrusher(16, 8, -3.0, 0.6)));
+        var original = DawDocument.empty("Effect Persistence")
+                .withMixerState(DawDocument.empty("Effect Persistence").mixerState().addChannel(channel));
+        Path archive = tempDir.resolve("advanced-effects.mcrap");
+
+        ProjectArchive.save(archive, original);
+        var loaded = ProjectArchive.load(archive);
+        var restored = loaded.mixerState().channel(channel.id());
+
+        assertEquals(channel, restored);
+        assertEquals(-38.0, restored.effects().get(1).gateThresholdDb(), 0.0001);
+        assertEquals(9.0, restored.effects().get(1).gateHysteresisDb(), 0.0001);
+        assertEquals(12.0, restored.effects().get(1).gateAttackMs(), 0.0001);
+        assertEquals(240.0, restored.effects().get(1).gateReleaseMs(), 0.0001);
+        assertEquals(0.2, restored.effects().get(2).saturationBias(), 0.0001);
+        assertEquals(16, restored.effects().get(3).bitCrusherBitDepth());
+        assertEquals(8, restored.effects().get(3).bitCrusherDownsampleFactor());
+    }
+
     @Test void embedsAndRestoresSamplerAssets() throws Exception {
         UUID assetId = UUID.randomUUID();
         byte[] sampleBytes = "embedded sample bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8);

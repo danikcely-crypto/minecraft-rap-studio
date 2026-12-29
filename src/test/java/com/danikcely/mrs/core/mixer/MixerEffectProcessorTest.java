@@ -142,7 +142,7 @@ class MixerEffectProcessorTest {
         MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.saturation(12.0, 0.3, 0.0, 1.0)), 44100.0);
         assertArrayEquals(new float[]{0.0f, 0.0f}, audio, 0.00001f);
         float[] trimmed = {0.2f, -0.2f};
-        MixerEffectProcessor.processStereo(trimmed, List.of(MixerEffect.saturation(0.0, 0.0, 6.0, 0.0)), 44100.0);
+        MixerEffectProcessor.processStereo(trimmed, List.of(MixerEffect.saturation(0.0, 0.0, 6.0, 1.0)), 44100.0);
         assertEquals(0.2f * (float) Math.pow(10.0, 6.0 / 20.0), trimmed[0], 0.00001f);
     }
 
