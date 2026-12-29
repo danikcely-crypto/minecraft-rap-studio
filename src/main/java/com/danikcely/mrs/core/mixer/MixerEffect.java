@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -62,6 +62,18 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     public static MixerEffect reverb(double roomSize, double wet) {
         return new MixerEffect(UUID.randomUUID(), Type.REVERB, true, wet,
                 1000.0, 0.0, 250.0, 0.25, roomSize);
+    }
+
+    /** Compressor: gainDb is threshold (-24..0 dBFS), feedback encodes ratio (1..20), delayMs is release (1..1000 ms). */
+    public static MixerEffect compressor(double thresholdDb, double ratio, double releaseMs, double wet) {
+        if (!Double.isFinite(thresholdDb) || thresholdDb < -24.0 || thresholdDb > 0.0)
+            throw new IllegalArgumentException("Compressor threshold must be between -24 and 0 dBFS.");
+        if (!Double.isFinite(ratio) || ratio < 1.0 || ratio > 20.0)
+            throw new IllegalArgumentException("Compressor ratio must be between 1:1 and 20:1.");
+        if (!Double.isFinite(releaseMs) || releaseMs < 1.0 || releaseMs > 1000.0)
+            throw new IllegalArgumentException("Compressor release must be between 1 and 1000 ms.");
+        return new MixerEffect(UUID.randomUUID(), Type.COMPRESSOR, true, wet, 1000.0, thresholdDb,
+                releaseMs, (ratio - 1.0) / 19.0, 0.5);
     }
 
     /** DC blocker: frequencyHz stores the high-pass cutoff. */

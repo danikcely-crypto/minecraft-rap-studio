@@ -79,6 +79,19 @@ class MixerEffectProcessorTest {
                 () -> MixerEffectProcessor.processStereo(new float[2], List.of(), 1000.0));
     }
 
+
+    @Test void compressorReducesStereoPeaksAndPreservesChannelBalance() {
+        float[] audio = new float[44100 * 2];
+        Arrays.fill(audio, 0.8f);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.compressor(-12.0, 4.0, 100.0, 1.0)), 44100.0);
+        assertTrue(Math.abs(audio[audio.length - 2]) < 0.5f, "A signal above threshold should be compressed");
+        assertEquals(audio[audio.length - 2], audio[audio.length - 1], 0.000001f,
+                "Stereo-linked compression must preserve a centered image");
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.compressor(-30.0, 4.0, 100.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.compressor(-12.0, 25.0, 100.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.compressor(-12.0, 4.0, 0.0, 1.0));
+    }
+
     private static double energy(float[] samples, int firstFrame, int endFrame) {
         double sum = 0.0;
         for (int frame = firstFrame; frame < endFrame; frame++)
@@ -97,7 +110,7 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);

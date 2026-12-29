@@ -77,6 +77,7 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.AUTO_PAN, "PAN", 236, y);
             drawEffectChip(g, channel, MixerEffect.Type.LIMITER, "LIM", 272, y);
             drawEffectChip(g, channel, MixerEffect.Type.DC_BLOCKER, "DCK", 308, y);
+            drawEffectChip(g, channel, MixerEffect.Type.COMPRESSOR, "CMP", 344, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -145,6 +146,7 @@ public final class MixerScreen extends Screen {
             else if (x >= 236 && x < 268) selectOrAddEffect(channel, MixerEffect.Type.AUTO_PAN);
             else if (x >= 272 && x < 304) selectOrAddEffect(channel, MixerEffect.Type.LIMITER);
             else if (x >= 308 && x < 340) selectOrAddEffect(channel, MixerEffect.Type.DC_BLOCKER);
+            else if (x >= 344 && x < 376) selectOrAddEffect(channel, MixerEffect.Type.COMPRESSOR);
             return true;
         }
 
@@ -217,6 +219,7 @@ public final class MixerScreen extends Screen {
                 case AUTO_PAN -> MixerEffect.autoPan(0.8, 0.75, 1.0);
                 case LIMITER -> MixerEffect.limiter(-1.0, 80.0, 1.0);
                 case DC_BLOCKER -> MixerEffect.dcBlocker(20.0, 1.0);
+                case COMPRESSOR -> MixerEffect.compressor(-12.0, 4.0, 120.0, 1.0);
             };
             apply(mixer().replaceChannel(channel.withEffect(effect)));
             status = describeEffect(effect);
@@ -252,6 +255,7 @@ public final class MixerScreen extends Screen {
             case AUTO_PAN -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
             case LIMITER -> String.format(" ceiling %.1fdB release %.0fms", effect.gainDb(), effect.delayMs());
             case DC_BLOCKER -> String.format(" cutoff %.1fHz", effect.frequencyHz());
+            case COMPRESSOR -> String.format(" threshold %.1fdB ratio %.1f:1 release %.0fms", effect.gainDb(), 1.0 + effect.feedback() * 19.0, effect.delayMs());
         };
         return Component.translatable("ui.mrs.mixer.effect." + effect.type().name().toLowerCase(java.util.Locale.ROOT)).getString()
                 + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
@@ -273,6 +277,7 @@ public final class MixerScreen extends Screen {
                 case STEREO_WIDTH -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "width adjusted");
                 case LIMITER -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(1000.0, value.delayMs() + direction * 10.0))), "release adjusted");
                 case DC_BLOCKER -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "cutoff adjusted");
+                case COMPRESSOR -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(1000.0, value.delayMs() + direction * 10.0))), "release adjusted");
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
@@ -282,6 +287,12 @@ public final class MixerScreen extends Screen {
                 case CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "depth/width adjusted");
                 case LIMITER -> updateSelectedEffect(value -> value.withGainDb(Math.max(-24.0, Math.min(0.0, value.gainDb() + direction))), "ceiling adjusted");
                 case DC_BLOCKER -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
+                case COMPRESSOR -> updateSelectedEffect(value -> value.withGainDb(Math.max(-24.0, Math.min(0.0, value.gainDb() + direction))), "threshold adjusted");
+            }
+        } else if (key == 59 || key == 222) {
+            if (effect.type() == MixerEffect.Type.COMPRESSOR) {
+                double ratio = Math.max(1.0, Math.min(20.0, 1.0 + effect.feedback() * 19.0 + direction));
+                updateSelectedEffect(value -> value.withFeedback((ratio - 1.0) / 19.0), "ratio " + String.format("%.1f:1", ratio));
             }
         }
     }

@@ -255,5 +255,6 @@
   "ui.mrs.playlist.status.comp_cleared": "Ачышчана рэгіёнаў вакальнага компа: %s",
   "ui.mrs.playlist.status.comp_region_removed": "Выдалены апошні рэгіён компа (%s–%s цікаў)",
   "ui.mrs.playlist.status.comp_compacted": "Аб'яднана суседніх рэгіёнаў: %s; засталося: %s",
-  "ui.mrs.playlist.help.comp": "ВАКАЛЬНЫ КОМП: 1/2 — МЕЖЫ • A — ДАДАЦЬ РЭГІЁН • CTRL+BACKSPACE — ВЫДАЛІЦЬ АПОШНІ • ALT+SHIFT+BACKSPACE — АЧЫСЦІЦЬ • ALT+J — АБ'ЯДНАЦЬ СУСЕДНІЯ • C — ЗБІРАЦЬ"
+  "ui.mrs.playlist.help.comp": "ВАКАЛЬНЫ КОМП: 1/2 — МЕЖЫ • A — ДАДАЦЬ РЭГІЁН • CTRL+BACKSPACE — ВЫДАЛІЦЬ АПОШНІ • ALT+SHIFT+BACKSPACE — АЧЫСЦІЦЬ • ALT+J — АБ'ЯДНАЦЬ СУСЕДНІЯ • C — ЗБІРАЦЬ",
+  "ui.mrs.mixer.effect.compressor": "Кампрэсар"
 }

@@ -27,6 +27,7 @@ public final class MixerEffectProcessor {
                 case AUTO_PAN -> processAutoPan(stereo, effect, sampleRate);
                 case LIMITER -> processLimiter(stereo, effect, sampleRate);
                 case DC_BLOCKER -> processDcBlocker(stereo, effect, sampleRate);
+                case COMPRESSOR -> processCompressor(stereo, effect, sampleRate);
             }
         }
     }
@@ -134,6 +135,25 @@ public final class MixerEffectProcessor {
             int offset = frame * 2;
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
+        }
+    }
+
+    /** Stereo-linked feed-forward compressor; attack is immediate and release is smoothed. */
+    private static void processCompressor(float[] samples, MixerEffect effect, double sampleRate) {
+        double threshold = Math.pow(10.0, effect.gainDb() / 20.0);
+        double ratio = 1.0 + effect.feedback() * 19.0;
+        double release = Math.exp(-1.0 / (sampleRate * effect.delayMs() * 0.001));
+        double envelope = 0.0, gain = 1.0, wet = effect.wet();
+        for (int i = 0; i < samples.length; i += 2) {
+            double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
+            double peak = Math.max(Math.abs(left), Math.abs(right));
+            envelope = peak >= envelope ? peak : envelope * release;
+            double target = envelope > threshold
+                    ? Math.pow(threshold / Math.max(envelope, 1.0e-12), 1.0 - 1.0 / ratio) : 1.0;
+            gain = target < gain ? target : target + (gain - target) * release;
+            samples[i] = finite(left * (1.0 - wet + wet * gain));
+            samples[i + 1] = finite(right * (1.0 - wet + wet * gain));
         }
     }
 
