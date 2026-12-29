@@ -37,6 +37,41 @@ class MixerEffectPresetsTest {
         assertEquals(6, second.effects().size());
     }
 
+    @Test void masterChainAddsGlueCompressionBeforeTruePeakLimiting() {
+        MixerChannel empty = new MixerChannel(UUID.randomUUID(), "Master", 1.0, 0.0,
+                false, false, List.of());
+        MixerChannel master = MixerEffectPresets.addMasterChain(empty);
+
+        assertEquals(List.of(MixerEffect.Type.COMPRESSOR, MixerEffect.Type.LIMITER),
+                master.effects().stream().map(MixerEffect::type).toList());
+        assertEquals(-8.0, master.effects().get(0).gainDb(), 0.0001);
+        assertEquals(25.0, master.effects().get(0).compressorAttackMs(), 0.0001);
+        assertEquals(-1.0, master.effects().get(1).gainDb(), 0.0001);
+        assertEquals(1.0, master.effects().get(1).limiterLookAheadMs(), 0.0001);
+    }
+
+    @Test void masterChainIsIdempotent() {
+        MixerChannel empty = new MixerChannel(UUID.randomUUID(), "Master", 1.0, 0.0,
+                false, false, List.of());
+        MixerChannel first = MixerEffectPresets.addMasterChain(empty);
+        assertSame(first, MixerEffectPresets.addMasterChain(first));
+    }
+
+    @Test void masterChainInsertsMissingCompressorBeforeExistingLimiterWithoutReplacingIt() {
+        MixerEffect delay = MixerEffect.delay(320.0, 0.2, 0.15);
+        MixerEffect customLimiter = MixerEffect.limiter(-3.0, 240.0, 5.0, 0.75);
+        MixerChannel original = new MixerChannel(UUID.randomUUID(), "Master", 1.0, 0.0,
+                false, false, List.of()).withEffects(List.of(delay, customLimiter));
+
+        MixerChannel updated = MixerEffectPresets.addMasterChain(original);
+
+        assertEquals(List.of(MixerEffect.Type.DELAY, MixerEffect.Type.COMPRESSOR, MixerEffect.Type.LIMITER),
+                updated.effects().stream().map(MixerEffect::type).toList());
+        assertSame(delay, updated.effects().get(0));
+        assertSame(customLimiter, updated.effects().get(2));
+        assertEquals(5.0, updated.effects().get(2).limiterLookAheadMs(), 0.0001);
+    }
+
     @Test void vocalPresetPreservesExistingEffectsAndTheirUserSettingsAndRelativeOrder() {
         MixerEffect customEq = MixerEffect.eq(420.0, -8.0, 0.65);
         MixerEffect delay = MixerEffect.delay(320.0, 0.2, 0.15);

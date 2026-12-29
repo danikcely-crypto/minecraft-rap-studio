@@ -51,6 +51,51 @@ public final class MixerEffectPresets {
         return changed ? channel.withEffects(ordered) : channel;
     }
 
+    /**
+     * Adds a gentle Master bus glue compressor followed by a true-peak ceiling limiter.
+     * Missing stages are inserted in signal order without changing existing effects or settings.
+     */
+    public static MixerChannel addMasterChain(MixerChannel channel) {
+        Objects.requireNonNull(channel, "channel");
+        java.util.ArrayList<MixerEffect> ordered = new java.util.ArrayList<>(channel.effects());
+        List<StarterEffect> starter = List.of(
+                new StarterEffect(MixerEffect.Type.COMPRESSOR,
+                        MixerEffect.compressor(-8.0, 2.0, 25.0, 180.0, 0.35)),
+                new StarterEffect(MixerEffect.Type.LIMITER,
+                        MixerEffect.limiter(-1.0, 120.0, 1.0, 1.0))
+        );
+
+        boolean changed = false;
+        for (int starterIndex = 0; starterIndex < starter.size(); starterIndex++) {
+            StarterEffect candidate = starter.get(starterIndex);
+            if (hasType(ordered, candidate.type())) continue;
+
+            int insertionIndex = -1;
+            int lastEarlierStage = -1;
+            for (int i = 0; i < ordered.size(); i++) {
+                int existingRank = masterRank(ordered.get(i).type());
+                if (existingRank > starterIndex) {
+                    insertionIndex = i;
+                    break;
+                }
+                if (existingRank >= 0 && existingRank < starterIndex) lastEarlierStage = i;
+            }
+            if (insertionIndex < 0) insertionIndex = lastEarlierStage >= 0 ? lastEarlierStage + 1 : ordered.size();
+            ordered.add(insertionIndex, candidate.effect());
+            changed = true;
+        }
+
+        return changed ? channel.withEffects(ordered) : channel;
+    }
+
+    private static int masterRank(MixerEffect.Type type) {
+        return switch (type) {
+            case COMPRESSOR -> 0;
+            case LIMITER -> 1;
+            default -> -1;
+        };
+    }
+
     private static boolean hasType(List<MixerEffect> effects, MixerEffect.Type type) {
         return effects.stream().anyMatch(effect -> effect.type() == type);
     }

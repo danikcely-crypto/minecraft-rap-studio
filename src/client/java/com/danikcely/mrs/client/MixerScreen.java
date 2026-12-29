@@ -54,6 +54,8 @@ public final class MixerScreen extends Screen {
         g.text(font, Component.translatable("ui.mrs.mixer.add_channel"), 27, 65, 0xFFFFFFFF, true);
         g.fill(274, 52, 418, 84, 0xFF70401E);
         g.text(font, Component.translatable("ui.mrs.mixer.vocal_chain"), 284, 65, 0xFFFFFFFF, true);
+        g.fill(430, 52, 570, 84, 0xFF4A4228);
+        g.text(font, Component.translatable("ui.mrs.mixer.master_chain"), 440, 65, 0xFFFFFFFF, true);
         g.text(font, Component.translatable("ui.mrs.mixer.master_inserts", mixer().channels().size() - 1),
                 146, 65, 0xFFE0E2E8, true);
         g.text(font, Component.translatable("ui.mrs.common.undo_redo"), Math.max(18, width - 210), 65, 0xFF9297A3, false);
@@ -126,6 +128,10 @@ public final class MixerScreen extends Screen {
         }
         if (y >= 52 && y <= 84 && x >= 274 && x <= 418) {
             addVocalChain();
+            return true;
+        }
+        if (y >= 52 && y <= 84 && x >= 430 && x <= 570) {
+            addMasterChain();
             return true;
         }
         if (y < TOP) return super.mouseClicked(event, doubleClick);
@@ -491,6 +497,22 @@ public final class MixerScreen extends Screen {
         status = Component.translatable("ui.mrs.mixer.status.vocal_chain_added", added).getString();
     }
 
+    private void addMasterChain() {
+        MixerChannel master = mixer().channel(mixer().masterChannelId());
+        MixerChannel updated = MixerEffectPresets.addMasterChain(master);
+        int added = updated.effects().size() - master.effects().size();
+        if (added == 0) {
+            status = Component.translatable("ui.mrs.mixer.status.master_chain_exists").getString();
+            return;
+        }
+        apply(mixer().replaceChannel(updated));
+        selectedChannelId = master.id();
+        selectedEffectType = MixerEffect.Type.COMPRESSOR;
+        selectedSendChannelId = null;
+        selectedSendTargetId = null;
+        status = Component.translatable("ui.mrs.mixer.status.master_chain_added", added).getString();
+    }
+
     private void addChannel() {
         int number = mixer().channels().size();
         UUID id = UUID.randomUUID();
@@ -512,6 +534,7 @@ public final class MixerScreen extends Screen {
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = Component.translatable("ui.mrs.common.redo").getString(); return true; }
         if (key == 65) { addChannel(); return true; }
         if (key == 86) { addVocalChain(); return true; }
+        if (key == 77) { addMasterChain(); return true; }
         if (key == 66) { toggleSelectedEffectEnabled(); return true; }
         if (key == 88) { removeSelectedEffect(); return true; }
         if (key == 83) { toggleSelectedSendMode(); return true; }
