@@ -239,5 +239,8 @@
   "ui.mrs.playlist.status.group_fade_out": "Установлен fade-out выбранных клипов по размеру сетки",
   "ui.mrs.playlist.status.group_fades_cleared": "Fade выбранных клипов сброшены",
   "ui.mrs.playlist.status.group_muted": "Выбранные клипы заглушены",
-  "ui.mrs.playlist.status.group_unmuted": "Звук выбранных клипов включён"
+  "ui.mrs.playlist.status.group_unmuted": "Звук выбранных клипов включён",
+  "ui.mrs.playlist.status.group_length": "Длина выбранных клипов: %s шага сетки",
+  "ui.mrs.playlist.status.fades_expanded": "Фейды выбранных клипов увеличены",
+  "ui.mrs.playlist.status.fades_tightened": "Фейды выбранных клипов укорочены"
 }

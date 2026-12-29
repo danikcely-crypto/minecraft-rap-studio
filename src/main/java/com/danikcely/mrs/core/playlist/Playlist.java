@@ -387,6 +387,39 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Sets one common duration for selected clips and safely clamps both fades. */
+    public Playlist setSelectedLength(Set<UUID> clipIds, long lengthTicks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (lengthTicks <= 0) throw new IllegalArgumentException("Clip length must be positive.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long fadeIn = Math.min(clip.fadeInTicks(), lengthTicks);
+            long fadeOut = Math.min(clip.fadeOutTicks(), lengthTicks - fadeIn);
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), lengthTicks,
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Scales both fade ramps proportionally for selected clips, preserving their relative shape. */
+    public Playlist scaleSelectedFades(Set<UUID> clipIds, double multiplier) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (!Double.isFinite(multiplier) || multiplier < 0)
+            throw new IllegalArgumentException("Fade multiplier must be finite and non-negative.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long fadeIn = Math.min(clip.lengthTicks(), Math.round(clip.fadeInTicks() * multiplier));
+            long fadeOut = Math.min(clip.lengthTicks() - fadeIn, Math.round(clip.fadeOutTicks() * multiplier));
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Sets the same absolute gain on every selected clip. */
     public Playlist setSelectedGain(Set<UUID> clipIds, double gain) {
         Objects.requireNonNull(clipIds, "clipIds");

@@ -808,6 +808,38 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 7) == 7 && key == 52 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedLength(Set.copyOf(selectedClips), Math.multiplyExact(snapTicks, 4));
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Set selected clips to four grid units", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_length", 4).getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 56 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedLength(Set.copyOf(selectedClips), Math.multiplyExact(snapTicks, 8));
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Set selected clips to eight grid units", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_length", 8).getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 70 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.scaleSelectedFades(Set.copyOf(selectedClips), 1.25);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Expand selected clip fades", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.fades_expanded").getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 88 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.scaleSelectedFades(Set.copyOf(selectedClips), 0.8);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Tighten selected clip fades", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.fades_tightened").getString();
+            return true;
+        }
         if ((modifiers & 7) == 7 && selectedClips.size() > 0
                 && (key == 49 || key == 50 || key == 51)) {
             double gain = key == 49 ? 0.5 : key == 50 ? 1.0 : 1.5;

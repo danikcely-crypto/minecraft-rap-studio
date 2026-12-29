@@ -239,5 +239,8 @@
   "ui.mrs.playlist.status.group_fade_out": "Applied snap-sized fade-out to selected clips",
   "ui.mrs.playlist.status.group_fades_cleared": "Cleared fades on selected clips",
   "ui.mrs.playlist.status.group_muted": "Muted selected clips",
-  "ui.mrs.playlist.status.group_unmuted": "Unmuted selected clips"
+  "ui.mrs.playlist.status.group_unmuted": "Unmuted selected clips",
+  "ui.mrs.playlist.status.group_length": "Set selected clip length to %s grid units",
+  "ui.mrs.playlist.status.fades_expanded": "Expanded selected clip fades",
+  "ui.mrs.playlist.status.fades_tightened": "Tightened selected clip fades"
 }

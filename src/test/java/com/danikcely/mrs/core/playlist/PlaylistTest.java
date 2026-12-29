@@ -898,5 +898,38 @@ class PlaylistTest {
         assertFalse(unmuted.clips().get(1).muted());
         assertSame(lane, lane.setSelectedMuted(java.util.Set.of(), true));
     }
+    @Test void selectedLengthChangesAllRegionsAndClampsFadeDurations() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 300, 1, false, 10, 100, 100);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1, true, 20, 50, 50);
+        var lane = new Playlist(UUID.randomUUID(), "Length", List.of(a,b));
+        var resized = lane.setSelectedLength(java.util.Set.of(a.id(),b.id()), 120);
+        assertEquals(120, resized.clips().get(0).lengthTicks());
+        assertEquals(100, resized.clips().get(0).fadeInTicks());
+        assertEquals(20, resized.clips().get(0).fadeOutTicks());
+        assertEquals(120, resized.clips().get(1).lengthTicks());
+        assertEquals(50, resized.clips().get(1).fadeInTicks());
+        assertEquals(50, resized.clips().get(1).fadeOutTicks());
+        assertEquals(a.startTick(), resized.clips().get(0).startTick());
+        assertEquals(a.sourceOffsetTicks(), resized.clips().get(0).sourceOffsetTicks());
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedLength(java.util.Set.of(a.id()), 0));
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedLength(java.util.Set.of(UUID.randomUUID()), 120));
+    }
+
+    @Test void selectedFadeScalingPreservesShapeAndClampsToClipLength() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 1, false, 0, 20, 20);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 200, 100, 1, false, 0, 30, 30);
+        var lane = new Playlist(UUID.randomUUID(), "Fade scale", List.of(a,b));
+        var expanded = lane.scaleSelectedFades(java.util.Set.of(a.id(),b.id()), 1.5);
+        assertEquals(30, expanded.clips().get(0).fadeInTicks());
+        assertEquals(30, expanded.clips().get(0).fadeOutTicks());
+        assertEquals(45, expanded.clips().get(1).fadeInTicks());
+        assertEquals(45, expanded.clips().get(1).fadeOutTicks());
+        var tight = expanded.scaleSelectedFades(java.util.Set.of(a.id(),b.id()), 0.5);
+        assertEquals(15, tight.clips().get(0).fadeInTicks());
+        assertEquals(15, tight.clips().get(0).fadeOutTicks());
+        var clamped = lane.scaleSelectedFades(java.util.Set.of(a.id()), 10.0);
+        assertEquals(100, clamped.clips().get(0).fadeInTicks() + clamped.clips().get(0).fadeOutTicks());
+        assertThrows(IllegalArgumentException.class, () -> lane.scaleSelectedFades(java.util.Set.of(a.id()), -1));
+    }
 
 }
