@@ -227,5 +227,10 @@
   "ui.mrs.playlist.status.aligned_starts": "Начала выбранных клипов выровнены",
   "ui.mrs.playlist.status.aligned_ends": "Концы выбранных клипов выровнены",
   "ui.mrs.playlist.status.distributed": "Выбранные клипы равномерно распределены",
-  "ui.mrs.playlist.status.aligned_centers": "Центры выбранных клипов выровнены"
+  "ui.mrs.playlist.status.aligned_centers": "Центры выбранных клипов выровнены",
+  "ui.mrs.playlist.status.packed_left": "Выбранные клипы собраны влево",
+  "ui.mrs.playlist.status.packed_right": "Выбранные клипы собраны вправо",
+  "ui.mrs.playlist.status.reversed": "Порядок клипов на таймлайне обращён",
+  "ui.mrs.playlist.status.toggled_mute": "Mute выбранных клипов переключён",
+  "ui.mrs.playlist.status.normalized_gain": "Громкость выбранных клипов нормализована"
 }

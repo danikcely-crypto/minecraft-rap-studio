@@ -227,5 +227,10 @@
   "ui.mrs.playlist.status.aligned_starts": "Пачаткі выбраных кліпаў выраўнаваныя",
   "ui.mrs.playlist.status.aligned_ends": "Канцы выбраных кліпаў выраўнаваныя",
   "ui.mrs.playlist.status.distributed": "Выбраныя кліпы раўнамерна размеркаваныя",
-  "ui.mrs.playlist.status.aligned_centers": "Цэнтры выбраных кліпаў выраўнаваныя"
+  "ui.mrs.playlist.status.aligned_centers": "Цэнтры выбраных кліпаў выраўнаваныя",
+  "ui.mrs.playlist.status.packed_left": "Выбраныя кліпы сабраныя злева",
+  "ui.mrs.playlist.status.packed_right": "Выбраныя кліпы сабраныя справа",
+  "ui.mrs.playlist.status.reversed": "Парадак кліпаў на таймлайне адварочаны",
+  "ui.mrs.playlist.status.toggled_mute": "Mute выбраных кліпаў пераключаны",
+  "ui.mrs.playlist.status.normalized_gain": "Гучнасць выбраных кліпаў нармалізаваная"
 }

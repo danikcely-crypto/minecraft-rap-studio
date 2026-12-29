@@ -387,6 +387,102 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Packs selected clips from left to right, preserving their current timeline order and all media settings. */
+    public Playlist packLeft(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> selected = clips.stream().filter(c -> clipIds.contains(c.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() < 2) return this;
+        long cursor = selected.getFirst().startTick();
+        var starts = new java.util.HashMap<UUID, Long>();
+        for (PlaylistClip clip : selected) {
+            starts.put(clip.id(), cursor);
+            cursor = Math.addExact(cursor, clip.lengthTicks());
+        }
+        return moveSelectedTo(starts);
+    }
+
+    /** Packs selected clips right-to-left, anchored at the latest selected end. */
+    public Playlist packRight(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> selected = clips.stream().filter(c -> clipIds.contains(c.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() < 2) return this;
+        long cursor = selected.getLast().endTick();
+        var starts = new java.util.HashMap<UUID, Long>();
+        for (int i = selected.size() - 1; i >= 0; i--) {
+            PlaylistClip clip = selected.get(i);
+            cursor = Math.subtractExact(cursor, clip.lengthTicks());
+            starts.put(clip.id(), cursor);
+        }
+        return moveSelectedTo(starts);
+    }
+
+    /** Mirrors selected clip positions inside their combined time range without reversing audio content. */
+    public Playlist reverseOrder(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> selected = clips.stream().filter(c -> clipIds.contains(c.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() < 2) return this;
+        long left = selected.getFirst().startTick();
+        long right = selected.getLast().endTick();
+        var starts = new java.util.HashMap<UUID, Long>();
+        for (PlaylistClip clip : selected) {
+            long mirrored = Math.subtractExact(Math.addExact(left, right), clip.endTick());
+            starts.put(clip.id(), mirrored);
+        }
+        return moveSelectedTo(starts);
+    }
+
+    /** Toggles mute for only the selected clips. */
+    public Playlist toggleMuted(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        boolean mute = clips.stream().filter(c -> clipIds.contains(c.id())).anyMatch(c -> !c.muted());
+        return new Playlist(id, name, clips.stream().map(clip -> clipIds.contains(clip.id())
+                ? new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                clip.gain(), mute, clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks())
+                : clip).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Normalizes selected clip gains proportionally so the loudest selected clip reaches targetGain. */
+    public Playlist normalizeSelectedGain(Set<UUID> clipIds, double targetGain) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (!Double.isFinite(targetGain) || targetGain < 0 || targetGain > 4)
+            throw new IllegalArgumentException("Target gain must be finite and between 0 and 4.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        double peak = clips.stream().filter(c -> clipIds.contains(c.id()))
+                .mapToDouble(PlaylistClip::gain).max().orElse(0);
+        if (peak == 0 || Double.compare(peak, targetGain) == 0) return this;
+        double multiplier = targetGain / peak;
+        return new Playlist(id, name, clips.stream().map(clip -> clipIds.contains(clip.id())
+                ? new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                Math.min(4, clip.gain() * multiplier), clip.muted(), clip.sourceOffsetTicks(),
+                clip.fadeInTicks(), clip.fadeOutTicks()) : clip).toList(), instrumentId, mixerChannelId);
+    }
+
+    private Playlist moveSelectedTo(java.util.Map<UUID, Long> starts) {
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            Long start = starts.get(clip.id());
+            return start == null ? clip : new PlaylistClip(clip.id(), clip.sourceId(), start,
+                    clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Evenly distributes selected clips across their existing outer timeline bounds. */
     public Playlist distributeEvenly(Set<UUID> clipIds) {
         Objects.requireNonNull(clipIds, "clipIds");

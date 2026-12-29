@@ -774,5 +774,54 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class,
                 () -> lane.alignCenters(java.util.Set.of(first.id(), UUID.randomUUID())));
     }
+    @Test void packLeftAndRightPreserveClipPropertiesAndOuterAnchors() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 0.7, true, 20, 10, 15);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1.2, false, 30, 5, 25);
+        var c = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 900, 100, 0.9, false, 40, 0, 0);
+        var lane = new Playlist(UUID.randomUUID(), "Pack", List.of(a,b,c));
+        var left = lane.packLeft(java.util.Set.of(a.id(),b.id(),c.id()));
+        assertEquals(List.of(100L,200L,400L), left.clips().stream().map(PlaylistClip::startTick).toList());
+        var right = lane.packRight(java.util.Set.of(a.id(),b.id(),c.id()));
+        assertEquals(List.of(600L,700L,900L), right.clips().stream().map(PlaylistClip::startTick).toList());
+        var moved = left.clips().getFirst();
+        assertEquals(a.sourceOffsetTicks(), moved.sourceOffsetTicks());
+        assertEquals(a.gain(), moved.gain());
+        assertEquals(a.muted(), moved.muted());
+        assertEquals(a.fadeInTicks(), moved.fadeInTicks());
+        assertEquals(a.fadeOutTicks(), moved.fadeOutTicks());
+        assertEquals(100L, lane.clips().getFirst().startTick());
+    }
+
+    @Test void reverseOrderMirrorsClipPositionsWithoutChangingClipContent() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 0.7, true, 20, 10, 15);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1.2, false, 30, 5, 25);
+        var c = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 900, 100, 0.9, false, 40, 0, 0);
+        var lane = new Playlist(UUID.randomUUID(), "Reverse", List.of(a,b,c));
+        var reversed = lane.reverseOrder(java.util.Set.of(a.id(),b.id(),c.id()));
+        assertEquals(900, reversed.clips().stream().filter(x -> x.id().equals(a.id())).findFirst().orElseThrow().startTick());
+        assertEquals(500, reversed.clips().stream().filter(x -> x.id().equals(b.id())).findFirst().orElseThrow().startTick());
+        assertEquals(100, reversed.clips().stream().filter(x -> x.id().equals(c.id())).findFirst().orElseThrow().startTick());
+        assertEquals(a.sourceId(), reversed.clips().stream().filter(x -> x.id().equals(a.id())).findFirst().orElseThrow().sourceId());
+        assertEquals(a.sourceOffsetTicks(), reversed.clips().stream().filter(x -> x.id().equals(a.id())).findFirst().orElseThrow().sourceOffsetTicks());
+    }
+
+    @Test void selectedMuteTogglesAsOneGroupAndGainNormalizationPreservesRatios() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 0.5, false);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 1.0, true);
+        var c = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 200, 100, 0.25, false);
+        var lane = new Playlist(UUID.randomUUID(), "Group controls", List.of(a,b,c));
+        var muted = lane.toggleMuted(java.util.Set.of(a.id(),b.id()));
+        assertTrue(muted.clips().get(0).muted());
+        assertTrue(muted.clips().get(1).muted());
+        assertFalse(muted.clips().get(2).muted());
+        var unmuted = muted.toggleMuted(java.util.Set.of(a.id(),b.id()));
+        assertFalse(unmuted.clips().get(0).muted());
+        assertFalse(unmuted.clips().get(1).muted());
+        var normalized = lane.normalizeSelectedGain(java.util.Set.of(a.id(),b.id()), 1.0);
+        assertEquals(0.5, normalized.clips().get(0).gain(), 1e-9);
+        assertEquals(1.0, normalized.clips().get(1).gain(), 1e-9);
+        assertEquals(0.25, normalized.clips().get(2).gain(), 1e-9);
+        assertThrows(IllegalArgumentException.class, () -> lane.normalizeSelectedGain(java.util.Set.of(a.id()), 5.0));
+    }
 
 }

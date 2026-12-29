@@ -808,6 +808,66 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 7) == 7 && key == 80 && selectedClips.size() > 1) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.packLeft(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Pack selected clips left", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.packed_left").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Pack left rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 79 && selectedClips.size() > 1) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.packRight(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Pack selected clips right", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.packed_right").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Pack right rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 82 && selectedClips.size() > 1) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.reverseOrder(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Reverse selected clip arrangement order", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.reversed").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Reverse order rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 3) == 3 && key == 77 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.toggleMuted(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Toggle selected clip mute", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.toggled_mute").getString();
+            } catch (IllegalArgumentException exception) {
+                status = "Clip mute rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 78 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.normalizeSelectedGain(Set.copyOf(selectedClips), 1.0);
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Normalize selected clip gain", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.normalized_gain").getString();
+            } catch (IllegalArgumentException exception) {
+                status = "Gain normalization rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 7) == 7 && key == 72 && selectedClips.size() > 1) {
             DawDocument before = state.get();
             Playlist lane = before.playlist(playlistId);
