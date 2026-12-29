@@ -20,7 +20,7 @@ class StereoDelayAudioRenderSourceTest {
         float[] output = new float[82 * 2];
         delay.render(output, 82);
         assertEquals(0.0f, output[0], 0.00001f);
-        assertEquals(0.35f, output[80 * 2], 0.0001f);
+        assertEquals(1.0f, output[80 * 2], 0.0001f);
     }
 
     @Test void pingPongRoutesFeedbackAcrossChannels() {

@@ -27,7 +27,8 @@ public final class StereoBiquadAudioRenderSource implements AudioRenderSource {
     }
 
     public synchronized void setType(Type value) {
-        type = Objects.requireNonNull(value, "type");
+        if (value == null) throw new IllegalArgumentException("Filter type cannot be null.");
+        type = value;
         recalculate();
     }
 
