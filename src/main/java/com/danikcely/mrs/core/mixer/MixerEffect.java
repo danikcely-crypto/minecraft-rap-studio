@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -135,6 +135,89 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         requireGate();
         validateGateSettings(gateThresholdDb(), gateHysteresisDb(), gateAttackMs(), value);
         return withDelayMs(value);
+    }
+
+    /**
+     * Saturation parameters occupy existing serialized fields: drive in gainDb, output trim in feedback,
+     * and asymmetric shaper bias in roomSize shifted by 0.5.
+     */
+    public static MixerEffect saturation(double driveDb, double bias, double outputDb, double wet) {
+        if (!Double.isFinite(driveDb) || driveDb < 0.0 || driveDb > 24.0)
+            throw new IllegalArgumentException("Saturation drive must be between 0 and 24 dB.");
+        if (!Double.isFinite(bias) || bias < -0.5 || bias > 0.5)
+            throw new IllegalArgumentException("Saturation bias must be between -0.5 and 0.5.");
+        if (!Double.isFinite(outputDb) || outputDb < -24.0 || outputDb > 24.0)
+            throw new IllegalArgumentException("Saturation output trim must be between -24 and 24 dB.");
+        return new MixerEffect(UUID.randomUUID(), Type.SATURATION, true, wet, 1000.0, driveDb,
+                250.0, (outputDb + 24.0) / 48.0 * 0.95, bias + 0.5);
+    }
+
+    private void requireSaturation() {
+        if (type != Type.SATURATION) throw new IllegalStateException("Saturation parameters require a saturation effect.");
+    }
+
+    public double saturationDriveDb() { requireSaturation(); return gainDb; }
+    public double saturationBias() { requireSaturation(); return roomSize - 0.5; }
+    public double saturationOutputDb() { requireSaturation(); return -24.0 + feedback / 0.95 * 48.0; }
+
+    public MixerEffect withSaturationDriveDb(double value) {
+        requireSaturation();
+        if (!Double.isFinite(value) || value < 0.0 || value > 24.0)
+            throw new IllegalArgumentException("Saturation drive must be between 0 and 24 dB.");
+        return withGainDb(value);
+    }
+
+    public MixerEffect withSaturationBias(double value) {
+        requireSaturation();
+        if (!Double.isFinite(value) || value < -0.5 || value > 0.5)
+            throw new IllegalArgumentException("Saturation bias must be between -0.5 and 0.5.");
+        return withRoomSize(value + 0.5);
+    }
+
+    public MixerEffect withSaturationOutputDb(double value) {
+        requireSaturation();
+        if (!Double.isFinite(value) || value < -24.0 || value > 24.0)
+            throw new IllegalArgumentException("Saturation output trim must be between -24 and 24 dB.");
+        return withFeedback((value + 24.0) / 48.0 * 0.95);
+    }
+
+    /** Bit-crusher parameters occupy existing fields: roomSize maps bit depth 4..24,
+     * feedback maps sample-hold factor 1..64, and gainDb stores output trim. */
+    public static MixerEffect bitCrusher(int bitDepth, int downsampleFactor, double outputDb, double wet) {
+        if (bitDepth < 4 || bitDepth > 24)
+            throw new IllegalArgumentException("Bit-crusher depth must be between 4 and 24 bits.");
+        if (downsampleFactor < 1 || downsampleFactor > 64)
+            throw new IllegalArgumentException("Bit-crusher hold factor must be between 1 and 64.");
+        if (!Double.isFinite(outputDb) || outputDb < -24.0 || outputDb > 24.0)
+            throw new IllegalArgumentException("Bit-crusher output trim must be between -24 and 24 dB.");
+        return new MixerEffect(UUID.randomUUID(), Type.BIT_CRUSHER, true, wet, 1000.0, outputDb,
+                250.0, (downsampleFactor - 1) / 63.0 * 0.95, (bitDepth - 4) / 20.0);
+    }
+
+    private void requireBitCrusher() {
+        if (type != Type.BIT_CRUSHER) throw new IllegalStateException("Bit-crusher parameters require a bit-crusher effect.");
+    }
+
+    public int bitCrusherBitDepth() { requireBitCrusher(); return (int) Math.round(4.0 + roomSize * 20.0); }
+    public int bitCrusherDownsampleFactor() { requireBitCrusher(); return (int) Math.round(1.0 + feedback / 0.95 * 63.0); }
+
+    public MixerEffect withBitCrusherBitDepth(int value) {
+        requireBitCrusher();
+        if (value < 4 || value > 24) throw new IllegalArgumentException("Bit depth must be between 4 and 24.");
+        return withRoomSize((value - 4) / 20.0);
+    }
+
+    public MixerEffect withBitCrusherDownsampleFactor(int value) {
+        requireBitCrusher();
+        if (value < 1 || value > 64) throw new IllegalArgumentException("Downsample factor must be between 1 and 64.");
+        return withFeedback((value - 1) / 63.0 * 0.95);
+    }
+
+    public MixerEffect withBitCrusherOutputDb(double value) {
+        requireBitCrusher();
+        if (!Double.isFinite(value) || value < -24.0 || value > 24.0)
+            throw new IllegalArgumentException("Bit-crusher output trim must be between -24 and 24 dB.");
+        return withGainDb(value);
     }
 
     /** DC blocker: frequencyHz stores the high-pass cutoff. */

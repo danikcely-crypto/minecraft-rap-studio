@@ -257,5 +257,7 @@
   "ui.mrs.playlist.status.comp_compacted": "Аб'яднана суседніх рэгіёнаў: %s; засталося: %s",
   "ui.mrs.playlist.help.comp": "ВАКАЛЬНЫ КОМП: 1/2 — МЕЖЫ • A — ДАДАЦЬ РЭГІЁН • CTRL+BACKSPACE — ВЫДАЛІЦЬ АПОШНІ • ALT+SHIFT+BACKSPACE — АЧЫСЦІЦЬ • ALT+J — АБ'ЯДНАЦЬ СУСЕДНІЯ • C — ЗБІРАЦЬ",
   "ui.mrs.mixer.effect.compressor": "Кампрэсар",
-  "ui.mrs.mixer.effect.gate": "Шумавы гейт"
+  "ui.mrs.mixer.effect.gate": "Шумавы гейт",
+  "ui.mrs.mixer.effect.bit_crusher": "Біткрашэр",
+  "ui.mrs.mixer.effect.saturation": "Сатурацыя"
 }

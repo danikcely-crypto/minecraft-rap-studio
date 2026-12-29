@@ -126,6 +126,54 @@ class MixerEffectProcessorTest {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.gate(-42.0, 6.0, 5.0, 2001.0, 1.0));
     }
 
+
+    @Test void saturationSoftClipsAndCanKeepAZeroDrivePathTransparent() {
+        float[] audio = {0.1f, -0.1f};
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.saturation(24.0, 0.0, 0.0, 1.0)), 44100.0);
+        assertTrue(audio[0] > 0.8f && audio[0] < 1.0f);
+        assertEquals(-audio[0], audio[1], 0.00001f);
+        float[] transparent = {0.25f, -0.5f};
+        MixerEffectProcessor.processStereo(transparent, List.of(MixerEffect.saturation(0.0, 0.0, 0.0, 1.0)), 44100.0);
+        assertArrayEquals(new float[]{0.25f, -0.5f}, transparent, 0.00001f);
+    }
+
+    @Test void saturationBiasIsDcCompensatedAndOutputTrimIsApplied() {
+        float[] audio = {0.0f, 0.0f};
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.saturation(12.0, 0.3, 0.0, 1.0)), 44100.0);
+        assertArrayEquals(new float[]{0.0f, 0.0f}, audio, 0.00001f);
+        float[] trimmed = {0.2f, -0.2f};
+        MixerEffectProcessor.processStereo(trimmed, List.of(MixerEffect.saturation(0.0, 0.0, 6.0, 0.0)), 44100.0);
+        assertEquals(0.2f * (float) Math.pow(10.0, 6.0 / 20.0), trimmed[0], 0.00001f);
+    }
+
+    @Test void bitCrusherQuantizesAndHoldsSamplesAtTheConfiguredFactor() {
+        float[] audio = new float[8 * 2];
+        audio[0] = 0.12345f;
+        audio[2] = -0.8f;
+        audio[4] = 0.6f;
+        audio[6] = 0.9f;
+        audio[8] = -0.12345f;
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.bitCrusher(4, 4, 0.0, 1.0)), 44100.0);
+        float firstQuantized = (float) (Math.rint(0.12345 * 7.0) / 7.0);
+        float nextQuantized = (float) (Math.rint(-0.12345 * 7.0) / 7.0);
+        assertEquals(firstQuantized, audio[0], 0.00001f);
+        assertEquals(firstQuantized, audio[2], 0.00001f);
+        assertEquals(firstQuantized, audio[6], 0.00001f);
+        assertEquals(nextQuantized, audio[8], 0.00001f);
+    }
+
+    @Test void bitCrusherParametersRoundTripAndRejectInvalidValues() {
+        MixerEffect crusher = MixerEffect.bitCrusher(16, 8, -3.0, 0.75);
+        assertEquals(16, crusher.bitCrusherBitDepth());
+        assertEquals(8, crusher.bitCrusherDownsampleFactor());
+        assertEquals(24, crusher.withBitCrusherBitDepth(24).bitCrusherBitDepth());
+        assertEquals(64, crusher.withBitCrusherDownsampleFactor(64).bitCrusherDownsampleFactor());
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.bitCrusher(3, 8, 0.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.bitCrusher(16, 65, 0.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.saturation(25.0, 0.0, 0.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.saturation(6.0, 0.6, 0.0, 1.0));
+    }
+
     private static double energy(float[] samples, int firstFrame, int endFrame) {
         double sum = 0.0;
         for (int frame = firstFrame; frame < endFrame; frame++)
@@ -144,7 +192,7 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0), MixerEffect.saturation(12.0, 0.0, 0.0, 0), MixerEffect.bitCrusher(8, 4, 0.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);

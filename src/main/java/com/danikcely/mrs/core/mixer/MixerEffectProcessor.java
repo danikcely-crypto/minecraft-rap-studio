@@ -29,6 +29,8 @@ public final class MixerEffectProcessor {
                 case DC_BLOCKER -> processDcBlocker(stereo, effect, sampleRate);
                 case COMPRESSOR -> processCompressor(stereo, effect, sampleRate);
                 case GATE -> processGate(stereo, effect, sampleRate);
+                case SATURATION -> processSaturation(stereo, effect);
+                case BIT_CRUSHER -> processBitCrusher(stereo, effect);
             }
         }
     }
@@ -137,6 +139,51 @@ public final class MixerEffectProcessor {
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
         }
+    }
+
+    /** Soft-clipping saturator with optional asymmetric harmonics and output trim. */
+    private static void processSaturation(float[] samples, MixerEffect effect) {
+        double driveSetting = effect.saturationDriveDb();
+        double drive = Math.pow(10.0, driveSetting / 20.0);
+        double trim = Math.pow(10.0, effect.saturationOutputDb() / 20.0);
+        double wet = effect.wet(), dry = 1.0 - wet;
+        double bias = effect.saturationBias();
+        double normalization = Math.tanh(drive);
+        if (normalization < 1.0e-6) normalization = 1.0;
+        boolean transparentShaper = driveSetting == 0.0 && bias == 0.0;
+        double biasDc = Math.tanh(bias) / normalization;
+        for (int i = 0; i < samples.length; i++) {
+            double input = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double saturated = transparentShaper ? input
+                    : Math.tanh(input * drive + bias) / normalization - biasDc;
+            samples[i] = finite((input * dry + saturated * wet) * trim);
+        }
+    }
+
+    /** Quantized, stereo sample-and-hold bit crushing; frame phase is deterministic per rendered buffer. */
+    private static void processBitCrusher(float[] samples, MixerEffect effect) {
+        int depth = effect.bitCrusherBitDepth();
+        int factor = effect.bitCrusherDownsampleFactor();
+        double levels = Math.pow(2.0, depth - 1) - 1.0;
+        double gain = Math.pow(10.0, effect.gainDb() / 20.0);
+        double wet = effect.wet(), dry = 1.0 - wet;
+        double heldLeft = 0.0, heldRight = 0.0;
+        for (int frame = 0; frame < samples.length / 2; frame++) {
+            int offset = frame * 2;
+            double left = Double.isFinite(samples[offset]) ? samples[offset] : 0.0;
+            double right = Double.isFinite(samples[offset + 1]) ? samples[offset + 1] : 0.0;
+            if (frame % factor == 0) {
+                heldLeft = quantize(left, levels);
+                heldRight = quantize(right, levels);
+            }
+            samples[offset] = finite((left * dry + heldLeft * wet) * gain);
+            samples[offset + 1] = finite((right * dry + heldRight * wet) * gain);
+        }
+    }
+
+    private static double quantize(double sample, double levels) {
+        double clamped = Math.max(-1.0, Math.min(1.0, sample));
+        return Math.rint(clamped * levels) / levels;
     }
 
     /** Stereo-linked expander/gate with hysteresis and smoothed gain transitions. */
