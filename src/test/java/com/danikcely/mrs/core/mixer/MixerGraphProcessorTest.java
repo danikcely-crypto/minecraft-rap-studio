@@ -376,6 +376,32 @@ class MixerGraphProcessorTest {
         for (float sample : output) assertTrue(Math.abs(sample) <= ceiling + 0.00001);
     }
 
+    @Test void gateSaturationAndBitCrusherRunAcrossInsertAndMasterBuses() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.bitCrusher(8, 2, 0.0, 1.0));
+        MixerChannel insert = new MixerChannel(insertId, "Vocal", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.saturation(12.0, 0.0, 0.0, 1.0))
+                .withEffect(MixerEffect.gate(-40.0, 6.0, 0.1, 120.0, 1.0));
+        float[] input = new float[128 * 2];
+        for (int frame = 0; frame < 128; frame++) {
+            float sample = frame % 2 == 0 ? 0.35f : 0.65f;
+            input[frame * 2] = sample;
+            input[frame * 2 + 1] = sample;
+        }
+
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(insertId, input), 8000.0);
+
+        for (float sample : output) assertTrue(Float.isFinite(sample));
+        assertTrue(output[0] > 0.0f);
+        assertEquals(output[0], output[2], 0.000001f,
+                "The Master bit-crusher should hold its quantized sample for two frames");
+        assertEquals(output[0], output[1], 0.000001f,
+                "Stereo-linked insert effects should preserve a centered source");
+    }
+
     private static double[] toDoubles(float[] samples, int channel) {
         double[] result = new double[samples.length / 2];
         for (int frame = 0; frame < result.length; frame++) result[frame] = samples[frame * 2 + channel];

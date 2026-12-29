@@ -296,7 +296,7 @@ public final class MixerScreen extends Screen {
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
-                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + stepDirection)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
+                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
                 case DELAY -> updateSelectedEffect(value -> value.withFeedback(Math.max(0.0, Math.min(0.95, value.feedback() + direction * 0.05))), "feedback adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
                 case CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "depth/width adjusted");
