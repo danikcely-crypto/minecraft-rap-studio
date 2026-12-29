@@ -285,22 +285,92 @@ public final class MixerEffectProcessor {
     }
 
     /** Stereo-linked sample-peak limiter with immediate attack and smoothed release. */
+    /**
+     * Stereo-linked 4x-interpolated true-peak limiter. The offline renderer can
+     * inspect a short future window, so gain reduction starts before a reconstructed
+     * inter-sample peak reaches the output.
+     */
     private static void processLimiter(float[] samples, MixerEffect effect, double sampleRate) {
+        int frames = samples.length / 2;
+        if (frames == 0) return;
+
         double ceiling = Math.pow(10.0, effect.gainDb() / 20.0);
         double release = Math.exp(-1.0 / (sampleRate * effect.delayMs() * 0.001));
-        double gain = 1.0, wet = effect.wet();
-        for (int i = 0; i < samples.length; i += 2) {
-            double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
-            double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
-            double peak = Math.max(Math.abs(left), Math.abs(right));
+        double wet = effect.wet();
+        double[] truePeaks = new double[frames];
+        for (int frame = 0; frame < frames; frame++)
+            truePeaks[frame] = interpolatedStereoPeak(samples, frame);
+
+        int lookaheadFrames = Math.max(1, (int) Math.ceil(sampleRate * 0.001));
+        int[] peakDeque = new int[frames];
+        int dequeHead = 0, dequeTail = 0, nextFrameToAdd = 0;
+        double gain = 1.0;
+
+        for (int frame = 0; frame < frames; frame++) {
+            int windowEnd = Math.min(frames - 1, frame + lookaheadFrames);
+            while (nextFrameToAdd <= windowEnd) {
+                while (dequeTail > dequeHead
+                        && truePeaks[peakDeque[dequeTail - 1]] <= truePeaks[nextFrameToAdd]) {
+                    dequeTail--;
+                }
+                peakDeque[dequeTail++] = nextFrameToAdd++;
+            }
+            while (dequeHead < dequeTail && peakDeque[dequeHead] < frame) dequeHead++;
+
+            double peak = truePeaks[peakDeque[dequeHead]];
             double target = peak > ceiling ? ceiling / peak : 1.0;
             gain = target < gain ? target : 1.0 - (1.0 - gain) * release;
-            double outL = left * gain, outR = right * gain;
-            double outPeak = Math.max(Math.abs(outL), Math.abs(outR));
-            if (outPeak > ceiling) { double safety = ceiling / outPeak; gain *= safety; outL *= safety; outR *= safety; }
-            samples[i] = finite(left * (1.0 - wet) + outL * wet);
-            samples[i + 1] = finite(right * (1.0 - wet) + outR * wet);
+
+            int offset = frame * 2;
+            double left = Double.isFinite(samples[offset]) ? samples[offset] : 0.0;
+            double right = Double.isFinite(samples[offset + 1]) ? samples[offset + 1] : 0.0;
+            samples[offset] = finite(left * (1.0 - wet) + left * gain * wet);
+            samples[offset + 1] = finite(right * (1.0 - wet) + right * gain * wet);
         }
+
+        // Compensate for small interpolation errors introduced by the moving gain envelope.
+        // This is normally a tiny correction; it guarantees the fully processed buffer stays
+        // beneath the requested ceiling when measured with the same 4x reconstruction model.
+        double renderedPeak = renderedTruePeak(samples);
+        if (renderedPeak > ceiling) {
+            double safety = ceiling / renderedPeak;
+            for (int i = 0; i < samples.length; i++) samples[i] = finite(samples[i] * safety);
+        }
+    }
+
+    /** Catmull-Rom reconstruction sampled at 4x (three interior phases per frame interval). */
+    private static double interpolatedStereoPeak(float[] samples, int frame) {
+        int frames = samples.length / 2;
+        double peak = 0.0;
+        for (int channel = 0; channel < 2; channel++) {
+            double p0 = sampleAt(samples, frame - 1, channel, frames);
+            double p1 = sampleAt(samples, frame, channel, frames);
+            double p2 = sampleAt(samples, frame + 1, channel, frames);
+            double p3 = sampleAt(samples, frame + 2, channel, frames);
+            peak = Math.max(peak, Math.max(Math.abs(p1), Math.abs(p2)));
+            for (int phase = 1; phase < 4; phase++) {
+                double t = phase * 0.25;
+                double t2 = t * t, t3 = t2 * t;
+                double value = 0.5 * (2.0 * p1 + (-p0 + p2) * t
+                        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+                        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3);
+                peak = Math.max(peak, Math.abs(value));
+            }
+        }
+        return peak;
+    }
+
+    private static double sampleAt(float[] samples, int frame, int channel, int frameCount) {
+        int safeFrame = Math.max(0, Math.min(frameCount - 1, frame));
+        float value = samples[safeFrame * 2 + channel];
+        return Float.isFinite(value) ? value : 0.0;
+    }
+
+    private static double renderedTruePeak(float[] samples) {
+        double peak = 0.0;
+        for (int frame = 0; frame < samples.length / 2; frame++)
+            peak = Math.max(peak, interpolatedStereoPeak(samples, frame));
+        return peak;
     }
 
     private static void processStereoWidth(float[] samples, MixerEffect effect) {

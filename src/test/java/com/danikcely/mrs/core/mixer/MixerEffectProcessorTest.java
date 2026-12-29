@@ -316,8 +316,35 @@ class MixerEffectProcessorTest {
         MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.limiter(-6.0, 80.0, 1.0)), 44100.0);
         double ceiling = Math.pow(10.0, -6.0 / 20.0);
         for (float sample : audio) assertTrue(Math.abs(sample) <= ceiling + 0.00001);
+        assertTrue(oversampledPeak(audio) <= ceiling + 0.00001,
+                "The limiter must protect reconstructed inter-sample peaks as well as stored samples");
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(1.0, 80.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(-1.0, 0.0, 1.0));
+    }
+
+    @Test void limiterCatchesAnInterSamplePeakEvenWhenEveryStoredSampleIsBelowCeiling() {
+        double scale = 0.49 / 0.8282906469662148;
+        float[] left = {(float) (-0.5 * scale), (float) (0.8 * scale),
+                (float) (0.8 * scale), (float) (-0.3 * scale)};
+        float[] audio = new float[64 * 2];
+        for (int frame = 0; frame < left.length; frame++) {
+            audio[frame * 2] = left[frame];
+            audio[frame * 2 + 1] = -left[frame] * 0.5f;
+        }
+
+        double ceiling = Math.pow(10.0, -6.0 / 20.0);
+        double storedPeak = Arrays.stream(toDoubles(audio, 0)).map(Math::abs).max().orElse(0.0);
+        assertTrue(storedPeak < ceiling, "Stored samples are intentionally below the ceiling");
+        assertTrue(oversampledPeak(audio) > ceiling,
+                "The interpolated waveform has an inter-sample peak above the ceiling");
+
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.limiter(-6.0, 80.0, 1.0)), 44100.0);
+
+        assertTrue(oversampledPeak(audio) <= ceiling + 0.00001,
+                "Look-ahead limiting must contain the reconstructed peak");
+        for (int frame = 0; frame < audio.length / 2; frame++)
+            assertEquals(audio[frame * 2] * -0.5f, audio[frame * 2 + 1], 0.00001f,
+                    "Stereo-linked gain must preserve the channel relationship");
     }
 
     @Test void emptyEffectChainDoesNotChangeStereoAudio() {
@@ -394,5 +421,33 @@ class MixerEffectProcessorTest {
         assertTrue(audio[2000 * 2 + 1] > 0.99f);
         assertTrue(audio[6000 * 2] > 0.99f);
         assertTrue(audio[6000 * 2 + 1] < 0.01f);
+    }
+
+
+    private static double oversampledPeak(float[] stereo) {
+        int frames = stereo.length / 2;
+        double peak = 0.0;
+        for (int channel = 0; channel < 2; channel++) {
+            for (int frame = 0; frame < frames; frame++) {
+                double p0 = testSample(stereo, frame - 1, channel, frames);
+                double p1 = testSample(stereo, frame, channel, frames);
+                double p2 = testSample(stereo, frame + 1, channel, frames);
+                double p3 = testSample(stereo, frame + 2, channel, frames);
+                peak = Math.max(peak, Math.max(Math.abs(p1), Math.abs(p2)));
+                for (int phase = 1; phase < 4; phase++) {
+                    double t = phase * 0.25, t2 = t * t, t3 = t2 * t;
+                    double value = 0.5 * (2.0 * p1 + (-p0 + p2) * t
+                            + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+                            + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3);
+                    peak = Math.max(peak, Math.abs(value));
+                }
+            }
+        }
+        return peak;
+    }
+
+    private static double testSample(float[] stereo, int frame, int channel, int frameCount) {
+        int safeFrame = Math.max(0, Math.min(frameCount - 1, frame));
+        return stereo[safeFrame * 2 + channel];
     }
 }

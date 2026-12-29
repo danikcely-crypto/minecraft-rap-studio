@@ -12,7 +12,7 @@ public final class MixerEffectPresets {
 
     /**
      * Adds only missing effects to a channel, in a conservative rap-vocal signal order:
-     * gate, low-mid cleanup EQ, compressor, de-esser, then light saturation.
+     * gate, rumble-cut high-pass, low-mid cleanup EQ, compressor, de-esser, then light saturation.
      */
     public static MixerChannel addVocalChain(MixerChannel channel) {
         Objects.requireNonNull(channel, "channel");
