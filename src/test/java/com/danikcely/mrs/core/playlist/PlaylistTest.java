@@ -41,6 +41,38 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.adjustAllGain(-1.0));
     }
 
+    @Test void alignEndsExtendsSelectedClipsToLatestEndAndClampsFades() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 480,
+                0.8, false, 50, 200, 200);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960,
+                1.0, true, 0, 100, 100);
+        var untouched = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 2000, 240, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Align ends", List.of(first, second, untouched));
+
+        var aligned = lane.alignEnds(java.util.Set.of(first.id(), second.id()));
+        var extended = aligned.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var unchanged = aligned.clips().stream().filter(c -> c.id().equals(second.id())).findFirst().orElseThrow();
+        var retained = aligned.clips().stream().filter(c -> c.id().equals(untouched.id())).findFirst().orElseThrow();
+
+        assertEquals(1440, extended.endTick());
+        assertEquals(1440, unchanged.endTick());
+        assertEquals(1440, extended.lengthTicks());
+        assertEquals(200, extended.fadeInTicks());
+        assertEquals(1240, extended.fadeOutTicks());
+        assertEquals(first.sourceOffsetTicks(), extended.sourceOffsetTicks());
+        assertEquals(first.gain(), extended.gain());
+        assertSame(untouched, retained);
+        assertEquals(480, first.lengthTicks(), "Original lane remains immutable");
+    }
+
+    @Test void alignEndsValidatesIdsAndKeepsNoOpsImmutable() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Align ends", List.of(clip));
+        assertSame(lane, lane.alignEnds(java.util.Set.of()));
+        assertSame(lane, lane.alignEnds(java.util.Set.of(clip.id())));
+        assertThrows(IllegalArgumentException.class, () -> lane.alignEnds(java.util.Set.of(UUID.randomUUID())));
+    }
+
     @Test void alignStartsMovesSelectedClipsToEarliestStartAndPreservesProperties() {
         var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960,
                 0.75, true, 120, 80, 160);
