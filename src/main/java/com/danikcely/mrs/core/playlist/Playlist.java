@@ -387,6 +387,26 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Aligns every selected clip's right edge to the latest selected end tick. */
+    public Playlist alignEnds(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        long targetEnd = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .mapToLong(PlaylistClip::endTick).max().orElseThrow();
+        if (clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .allMatch(clip -> clip.endTick() == targetEnd)) return this;
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long nextLength = Math.subtractExact(targetEnd, clip.startTick());
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), nextLength,
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    Math.min(clip.fadeInTicks(), nextLength), Math.min(clip.fadeOutTicks(),
+                    nextLength - Math.min(clip.fadeInTicks(), nextLength)));
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Aligns every selected clip's left edge to the earliest selected start tick. */
     public Playlist alignStarts(Set<UUID> clipIds) {
         Objects.requireNonNull(clipIds, "clipIds");
