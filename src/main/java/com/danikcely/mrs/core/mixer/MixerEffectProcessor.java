@@ -126,11 +126,12 @@ public final class MixerEffectProcessor {
         double rate = effect.frequencyHz(), depth = effect.roomSize(), wet = effect.wet();
         for (int frame = 0; frame < samples.length / 2; frame++) {
             double pan = Math.sin(2.0 * Math.PI * rate * frame / sampleRate) * depth;
-            double leftGain = 1.0 - 0.5 * (pan + 1.0) * wet;
-            double rightGain = 1.0 - 0.5 * (1.0 - pan) * wet;
+            double angle = (pan + 1.0) * Math.PI * 0.25;
+            double processedLeft = Math.cos(angle) * Math.sqrt(2.0);
+            double processedRight = Math.sin(angle) * Math.sqrt(2.0);
             int offset = frame * 2;
-            samples[offset] = finite(samples[offset] * leftGain);
-            samples[offset + 1] = finite(samples[offset + 1] * rightGain);
+            samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
+            samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
         }
     }
 
