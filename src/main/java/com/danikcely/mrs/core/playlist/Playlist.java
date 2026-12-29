@@ -342,6 +342,40 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         return new Playlist(id, name, updated, instrumentId, mixerChannelId);
     }
 
+    /**
+     * Removes selected timeline regions and closes the resulting gaps in this lane.
+     * Selected regions must not overlap, and no retained clip may cross a removed region.
+     */
+    public Playlist rippleDelete(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> removed = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        long previousEnd = -1;
+        for (PlaylistClip clip : removed) {
+            if (clip.startTick() < previousEnd)
+                throw new IllegalArgumentException("Selected clips overlap; ripple delete is ambiguous.");
+            previousEnd = clip.endTick();
+        }
+        List<PlaylistClip> retained = new ArrayList<>();
+        for (PlaylistClip clip : clips) {
+            if (clipIds.contains(clip.id())) continue;
+            long shift = 0;
+            for (PlaylistClip region : removed) {
+                if (clip.startTick() < region.endTick() && clip.endTick() > region.startTick())
+                    throw new IllegalArgumentException("A retained clip crosses a selected ripple-delete region.");
+                if (region.endTick() <= clip.startTick())
+                    shift = Math.addExact(shift, region.lengthTicks());
+            }
+            long shiftedStart = Math.subtractExact(clip.startTick(), shift);
+            retained.add(new PlaylistClip(clip.id(), clip.sourceId(), shiftedStart, clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks()));
+        }
+        return new Playlist(id, name, retained, instrumentId, mixerChannelId);
+    }
+
     /** Assigns the sampler instrument used when rendering this arrangement lane. */
     public Playlist withInstrument(UUID replacementInstrumentId) {
         return new Playlist(id, name, clips, replacementInstrumentId, mixerChannelId);
