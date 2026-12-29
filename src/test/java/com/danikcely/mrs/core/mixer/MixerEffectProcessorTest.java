@@ -344,6 +344,37 @@ class MixerEffectProcessorTest {
                 "The filter must preserve the stereo image");
     }
 
+    @Test void lowAndHighShelvesBoostTheirRespectiveFrequencyRanges() {
+        int sampleRate = 44100;
+        int frames = sampleRate;
+        float[] low = new float[frames * 2];
+        float[] high = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float lowSample = (float) Math.sin(2.0 * Math.PI * 60.0 * frame / sampleRate);
+            float highSample = (float) Math.sin(2.0 * Math.PI * 12000.0 * frame / sampleRate);
+            low[frame * 2] = low[frame * 2 + 1] = lowSample;
+            high[frame * 2] = high[frame * 2 + 1] = highSample;
+        }
+        double lowBefore = energy(low, frames / 4, frames);
+        double highBefore = energy(high, frames / 4, frames);
+        MixerEffectProcessor.processStereo(low, List.of(MixerEffect.lowShelf(200.0, 6.0, 1.0, 1.0)), sampleRate);
+        MixerEffectProcessor.processStereo(high, List.of(MixerEffect.highShelf(8000.0, 6.0, 1.0, 1.0)), sampleRate);
+        assertTrue(energy(low, frames / 4, frames) > lowBefore * 1.5,
+                "A low shelf should boost frequencies beneath its corner");
+        assertTrue(energy(high, frames / 4, frames) > highBefore * 1.5,
+                "A high shelf should boost frequencies above its corner");
+    }
+
+    @Test void shelfParametersRoundTripAndRejectUnsafeValues() {
+        MixerEffect low = MixerEffect.lowShelf(160.0, -4.0, 0.65, 0.75);
+        MixerEffect high = MixerEffect.highShelf(9000.0, 3.0, 1.0, 0.8);
+        assertEquals(0.65, low.shelfSlope(), 0.000001);
+        assertEquals(1.0, high.shelfSlope(), 0.000001);
+        assertEquals(0.9, low.withShelfSlope(0.9).shelfSlope(), 0.000001);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.lowShelf(160.0, 0.0, 0.2, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.highShelf(9000.0, 0.0, 1.1, 1.0));
+    }
+
     @Test void highPassHonorsWetDryAndValidatesCutoff() {
         float[] audio = {0.25f, -0.5f, 0.75f, -1.0f};
         float[] original = audio.clone();
@@ -357,7 +388,7 @@ class MixerEffectProcessorTest {
     @Test void zeroWetAmountIsTransparentForEveryEffectType() {
         float[] original = {0.2f, -0.3f, 0.4f, -0.5f, 0.6f, -0.7f};
         for (MixerEffect effect : List.of(
-                MixerEffect.eq(1000, 12, 0), MixerEffect.highPass(85.0, 0), MixerEffect.delay(30, 0.5, 0),
+                MixerEffect.eq(1000, 12, 0), MixerEffect.lowShelf(160, 3, 0.7, 0), MixerEffect.highShelf(9000, 3, 0.7, 0), MixerEffect.highPass(85.0, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
                 MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0), MixerEffect.saturation(12.0, 0.0, 0.0, 0), MixerEffect.bitCrusher(8, 4, 0.0, 0), MixerEffect.deEsser(6500.0, -30.0, 12.0, 80.0, 0))) {
             float[] audio = original.clone();

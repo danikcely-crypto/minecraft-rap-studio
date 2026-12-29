@@ -19,6 +19,8 @@ public final class MixerEffectProcessor {
             if (!effect.enabled() || effect.wet() == 0.0) continue;
             switch (effect.type()) {
                 case EQ -> processEq(stereo, effect, sampleRate);
+                case LOW_SHELF -> processShelf(stereo, effect, sampleRate, false);
+                case HIGH_SHELF -> processShelf(stereo, effect, sampleRate, true);
                 case HIGH_PASS -> processHighPass(stereo, effect, sampleRate);
                 case DELAY -> processDelay(stereo, effect, sampleRate);
                 case REVERB -> processReverb(stereo, effect, sampleRate);
@@ -62,6 +64,52 @@ public final class MixerEffectProcessor {
                 x2[channel] = x1[channel]; x1[channel] = input;
                 y2[channel] = y1[channel]; y1[channel] = finite(filtered);
                 samples[i + channel] = finite(input * (1.0 - wet) + filtered * wet);
+            }
+        }
+    }
+
+    /**
+     * RBJ low/high shelf biquad. Slope is constrained to 0.25..1.0 so the
+     * coefficient square-root remains real for the complete +/-24 dB range.
+     */
+    private static void processShelf(float[] samples, MixerEffect effect, double sampleRate, boolean highShelf) {
+        double a = Math.pow(10.0, effect.gainDb() / 40.0);
+        double cutoff = Math.min(effect.frequencyHz(), sampleRate * 0.49);
+        double omega = 2.0 * Math.PI * cutoff / sampleRate;
+        double sin = Math.sin(omega);
+        double cos = Math.cos(omega);
+        double slope = effect.shelfSlope();
+        double alpha = sin * 0.5 * Math.sqrt((a + 1.0 / a) * (1.0 / slope - 1.0) + 2.0);
+        double beta = 2.0 * Math.sqrt(a) * alpha;
+
+        double b0, b1, b2, a0, a1, a2;
+        if (highShelf) {
+            b0 = a * ((a + 1.0) + (a - 1.0) * cos + beta);
+            b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cos);
+            b2 = a * ((a + 1.0) + (a - 1.0) * cos - beta);
+            a0 = (a + 1.0) - (a - 1.0) * cos + beta;
+            a1 = 2.0 * ((a - 1.0) - (a + 1.0) * cos);
+            a2 = (a + 1.0) - (a - 1.0) * cos - beta;
+        } else {
+            b0 = a * ((a + 1.0) - (a - 1.0) * cos + beta);
+            b1 = 2.0 * a * ((a - 1.0) - (a + 1.0) * cos);
+            b2 = a * ((a + 1.0) - (a - 1.0) * cos - beta);
+            a0 = (a + 1.0) + (a - 1.0) * cos + beta;
+            a1 = -2.0 * ((a - 1.0) + (a + 1.0) * cos);
+            a2 = (a + 1.0) + (a - 1.0) * cos - beta;
+        }
+        b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+
+        double[] x1 = new double[2], x2 = new double[2], y1 = new double[2], y2 = new double[2];
+        double wet = effect.wet(), dry = 1.0 - wet;
+        for (int i = 0; i < samples.length; i += 2) {
+            for (int channel = 0; channel < 2; channel++) {
+                double input = Double.isFinite(samples[i + channel]) ? samples[i + channel] : 0.0;
+                double filtered = b0 * input + b1 * x1[channel] + b2 * x2[channel]
+                        - a1 * y1[channel] - a2 * y2[channel];
+                x2[channel] = x1[channel]; x1[channel] = input;
+                y2[channel] = y1[channel]; y1[channel] = finite(filtered);
+                samples[i + channel] = finite(input * dry + filtered * wet);
             }
         }
     }

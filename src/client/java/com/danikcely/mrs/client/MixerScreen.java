@@ -86,6 +86,8 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.SATURATION, "SAT", 452, y);
             drawEffectChip(g, channel, MixerEffect.Type.DE_ESSER, "DSR", 488, y);
             drawEffectChip(g, channel, MixerEffect.Type.HIGH_PASS, "HPF", 524, y);
+            drawEffectChip(g, channel, MixerEffect.Type.LOW_SHELF, "LFS", 560, y);
+            drawEffectChip(g, channel, MixerEffect.Type.HIGH_SHELF, "HFS", 596, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -164,6 +166,8 @@ public final class MixerScreen extends Screen {
             else if (x >= 452 && x < 484) selectOrAddEffect(channel, MixerEffect.Type.SATURATION);
             else if (x >= 488 && x < 520) selectOrAddEffect(channel, MixerEffect.Type.DE_ESSER);
             else if (x >= 524 && x < 556) selectOrAddEffect(channel, MixerEffect.Type.HIGH_PASS);
+            else if (x >= 560 && x < 592) selectOrAddEffect(channel, MixerEffect.Type.LOW_SHELF);
+            else if (x >= 596 && x < 628) selectOrAddEffect(channel, MixerEffect.Type.HIGH_SHELF);
             return true;
         }
 
@@ -228,6 +232,8 @@ public final class MixerScreen extends Screen {
         if (existing == null) {
             MixerEffect effect = switch (type) {
                 case EQ -> MixerEffect.eq(1200.0, 3.0, 0.65);
+                case LOW_SHELF -> MixerEffect.lowShelf(180.0, 0.0, 1.0, 1.0);
+                case HIGH_SHELF -> MixerEffect.highShelf(9000.0, 0.0, 1.0, 1.0);
                 case DELAY -> MixerEffect.delay(250.0, 0.35, 0.25);
                 case REVERB -> MixerEffect.reverb(0.55, 0.22);
                 case CHORUS -> MixerEffect.chorus(0.8, 0.65, 0.3);
@@ -270,6 +276,7 @@ public final class MixerScreen extends Screen {
     private String describeEffect(MixerEffect effect) {
         String parameters = switch (effect.type()) {
             case EQ -> String.format(" %.0fHz %+.1fdB Q %.2f", effect.frequencyHz(), effect.gainDb(), effect.eqQ());
+            case LOW_SHELF, HIGH_SHELF -> String.format(" %.0fHz %+.1fdB slope %.2f", effect.frequencyHz(), effect.gainDb(), effect.shelfSlope());
             case DELAY -> String.format(" %.0fms fb %.2f", effect.delayMs(), effect.feedback());
             case REVERB -> String.format(" room %.2f", effect.roomSize());
             case CHORUS, TREMOLO -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
@@ -297,7 +304,7 @@ public final class MixerScreen extends Screen {
             updateSelectedEffect(value -> value.withWet(wet), "wet " + Math.round(wet * 100) + "%");
         } else if (key == 91 || key == 93) {
             switch (effect.type()) {
-                case EQ -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "frequency adjusted");
+                case EQ, LOW_SHELF, HIGH_SHELF -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "frequency adjusted");
                 case DELAY -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(2000.0, value.delayMs() + direction * 10.0))), "time adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "room size adjusted");
                 case CHORUS, TREMOLO, AUTO_PAN -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(0.05, Math.min(12.0, value.frequencyHz() + direction * 0.1))), "rate adjusted");
@@ -313,7 +320,7 @@ public final class MixerScreen extends Screen {
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
-                case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
+                case EQ, LOW_SHELF, HIGH_SHELF -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
                 case DELAY -> updateSelectedEffect(value -> value.withFeedback(Math.max(0.0, Math.min(0.95, value.feedback() + direction * 0.05))), "feedback adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
                 case CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "depth/width adjusted");
@@ -330,6 +337,9 @@ public final class MixerScreen extends Screen {
             if (effect.type() == MixerEffect.Type.COMPRESSOR) {
                 double ratio = Math.max(1.0, Math.min(20.0, 1.0 + effect.feedback() * 19.0 + stepDirection));
                 updateSelectedEffect(value -> value.withFeedback((ratio - 1.0) / 19.0), "ratio " + String.format("%.1f:1", ratio));
+            } else if (effect.type() == MixerEffect.Type.LOW_SHELF || effect.type() == MixerEffect.Type.HIGH_SHELF) {
+                double slope = Math.max(0.25, Math.min(1.0, effect.shelfSlope() * (qDirection > 0 ? 1.1 : 1.0 / 1.1)));
+                updateSelectedEffect(value -> value.withShelfSlope(slope), "slope " + String.format("%.2f", slope));
             } else if (effect.type() == MixerEffect.Type.GATE) {
                 double release = Math.max(1.0, Math.min(2000.0, effect.gateReleaseMs() + stepDirection * 10.0));
                 updateSelectedEffect(value -> value.withGateReleaseMs(release), "release " + String.format("%.0fms", release));

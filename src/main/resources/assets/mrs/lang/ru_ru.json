@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Микшер",
   "ui.mrs.mixer.breadcrumb": "MRS  /  МИКШЕР",
   "ui.mrs.mixer.add_channel": "+ ДОРОЖКА",
-  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K Q ЭКВАЛАЙЗЕРА / ATTACK КОМПРЕССОРА / LOOK ЛИМИТЕРА / HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ • V VOCAL CHAIN",
+  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K Q ЭКВАЛАЙЗЕРА / SLOPE ПОЛОК / ATTACK КОМПРЕССОРА / LOOK ЛИМИТЕРА / HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "ЗАГЛУШИТЬ",
   "ui.mrs.mixer.muted": "ЗАГЛУШЕН",
@@ -266,5 +266,7 @@
   "ui.mrs.mixer.status.vocal_chain_insert_only": "Вокальную цепочку можно применить только к Insert-каналу",
   "ui.mrs.mixer.status.vocal_chain_exists": "Стартовая вокальная цепочка уже есть",
   "ui.mrs.mixer.status.vocal_chain_added": "Добавлено вокальных эффектов: %s • существующие эффекты сохранены",
-  "ui.mrs.mixer.effect.high_pass": "Фильтр верхних частот"
+  "ui.mrs.mixer.effect.high_pass": "Фильтр верхних частот",
+  "ui.mrs.mixer.effect.low_shelf": "НЧ-полка",
+  "ui.mrs.mixer.effect.high_shelf": "ВЧ-полка"
 }

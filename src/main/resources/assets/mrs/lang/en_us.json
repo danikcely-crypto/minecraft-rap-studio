@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Mixer",
   "ui.mrs.mixer.breadcrumb": "MRS  /  MIXER",
   "ui.mrs.mixer.add_channel": "+ ADD CHANNEL",
-  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K EQ Q / COMP ATTACK / LIMITER LOOK / GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE • V VOCAL CHAIN",
+  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K EQ Q / SHELF SLOPE / COMP ATTACK / LIMIT LOOK / GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "MUTE",
   "ui.mrs.mixer.muted": "MUTED",
@@ -266,5 +266,7 @@
   "ui.mrs.mixer.status.vocal_chain_insert_only": "The vocal chain can only be applied to insert channels",
   "ui.mrs.mixer.status.vocal_chain_exists": "Vocal starter chain is already present",
   "ui.mrs.mixer.status.vocal_chain_added": "Added %s vocal effects • existing effects preserved",
-  "ui.mrs.mixer.effect.high_pass": "High-pass filter"
+  "ui.mrs.mixer.effect.high_pass": "High-pass filter",
+  "ui.mrs.mixer.effect.low_shelf": "Low shelf",
+  "ui.mrs.mixer.effect.high_shelf": "High shelf"
 }

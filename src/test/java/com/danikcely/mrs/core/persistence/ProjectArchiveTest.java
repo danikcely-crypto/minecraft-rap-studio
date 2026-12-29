@@ -65,7 +65,9 @@ class ProjectArchiveTest {
                 MixerEffect.bitCrusher(16, 8, -3.0, 0.6),
                 MixerEffect.deEsser(7100.0, -34.0, 10.0, 90.0, 0.7),
                 MixerEffect.highPass(85.0, 0.9),
-                MixerEffect.limiter(-2.0, 120.0, 3.0, 1.0)));
+                MixerEffect.limiter(-2.0, 120.0, 3.0, 1.0),
+                MixerEffect.lowShelf(160.0, -3.0, 0.65, 0.8),
+                MixerEffect.highShelf(9000.0, 2.0, 0.9, 0.7)));
         var original = DawDocument.empty("Effect Persistence")
                 .withMixerState(DawDocument.empty("Effect Persistence").mixerState().addChannel(channel));
         Path archive = tempDir.resolve("advanced-effects.mcrap");
@@ -89,6 +91,8 @@ class ProjectArchiveTest {
         assertEquals(90.0, restored.effects().get(4).deEsserReleaseMs(), 0.0001);
         assertEquals(85.0, restored.effects().get(5).frequencyHz(), 0.0001);
         assertEquals(3.0, restored.effects().get(6).limiterLookAheadMs(), 0.0001);
+        assertEquals(0.65, restored.effects().get(7).shelfSlope(), 0.0001);
+        assertEquals(0.9, restored.effects().get(8).shelfSlope(), 0.0001);
     }
 
     @Test void embedsAndRestoresSamplerAssets() throws Exception {

@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER, DE_ESSER, HIGH_PASS }
+    public enum Type { EQ, LOW_SHELF, HIGH_SHELF, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER, DE_ESSER, HIGH_PASS }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -70,6 +70,43 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         return new MixerEffect(UUID.randomUUID(), Type.EQ, true, wet,
                 frequencyHz, gainDb, 250.0, 0.25, encodeEqQ(q));
     }
+
+    public static MixerEffect lowShelf(double frequencyHz, double gainDb, double slope, double wet) {
+        return shelf(Type.LOW_SHELF, frequencyHz, gainDb, slope, wet);
+    }
+
+    public static MixerEffect highShelf(double frequencyHz, double gainDb, double slope, double wet) {
+        return shelf(Type.HIGH_SHELF, frequencyHz, gainDb, slope, wet);
+    }
+
+    private static MixerEffect shelf(Type type, double frequencyHz, double gainDb, double slope, double wet) {
+        if (type != Type.LOW_SHELF && type != Type.HIGH_SHELF)
+            throw new IllegalArgumentException("A shelf filter type is required.");
+        if (!Double.isFinite(slope) || slope < 0.25 || slope > 1.0)
+            throw new IllegalArgumentException("Shelf slope must be between 0.25 and 1.0.");
+        double encodedSlope = (slope - 0.25) / 0.75;
+        return new MixerEffect(UUID.randomUUID(), type, true, wet,
+                frequencyHz, gainDb, 250.0, 0.25, encodedSlope);
+    }
+
+    private void requireShelf() {
+        if (type != Type.LOW_SHELF && type != Type.HIGH_SHELF)
+            throw new IllegalStateException("Slope is only available on a shelf filter.");
+    }
+
+    public double shelfSlope() {
+        requireShelf();
+        return 0.25 + roomSize * 0.75;
+    }
+
+    public MixerEffect withShelfSlope(double value) {
+        requireShelf();
+        if (!Double.isFinite(value) || value < 0.25 || value > 1.0)
+            throw new IllegalArgumentException("Shelf slope must be between 0.25 and 1.0.");
+        return withRoomSize((value - 0.25) / 0.75);
+    }
+
+
 
     private static void validateEqQ(double q) {
         if (!Double.isFinite(q) || q < 0.25 || q > 2.0)
