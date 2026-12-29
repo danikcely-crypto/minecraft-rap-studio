@@ -353,6 +353,17 @@ class MixerGraphProcessorTest {
         assertTrue(java.util.Arrays.stream(toDoubles(output, 0)).anyMatch(value -> value < 0.5));
     }
 
+    @Test void masterLimiterRunsInTheMixerGraphBeforeMasterOutput() {
+        UUID masterId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.limiter(-3.0, 60.0, 1.0));
+        float[] input = {1.5f, -1.2f, 0.8f, -0.9f, 1.3f, -1.4f};
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master), masterId),
+                Map.of(masterId, input), 44100.0);
+        double ceiling = Math.pow(10.0, -3.0 / 20.0);
+        for (float sample : output) assertTrue(Math.abs(sample) <= ceiling + 0.00001);
+    }
+
     private static double[] toDoubles(float[] samples, int channel) {
         double[] result = new double[samples.length / 2];
         for (int frame = 0; frame < result.length; frame++) result[frame] = samples[frame * 2 + channel];
