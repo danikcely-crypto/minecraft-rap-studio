@@ -225,5 +225,7 @@
   "ui.mrs.playlist.status.fade_out": "Fade-out: %s ticks",
   "ui.mrs.studio.shortcuts": "CTRL+S SAVE  •  CTRL+O OPEN  •  SPACE PLAY/PAUSE  •  CTRL+1 PLAYLIST  CTRL+2 PIANO  CTRL+3 MIXER  CTRL+4 SEQUENCER",
   "ui.mrs.playlist.status.aligned_starts": "Aligned selected clip starts",
-  "ui.mrs.playlist.status.aligned_ends": "Aligned selected clip ends"
+  "ui.mrs.playlist.status.aligned_ends": "Aligned selected clip ends",
+  "ui.mrs.playlist.status.distributed": "Evenly distributed selected clips",
+  "ui.mrs.playlist.status.aligned_centers": "Aligned selected clip centers"
 }

@@ -808,6 +808,36 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 7) == 7 && key == 72 && selectedClips.size() > 1) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.distributeEvenly(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) {
+                    DawDocument after = before.replacePlaylist(updated);
+                    history.execute(new DawDocumentEditCommand("Distribute selected Playlist clips", state, before, after));
+                }
+                status = Component.translatable("ui.mrs.playlist.status.distributed").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Clip distribution rejected: " + exception.getMessage();
+            }
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 67 && selectedClips.size() > 1) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.alignCenters(Set.copyOf(selectedClips));
+                if (!lane.equals(updated)) {
+                    DawDocument after = before.replacePlaylist(updated);
+                    history.execute(new DawDocumentEditCommand("Align selected Playlist clip centers", state, before, after));
+                }
+                status = Component.translatable("ui.mrs.playlist.status.aligned_centers").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Center alignment rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 6) == 6 && key == 269 && !selectedClips.isEmpty()) {
             Playlist beforeLane = state.get().playlist(playlistId);
             try {

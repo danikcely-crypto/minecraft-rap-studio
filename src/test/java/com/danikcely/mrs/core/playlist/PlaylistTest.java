@@ -707,5 +707,72 @@ class PlaylistTest {
                 () -> lane.rippleDelete(java.util.Set.of(UUID.randomUUID())));
     }
 
+    @Test void distributeEvenlyPreservesClipDataAndOuterBounds() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 200,
+                0.7, true, 30, 20, 40);
+        var middle = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 500, 100,
+                1.2, false, 10, 5, 15);
+        var last = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 900, 200,
+                0.9, false, 50, 10, 20);
+        var lane = new Playlist(UUID.randomUUID(), "Distribute", List.of(first, middle, last));
+        var result = lane.distributeEvenly(java.util.Set.of(first.id(), middle.id(), last.id()));
+        var a = result.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var b = result.clips().stream().filter(c -> c.id().equals(middle.id())).findFirst().orElseThrow();
+        var c = result.clips().stream().filter(x -> x.id().equals(last.id())).findFirst().orElseThrow();
+        assertEquals(100, a.startTick());
+        assertEquals(550, b.startTick());
+        assertEquals(900, c.startTick());
+        assertEquals(first.sourceOffsetTicks(), a.sourceOffsetTicks());
+        assertEquals(first.fadeInTicks(), a.fadeInTicks());
+        assertEquals(first.fadeOutTicks(), a.fadeOutTicks());
+        assertEquals(first.gain(), a.gain());
+        assertEquals(first.muted(), a.muted());
+        assertEquals(3, lane.clips().size());
+    }
+
+    @Test void distributeEvenlyBalancesGapsAndRejectsInvalidSelections() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 1, false);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 300, 100, 1, false);
+        var third = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 700, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Gaps", List.of(first, second, third));
+        var result = lane.distributeEvenly(java.util.Set.of(first.id(), second.id(), third.id()));
+        assertEquals(0, result.clips().get(0).startTick());
+        assertEquals(350, result.clips().get(1).startTick());
+        assertEquals(700, result.clips().get(2).startTick());
+        assertSame(lane, lane.distributeEvenly(java.util.Set.of(first.id())));
+        assertSame(lane, lane.distributeEvenly(java.util.Set.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.distributeEvenly(java.util.Set.of(first.id(), UUID.randomUUID())));
+    }
+
+    @Test void alignCentersPreservesLengthsAndMovesClipsToSharedCenter() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 200,
+                0.8, false, 10, 20, 30);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 500, 400,
+                1.1, true, 40, 50, 60);
+        var third = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1100, 200, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Centers", List.of(first, second, third));
+        var result = lane.alignCenters(java.util.Set.of(first.id(), second.id(), third.id()));
+        for (PlaylistClip clip : result.clips()) {
+            assertEquals(700, clip.startTick() + clip.lengthTicks() / 2);
+        }
+        var moved = result.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        assertEquals(first.sourceOffsetTicks(), moved.sourceOffsetTicks());
+        assertEquals(first.fadeInTicks(), moved.fadeInTicks());
+        assertEquals(first.fadeOutTicks(), moved.fadeOutTicks());
+        assertEquals(first.gain(), moved.gain());
+        assertEquals(first.muted(), moved.muted());
+        assertEquals(3, lane.clips().size());
+    }
+
+    @Test void alignCentersRejectsMissingIdsAndNegativeTimelinePositions() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000, 1, false);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1500, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Negative center", List.of(first, second));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.alignCenters(java.util.Set.of(first.id(), second.id())));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.alignCenters(java.util.Set.of(first.id(), UUID.randomUUID())));
+    }
 
 }

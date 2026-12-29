@@ -387,6 +387,62 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Evenly distributes selected clips across their existing outer timeline bounds. */
+    public Playlist distributeEvenly(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> selected = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() < 2) return this;
+        long totalLength = 0;
+        for (PlaylistClip clip : selected) totalLength = Math.addExact(totalLength, clip.lengthTicks());
+        long span = Math.subtractExact(selected.getLast().endTick(), selected.getFirst().startTick());
+        long freeSpace = Math.subtractExact(span, totalLength);
+        if (freeSpace < 0) throw new IllegalArgumentException("Selected clips do not fit inside their current timeline span.");
+        long gap = freeSpace / (selected.size() - 1);
+        long remainder = freeSpace % (selected.size() - 1);
+        var starts = new java.util.HashMap<UUID, Long>();
+        long cursor = selected.getFirst().startTick();
+        for (int i = 0; i < selected.size(); i++) {
+            PlaylistClip clip = selected.get(i);
+            starts.put(clip.id(), cursor);
+            cursor = Math.addExact(cursor, clip.lengthTicks());
+            if (i < selected.size() - 1) cursor = Math.addExact(cursor, gap + (i < remainder ? 1 : 0));
+        }
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            Long start = starts.get(clip.id());
+            return start == null ? clip : new PlaylistClip(clip.id(), clip.sourceId(), start,
+                    clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Aligns the centers of selected clips to the center of their combined outer bounds. */
+    public Playlist alignCenters(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        List<PlaylistClip> selected = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
+        if (selected.size() < 2) return this;
+        long centerTwice = Math.addExact(selected.getFirst().startTick(), selected.getLast().endTick());
+        var starts = new java.util.HashMap<UUID, Long>();
+        for (PlaylistClip clip : selected) {
+            long start = Math.floorDiv(Math.subtractExact(centerTwice, clip.lengthTicks()), 2);
+            if (start < 0) throw new IllegalArgumentException("Center alignment would move a clip before timeline zero.");
+            starts.put(clip.id(), start);
+        }
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            Long start = starts.get(clip.id());
+            return start == null ? clip : new PlaylistClip(clip.id(), clip.sourceId(), start,
+                    clip.lengthTicks(), clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Aligns every selected clip's right edge to the latest selected end tick. */
     public Playlist alignEnds(Set<UUID> clipIds) {
         Objects.requireNonNull(clipIds, "clipIds");
