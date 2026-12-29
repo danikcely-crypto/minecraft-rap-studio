@@ -245,5 +245,6 @@
   "ui.mrs.playlist.status.fades_tightened": "Фейды выбранных клипов укорочены",
   "ui.mrs.playlist.status.comp_cleared": "Очищено регионов вокального компа: %s",
   "ui.mrs.playlist.status.comp_region_removed": "Удалён последний регион компа (%s–%s тиков)",
-  "ui.mrs.playlist.status.comp_compacted": "Объединено соседних регионов: %s; осталось: %s"
+  "ui.mrs.playlist.status.comp_compacted": "Объединено соседних регионов: %s; осталось: %s",
+  "ui.mrs.playlist.help.comp": "ВОКАЛЬНЫЙ КОМП: 1/2 — ГРАНИЦЫ • A — ДОБАВИТЬ РЕГИОН • CTRL+BACKSPACE — УБРАТЬ ПОСЛЕДНИЙ • CTRL+SHIFT+BACKSPACE — ОЧИСТИТЬ • CTRL+J — ОБЪЕДИНИТЬ СОСЕДНИЕ • C — СОБРАТЬ"
 }

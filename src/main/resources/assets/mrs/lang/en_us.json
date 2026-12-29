@@ -245,5 +245,6 @@
   "ui.mrs.playlist.status.fades_tightened": "Tightened selected clip fades",
   "ui.mrs.playlist.status.comp_cleared": "Cleared %s queued vocal comp region(s)",
   "ui.mrs.playlist.status.comp_region_removed": "Removed last comp region (%s–%s ticks)",
-  "ui.mrs.playlist.status.comp_compacted": "Merged %s adjacent region(s); %s regions remain"
+  "ui.mrs.playlist.status.comp_compacted": "Merged %s adjacent region(s); %s regions remain",
+  "ui.mrs.playlist.help.comp": "VOCAL COMP: 1/2 SET RANGE • A QUEUE REGION • CTRL+BACKSPACE UNDO QUEUE • CTRL+SHIFT+BACKSPACE CLEAR QUEUE • CTRL+J MERGE TOUCHING REGIONS • C BUILD COMP"
 }

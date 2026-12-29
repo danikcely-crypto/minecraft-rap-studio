@@ -114,5 +114,18 @@ class VocalCompingTest {
                 new VocalComping.Region(takeB, clip, 200, 300)));
         assertEquals(3, regions.size());
     }
+    @Test void assembleAutomaticallyCoalescesAdjacentRegionsFromSameSource() {
+        UUID asset = UUID.randomUUID();
+        PlaylistClip source = new PlaylistClip(UUID.randomUUID(), asset, 0, 1000, 0.9, false, 40);
+        Playlist take = new Playlist(UUID.randomUUID(), "Take", List.of(source));
+        Playlist comp = VocalComping.assemble(UUID.randomUUID(), "Comp", List.of(take), List.of(
+                new VocalComping.Region(take.id(), source.id(), 0, 250),
+                new VocalComping.Region(take.id(), source.id(), 250, 600),
+                new VocalComping.Region(take.id(), source.id(), 600, 1000)));
+        assertEquals(1, comp.clips().size());
+        assertEquals(1000, comp.clips().getFirst().lengthTicks());
+        assertEquals(40, comp.clips().getFirst().sourceOffsetTicks());
+        assertEquals(0.9, comp.clips().getFirst().gain());
+    }
 
 }
