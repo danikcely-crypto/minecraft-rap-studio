@@ -58,7 +58,7 @@ class PlaylistTest {
         assertEquals(1440, unchanged.endTick());
         assertEquals(1440, extended.lengthTicks());
         assertEquals(200, extended.fadeInTicks());
-        assertEquals(1240, extended.fadeOutTicks());
+        assertEquals(200, extended.fadeOutTicks());
         assertEquals(first.sourceOffsetTicks(), extended.sourceOffsetTicks());
         assertEquals(first.gain(), extended.gain());
         assertSame(untouched, retained);
