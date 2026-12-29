@@ -92,5 +92,27 @@ class VocalCompingTest {
         assertEquals(100, region.fadeOutTicks());
         assertEquals(150, region.sourceOffsetTicks());
     }
+    @Test void coalescesTouchingRegionsFromSameTakeAndSource() {
+        UUID takeId = UUID.randomUUID();
+        UUID clipId = UUID.randomUUID();
+        UUID otherClipId = UUID.randomUUID();
+        List<VocalComping.Region> merged = VocalComping.coalesceRegions(List.of(
+                new VocalComping.Region(takeId, clipId, 300, 500),
+                new VocalComping.Region(takeId, clipId, 0, 100),
+                new VocalComping.Region(takeId, clipId, 100, 300),
+                new VocalComping.Region(takeId, otherClipId, 500, 700)));
+        assertEquals(2, merged.size());
+        assertEquals(new VocalComping.Region(takeId, clipId, 0, 500), merged.get(0));
+        assertEquals(new VocalComping.Region(takeId, otherClipId, 500, 700), merged.get(1));
+    }
+
+    @Test void doesNotCoalesceRegionsAcrossDifferentTakesOrGaps() {
+        UUID takeA = UUID.randomUUID(), takeB = UUID.randomUUID(), clip = UUID.randomUUID();
+        List<VocalComping.Region> regions = VocalComping.coalesceRegions(List.of(
+                new VocalComping.Region(takeA, clip, 0, 100),
+                new VocalComping.Region(takeA, clip, 120, 200),
+                new VocalComping.Region(takeB, clip, 200, 300)));
+        assertEquals(3, regions.size());
+    }
 
 }

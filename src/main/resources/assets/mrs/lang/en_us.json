@@ -242,5 +242,8 @@
   "ui.mrs.playlist.status.group_unmuted": "Unmuted selected clips",
   "ui.mrs.playlist.status.group_length": "Set selected clip length to %s grid units",
   "ui.mrs.playlist.status.fades_expanded": "Expanded selected clip fades",
-  "ui.mrs.playlist.status.fades_tightened": "Tightened selected clip fades"
+  "ui.mrs.playlist.status.fades_tightened": "Tightened selected clip fades",
+  "ui.mrs.playlist.status.comp_cleared": "Cleared %s queued vocal comp region(s)",
+  "ui.mrs.playlist.status.comp_region_removed": "Removed last comp region (%s–%s ticks)",
+  "ui.mrs.playlist.status.comp_compacted": "Merged %s adjacent region(s); %s regions remain"
 }

@@ -242,5 +242,8 @@
   "ui.mrs.playlist.status.group_unmuted": "Звук выбранных клипов включён",
   "ui.mrs.playlist.status.group_length": "Длина выбранных клипов: %s шага сетки",
   "ui.mrs.playlist.status.fades_expanded": "Фейды выбранных клипов увеличены",
-  "ui.mrs.playlist.status.fades_tightened": "Фейды выбранных клипов укорочены"
+  "ui.mrs.playlist.status.fades_tightened": "Фейды выбранных клипов укорочены",
+  "ui.mrs.playlist.status.comp_cleared": "Очищено регионов вокального компа: %s",
+  "ui.mrs.playlist.status.comp_region_removed": "Удалён последний регион компа (%s–%s тиков)",
+  "ui.mrs.playlist.status.comp_compacted": "Объединено соседних регионов: %s; осталось: %s"
 }

@@ -26,6 +26,34 @@ public final class VocalComping {
     }
 
     /**
+     * Merges touching regions when they reference the same take and source clip.
+     * Sorting is stable by timeline position; unrelated regions remain separate.
+     */
+    public static List<Region> coalesceRegions(List<Region> regions) {
+        Objects.requireNonNull(regions, "regions");
+        List<Region> ordered = regions.stream()
+                .sorted(java.util.Comparator.comparingLong(Region::startTick)
+                        .thenComparing(region -> region.takePlaylistId().toString())
+                        .thenComparing(region -> region.sourceClipId().toString()))
+                .toList();
+        List<Region> merged = new ArrayList<>();
+        for (Region region : ordered) {
+            if (!merged.isEmpty()) {
+                Region previous = merged.getLast();
+                if (previous.takePlaylistId().equals(region.takePlaylistId())
+                        && previous.sourceClipId().equals(region.sourceClipId())
+                        && previous.endTick() == region.startTick()) {
+                    merged.set(merged.size() - 1, new Region(previous.takePlaylistId(),
+                            previous.sourceClipId(), previous.startTick(), region.endTick()));
+                    continue;
+                }
+            }
+            merged.add(region);
+        }
+        return List.copyOf(merged);
+    }
+
+    /**
      * Creates a new lane from selected take regions. No audio is copied or modified:
      * each output clip points at the original asset with an adjusted source offset.
      */
@@ -38,7 +66,7 @@ public final class VocalComping {
         if (takes.stream().map(Playlist::id).distinct().count() != takes.size())
             throw new IllegalArgumentException("Take playlist IDs must be unique.");
 
-        List<Region> ordered = regions.stream().sorted(java.util.Comparator.comparingLong(Region::startTick)).toList();
+        List<Region> ordered = coalesceRegions(regions);
         List<PlaylistClip> output = new ArrayList<>();
         long previousEnd = -1;
         for (Region region : ordered) {

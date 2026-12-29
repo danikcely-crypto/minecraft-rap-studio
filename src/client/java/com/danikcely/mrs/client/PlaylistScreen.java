@@ -1189,6 +1189,37 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 3) == 3 && key == 259) {
+            if (compRegions.isEmpty()) {
+                status = Component.translatable("ui.mrs.playlist.status.comp_add_first").getString();
+            } else {
+                int removed = compRegions.size();
+                compRegions.clear();
+                compRangeStartTick = -1;
+                compRangeEndTick = -1;
+                status = Component.translatable("ui.mrs.playlist.status.comp_cleared", removed).getString();
+            }
+            return true;
+        }
+        if ((modifiers & 2) != 0 && key == 259) {
+            if (!compRegions.isEmpty()) {
+                VocalComping.Region removed = compRegions.removeLast();
+                status = Component.translatable("ui.mrs.playlist.status.comp_region_removed",
+                        removed.startTick(), removed.endTick()).getString();
+            } else {
+                status = Component.translatable("ui.mrs.playlist.status.comp_add_first").getString();
+            }
+            return true;
+        }
+        if ((modifiers & 2) != 0 && key == 74) {
+            int beforeCount = compRegions.size();
+            List<VocalComping.Region> compacted = VocalComping.coalesceRegions(compRegions);
+            compRegions.clear();
+            compRegions.addAll(compacted);
+            status = Component.translatable("ui.mrs.playlist.status.comp_compacted",
+                    beforeCount - compRegions.size(), compRegions.size()).getString();
+            return true;
+        }
         if (key == 82) { openRenameDialog(); return true; }
         if (key == 49) { compRangeStartTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_start", compRangeStartTick).getString(); return true; }
         if (key == 50) { compRangeEndTick = editCursorTick; status = Component.translatable("ui.mrs.playlist.status.comp_end", compRangeEndTick).getString(); return true; }
