@@ -265,5 +265,6 @@
   "ui.mrs.mixer.status.vocal_chain_select": "Спачатку абяры Insert-канал",
   "ui.mrs.mixer.status.vocal_chain_insert_only": "Вакальны ланцужок можна ўжыць толькі да Insert-канала",
   "ui.mrs.mixer.status.vocal_chain_exists": "Стартавы вакальны ланцужок ужо дададзены",
-  "ui.mrs.mixer.status.vocal_chain_added": "Дададзена вакальных эфектаў: %s • існыя эфекты захаваныя"
+  "ui.mrs.mixer.status.vocal_chain_added": "Дададзена вакальных эфектаў: %s • існыя эфекты захаваныя",
+  "ui.mrs.mixer.effect.high_pass": "Фільтр высокіх частот"
 }

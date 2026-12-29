@@ -265,5 +265,6 @@
   "ui.mrs.mixer.status.vocal_chain_select": "Сначала выбери канал Insert",
   "ui.mrs.mixer.status.vocal_chain_insert_only": "Вокальную цепочку можно применить только к Insert-каналу",
   "ui.mrs.mixer.status.vocal_chain_exists": "Стартовая вокальная цепочка уже есть",
-  "ui.mrs.mixer.status.vocal_chain_added": "Добавлено вокальных эффектов: %s • существующие эффекты сохранены"
+  "ui.mrs.mixer.status.vocal_chain_added": "Добавлено вокальных эффектов: %s • существующие эффекты сохранены",
+  "ui.mrs.mixer.effect.high_pass": "Фильтр верхних частот"
 }

@@ -376,6 +376,23 @@ class MixerGraphProcessorTest {
         for (float sample : output) assertTrue(Math.abs(sample) <= ceiling + 0.00001);
     }
 
+    @Test void highPassProcessesAudioOnTheMasterBusInTheMixerGraph() {
+        UUID masterId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.highPass(100.0, 1.0));
+        int sampleRate = 8000;
+        int frames = 8000;
+        float[] input = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float sample = (float) (0.5 * Math.sin(2.0 * Math.PI * 30.0 * frame / sampleRate));
+            input[frame * 2] = input[frame * 2 + 1] = sample;
+        }
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master), masterId),
+                Map.of(masterId, input), sampleRate);
+        assertTrue(java.util.Arrays.stream(toDoubles(output, 0)).skip(frames / 2)
+                .map(value -> value * value).average().orElse(1.0) < 0.0025);
+    }
+
     @Test void gateSaturationAndBitCrusherRunAcrossInsertAndMasterBuses() {
         UUID masterId = UUID.randomUUID();
         UUID insertId = UUID.randomUUID();

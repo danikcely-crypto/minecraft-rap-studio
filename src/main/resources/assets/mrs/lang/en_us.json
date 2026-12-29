@@ -265,5 +265,6 @@
   "ui.mrs.mixer.status.vocal_chain_select": "Select an insert channel first",
   "ui.mrs.mixer.status.vocal_chain_insert_only": "The vocal chain can only be applied to insert channels",
   "ui.mrs.mixer.status.vocal_chain_exists": "Vocal starter chain is already present",
-  "ui.mrs.mixer.status.vocal_chain_added": "Added %s vocal effects • existing effects preserved"
+  "ui.mrs.mixer.status.vocal_chain_added": "Added %s vocal effects • existing effects preserved",
+  "ui.mrs.mixer.effect.high_pass": "High-pass filter"
 }
