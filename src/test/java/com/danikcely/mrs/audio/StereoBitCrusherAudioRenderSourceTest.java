@@ -35,7 +35,9 @@ class StereoBitCrusherAudioRenderSourceTest {
         crusher.render(second, 2);
         assertEquals(first[0], first[2], 0.00001f);
         assertEquals(first[0], second[0], 0.00001f);
-        assertEquals(-0.8f, second[2], 0.00001f);
+        float[] third = new float[2];
+        crusher.render(third, 1);
+        assertEquals(-0.8f, third[0], 0.00001f);
     }
 
     @Test void dryMixAndGainAreApplied() {
