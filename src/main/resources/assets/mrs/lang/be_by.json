@@ -223,5 +223,6 @@
   "ui.mrs.playlist.status.route_channel": "Дарожка накіравана ў %s",
   "ui.mrs.playlist.status.fade_in": "Плаўнае з'яўленне: %s тыкаў",
   "ui.mrs.playlist.status.fade_out": "Плаўнае згасанне: %s тыкаў",
-  "ui.mrs.studio.shortcuts": "CTRL+S ЗАХАВАЦЬ  •  CTRL+O АДКРЫЦЬ  •  ПРАБЕЛ ПУСК/ПАЎЗА  •  CTRL+1 ПЛЭЙЛІСТ  CTRL+2 ПІЯНА  CTRL+3 МІКШАР  CTRL+4 СЕКВЕНСАР"
+  "ui.mrs.studio.shortcuts": "CTRL+S ЗАХАВАЦЬ  •  CTRL+O АДКРЫЦЬ  •  ПРАБЕЛ ПУСК/ПАЎЗА  •  CTRL+1 ПЛЭЙЛІСТ  CTRL+2 ПІЯНА  CTRL+3 МІКШАР  CTRL+4 СЕКВЕНСАР",
+  "ui.mrs.playlist.status.aligned_starts": "Пачаткі выбраных кліпаў выраўнаваныя"
 }
