@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Мікшар",
   "ui.mrs.mixer.breadcrumb": "MRS  /  МІКШАР",
   "ui.mrs.mixer.add_channel": "+ ДАРОЖКА",
-  "ui.mrs.mixer.help": "КАНАЛ: КЛІК ПА НАЗВЕ • VOL/PAN: КЛІК ПА ШКАЛЕ • ЭФЕКТ: КЛІК ПА ЧЫПЕ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K HYST • B BYPASS • X ВЫДАЛІЦЬ",
+  "ui.mrs.mixer.help": "КАНАЛ: КЛІК ПА НАЗВЕ • VOL/PAN: КЛІК ПА ШКАЛЕ • ЭФЕКТ: КЛІК ПА ЧЫПЕ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K HYST / RELEASE ДЫ-ЭСЭРА • B BYPASS • X ВЫДАЛІЦЬ",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "ЗАГЛУШЫЦЬ",
   "ui.mrs.mixer.muted": "ЗАГЛУШАНЫ",
@@ -259,5 +259,6 @@
   "ui.mrs.mixer.effect.compressor": "Кампрэсар",
   "ui.mrs.mixer.effect.gate": "Шумавы гейт",
   "ui.mrs.mixer.effect.bit_crusher": "Біткрашэр",
-  "ui.mrs.mixer.effect.saturation": "Сатурацыя"
+  "ui.mrs.mixer.effect.saturation": "Сатурацыя",
+  "ui.mrs.mixer.effect.de_esser": "Ды-эсэр"
 }
