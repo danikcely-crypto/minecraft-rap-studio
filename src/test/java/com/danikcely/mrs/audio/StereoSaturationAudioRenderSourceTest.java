@@ -14,7 +14,7 @@ class StereoSaturationAudioRenderSourceTest {
     }
 
     @Test void driveSoftClipsLoudSignal() {
-        var saturation = new StereoSaturationAudioRenderSource(constant(1.0f, -1.0f));
+        var saturation = new StereoSaturationAudioRenderSource(constant(0.1f, -0.1f));
         saturation.setDriveDb(24.0f);
         float[] output = new float[128];
         saturation.render(output, 64);

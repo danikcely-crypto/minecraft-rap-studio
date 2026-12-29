@@ -56,20 +56,26 @@ public final class StereoSaturationAudioRenderSource implements AudioRenderSourc
             throw new IllegalArgumentException("Output buffer is too small for stereo frames.");
         }
         source.render(output, frameCount);
-        float drive = (float) Math.pow(10.0, driveDb / 20.0);
+        float driveSetting = driveDb;
+        float drive = (float) Math.pow(10.0, driveSetting / 20.0);
         float trim = (float) Math.pow(10.0, outputDb / 20.0);
         float wet = mix;
         float dry = 1.0f - wet;
         float offset = bias;
         float normalization = (float) Math.tanh(drive);
         if (normalization < 1.0e-6f) normalization = 1.0f;
+        boolean transparentShaper = driveSetting == 0.0f && offset == 0.0f;
 
         for (int i = 0; i < frameCount * 2; i++) {
             float input = finiteOrZero(output[i]);
-            float shaped = (float) Math.tanh(input * drive + offset) / normalization;
-            // Remove the bias-only DC component while retaining asymmetric harmonics.
-            float biasDc = (float) Math.tanh(offset) / normalization;
-            float saturated = shaped - biasDc;
+            float saturated;
+            if (transparentShaper) {
+                saturated = input;
+            } else {
+                float shaped = (float) Math.tanh(input * drive + offset) / normalization;
+                float biasDc = (float) Math.tanh(offset) / normalization;
+                saturated = shaped - biasDc;
+            }
             output[i] = finiteOrZero((input * dry + saturated * wet) * trim);
         }
     }
