@@ -32,16 +32,16 @@ public final class MetronomeScheduler {
         if (startTick == endTick) return List.of();
 
         List<Click> clicks = new ArrayList<>();
-        long initialBarStart = signatures.barStartTickAt(startTick);
+        long barStart = signatures.barStartTickAt(startTick);
         var initialSignature = signatures.signatureAt(startTick);
         long initialBeatTicks = com.danikcely.mrs.core.time.MusicalTime.ticksPerBeat(initialSignature.denominator());
-        long tick = Math.addExact(initialBarStart,
-                ((startTick - initialBarStart) / initialBeatTicks) * initialBeatTicks);
+        long tick = Math.addExact(barStart,
+                ((startTick - barStart) / initialBeatTicks) * initialBeatTicks);
         while (tick < endTick) {
             var signature = signatures.signatureAt(tick);
             long beatTicks = com.danikcely.mrs.core.time.MusicalTime.ticksPerBeat(signature.denominator());
             long barStart = signatures.barStartTickAt(tick);
-            int beatInBar = (int) ((tick - barStart) / beatTicks);
+            beatInBar = (int) ((tick - barStart) / beatTicks);
             if (tick >= startTick) {
                 double seconds = tempo.secondsBetween(0, tick);
                 double framePosition = seconds * sampleRate;
