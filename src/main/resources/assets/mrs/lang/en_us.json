@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Mixer",
   "ui.mrs.mixer.breadcrumb": "MRS  /  MIXER",
   "ui.mrs.mixer.add_channel": "+ ADD CHANNEL",
-  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE",
+  "ui.mrs.mixer.help": "CHANNEL: CLICK NAME • VOL/PAN: CLICK BAR • EFFECT: CLICK CHIP • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K GATE HYST / DE-ESSER RELEASE • B BYPASS • X REMOVE • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "MUTE",
   "ui.mrs.mixer.muted": "MUTED",
@@ -260,5 +260,10 @@
   "ui.mrs.mixer.effect.gate": "Noise gate",
   "ui.mrs.mixer.effect.bit_crusher": "Bitcrusher",
   "ui.mrs.mixer.effect.saturation": "Saturation",
-  "ui.mrs.mixer.effect.de_esser": "De-esser"
+  "ui.mrs.mixer.effect.de_esser": "De-esser",
+  "ui.mrs.mixer.vocal_chain": "VOCAL CHAIN [V]",
+  "ui.mrs.mixer.status.vocal_chain_select": "Select an insert channel first",
+  "ui.mrs.mixer.status.vocal_chain_insert_only": "The vocal chain can only be applied to insert channels",
+  "ui.mrs.mixer.status.vocal_chain_exists": "Vocal starter chain is already present",
+  "ui.mrs.mixer.status.vocal_chain_added": "Added %s vocal effects • existing effects preserved"
 }

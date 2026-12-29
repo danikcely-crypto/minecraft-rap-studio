@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Микшер",
   "ui.mrs.mixer.breadcrumb": "MRS  /  МИКШЕР",
   "ui.mrs.mixer.add_channel": "+ ДОРОЖКА",
-  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ",
+  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "ЗАГЛУШИТЬ",
   "ui.mrs.mixer.muted": "ЗАГЛУШЕН",
@@ -260,5 +260,10 @@
   "ui.mrs.mixer.effect.gate": "Шумовой гейт",
   "ui.mrs.mixer.effect.bit_crusher": "Биткрашер",
   "ui.mrs.mixer.effect.saturation": "Сатурация",
-  "ui.mrs.mixer.effect.de_esser": "Де-эссер"
+  "ui.mrs.mixer.effect.de_esser": "Де-эссер",
+  "ui.mrs.mixer.vocal_chain": "ВОКАЛЬНАЯ ЦЕПЬ [V]",
+  "ui.mrs.mixer.status.vocal_chain_select": "Сначала выбери канал Insert",
+  "ui.mrs.mixer.status.vocal_chain_insert_only": "Вокальную цепочку можно применить только к Insert-каналу",
+  "ui.mrs.mixer.status.vocal_chain_exists": "Стартовая вокальная цепочка уже есть",
+  "ui.mrs.mixer.status.vocal_chain_added": "Добавлено вокальных эффектов: %s • существующие эффекты сохранены"
 }
