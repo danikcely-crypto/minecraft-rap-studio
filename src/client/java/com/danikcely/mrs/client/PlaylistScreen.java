@@ -1189,7 +1189,7 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
-        if ((modifiers & 3) == 3 && key == 259) {
+        if ((modifiers & 5) == 5 && key == 259) {
             if (compRegions.isEmpty()) {
                 status = Component.translatable("ui.mrs.playlist.status.comp_add_first").getString();
             } else {
@@ -1211,7 +1211,7 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
-        if ((modifiers & 2) != 0 && key == 74) {
+        if ((modifiers & 4) != 0 && key == 74) {
             int beforeCount = compRegions.size();
             List<VocalComping.Region> compacted = VocalComping.coalesceRegions(compRegions);
             compRegions.clear();
