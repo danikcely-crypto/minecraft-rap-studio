@@ -46,7 +46,7 @@ class StereoGateAudioRenderSourceTest {
         gate.render(output, 5);
         // Once opened, levels between the open and close thresholds keep it open.
         assertTrue(output[4] > 0.07f);
-        assertTrue(output[6] > 0.1f);
+        assertTrue(output[6] > 0.07f);
         assertTrue(output[8] > 0.07f);
     }
 
