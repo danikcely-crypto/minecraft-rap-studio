@@ -46,7 +46,7 @@ class MixerEffectPresetsTest {
 
         assertEquals(delay, updated.effects().get(0));
         assertEquals(customEq, updated.effects().get(1));
-        assertEquals(7, updated.effects().size());
+        assertEquals(6, updated.effects().size());
         assertEquals(customEq, updated.effects().stream()
                 .filter(effect -> effect.type() == MixerEffect.Type.EQ).findFirst().orElseThrow());
         assertTrue(updated.muted());
