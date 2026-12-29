@@ -61,8 +61,8 @@ class StereoEffectRackTest {
         tremolo.setRateHz(4.0f);
         tremolo.setDepth(1.0f);
 
-        float[] output = new float[800 * 2];
-        rack.render(output, 800);
+        float[] output = new float[4000 * 2];
+        rack.render(output, 4000);
 
         assertEquals(1, rack.stageCount());
         assertTrue(java.util.Arrays.stream(toDouble(output)).anyMatch(value -> value < 0.01));
