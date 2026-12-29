@@ -52,6 +52,8 @@ class MixerEffectProcessorTest {
     @Test void effectParametersAreValidatedAndWetAmountCanBeEdited() {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.delay(0.0, 0.2, 0.5));
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.reverb(1.2, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.tremolo(0.01, 0.5, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.chorus(21.0, 0.5, 0.5));
         MixerEffect effect = MixerEffect.eq(1200.0, 3.0, 0.25);
         assertEquals(0.75, effect.withWet(0.75).wet());
         assertEquals(effect.id(), effect.withEnabled(false).id());
