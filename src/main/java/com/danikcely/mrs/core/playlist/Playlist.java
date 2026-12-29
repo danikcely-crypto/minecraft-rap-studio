@@ -387,6 +387,24 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Aligns every selected clip's left edge to the earliest selected start tick. */
+    public Playlist alignStarts(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        long targetStart = clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .mapToLong(PlaylistClip::startTick).min().orElseThrow();
+        if (clips.stream().filter(clip -> clipIds.contains(clip.id()))
+                .allMatch(clip -> clip.startTick() == targetStart)) return this;
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            return new PlaylistClip(clip.id(), clip.sourceId(), targetStart, clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(),
+                    clip.fadeInTicks(), clip.fadeOutTicks());
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Moves the visible window within the source while keeping the arrangement position fixed. */
     public Playlist slipSource(UUID clipId, long sourceDeltaTicks) {
         if (sourceDeltaTicks == 0) return this;
