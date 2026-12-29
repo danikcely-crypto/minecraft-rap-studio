@@ -24,6 +24,7 @@ public final class MixerEffectProcessor {
                 case CHORUS -> processChorus(stereo, effect, sampleRate);
                 case TREMOLO -> processTremolo(stereo, effect, sampleRate);
                 case STEREO_WIDTH -> processStereoWidth(stereo, effect);
+                case AUTO_PAN -> processAutoPan(stereo, effect, sampleRate);
             }
         }
     }
@@ -118,6 +119,18 @@ public final class MixerEffectProcessor {
             int offset = frame * 2;
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * leftGain));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * rightGain));
+        }
+    }
+
+    private static void processAutoPan(float[] samples, MixerEffect effect, double sampleRate) {
+        double rate = effect.frequencyHz(), depth = effect.roomSize(), wet = effect.wet();
+        for (int frame = 0; frame < samples.length / 2; frame++) {
+            double pan = Math.sin(2.0 * Math.PI * rate * frame / sampleRate) * depth;
+            double leftGain = 1.0 - 0.5 * (pan + 1.0) * wet;
+            double rightGain = 1.0 - 0.5 * (1.0 - pan) * wet;
+            int offset = frame * 2;
+            samples[offset] = finite(samples[offset] * leftGain);
+            samples[offset + 1] = finite(samples[offset + 1] * rightGain);
         }
     }
 

@@ -64,6 +64,7 @@
   "ui.mrs.mixer.effect.chorus": "Chorus",
   "ui.mrs.mixer.effect.tremolo": "Tremolo",
   "ui.mrs.mixer.effect.stereo_width": "Stereo width",
+  "ui.mrs.mixer.effect.auto_pan": "Auto pan",
   "ui.mrs.mixer.solo": "SOLO",
   "ui.mrs.piano_roll.status_hint": "Left click: add / move   Right click: delete   Drag note edge: resize",
   "ui.mrs.piano_roll.bar": "BAR %s",

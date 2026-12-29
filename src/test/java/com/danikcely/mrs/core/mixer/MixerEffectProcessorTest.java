@@ -97,7 +97,7 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);
@@ -166,5 +166,17 @@ class MixerEffectProcessorTest {
         assertTrue(Arrays.stream(toDoubles(audio, 0)).anyMatch(value -> value > 0.05));
         assertTrue(Arrays.stream(toDoubles(audio, 0)).anyMatch(value -> value < 0.25));
         assertTrue(Arrays.stream(toDoubles(audio, 1)).anyMatch(value -> value > 0.05));
+    }
+
+    @Test void autoPanAlternatesStereoEnergyAcrossTheField() {
+        float[] audio = new float[8000 * 2];
+        Arrays.fill(audio, 1.0f);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.autoPan(1.0, 1.0, 1.0)), 8000.0);
+        assertTrue(audio[0] > 0.99f);
+        assertTrue(audio[1] > 0.99f);
+        assertTrue(audio[2000 * 2] < 0.01f);
+        assertTrue(audio[2000 * 2 + 1] > 0.99f);
+        assertTrue(audio[6000 * 2] > 0.99f);
+        assertTrue(audio[6000 * 2 + 1] < 0.01f);
     }
 }

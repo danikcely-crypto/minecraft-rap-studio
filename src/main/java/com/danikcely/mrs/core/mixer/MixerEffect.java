@@ -7,14 +7,14 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(type, "type");
         if (!Double.isFinite(wet) || wet < 0.0 || wet > 1.0)
             throw new IllegalArgumentException("Effect wet amount must be between 0 and 1.");
-        boolean modulation = type == Type.CHORUS || type == Type.TREMOLO;
+        boolean modulation = type == Type.CHORUS || type == Type.TREMOLO || type == Type.AUTO_PAN;
         double minimumRate = modulation ? 0.05 : 20.0;
         double maximumRate = modulation ? 20.0 : 20000.0;
         if (!Double.isFinite(frequencyHz) || frequencyHz < minimumRate || frequencyHz > maximumRate)
@@ -37,6 +37,11 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     /** Tremolo: modulation rate in Hz and depth in roomSize (0..1). */
     public static MixerEffect tremolo(double rateHz, double depth, double wet) {
         return new MixerEffect(UUID.randomUUID(), Type.TREMOLO, true, wet, rateHz, 0.0, 250.0, 0.25, depth);
+    }
+
+    /** Auto pan: modulation rate in Hz and depth in roomSize (0..1). */
+    public static MixerEffect autoPan(double rateHz, double depth, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.AUTO_PAN, true, wet, rateHz, 0.0, 250.0, 0.25, depth);
     }
 
     /** Stereo width: roomSize is the normalized width amount (0..1 => 0..2). */
