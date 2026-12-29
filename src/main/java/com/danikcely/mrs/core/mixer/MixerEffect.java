@@ -14,8 +14,9 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         Objects.requireNonNull(type, "type");
         if (!Double.isFinite(wet) || wet < 0.0 || wet > 1.0)
             throw new IllegalArgumentException("Effect wet amount must be between 0 and 1.");
-        if (!Double.isFinite(frequencyHz) || frequencyHz < 20.0 || frequencyHz > 20000.0)
-            throw new IllegalArgumentException("EQ frequency must be between 20 and 20000 Hz.");
+        double minimumRate = type == Type.CHORUS || type == Type.TREMOLO ? 0.05 : 20.0;
+        if (!Double.isFinite(frequencyHz) || frequencyHz < minimumRate || frequencyHz > 20000.0)
+            throw new IllegalArgumentException("Effect frequency/rate is outside its supported range.");
         if (!Double.isFinite(gainDb) || gainDb < -24.0 || gainDb > 24.0)
             throw new IllegalArgumentException("EQ gain must be between -24 and 24 dB.");
         if (!Double.isFinite(delayMs) || delayMs < 1.0 || delayMs > 2000.0)

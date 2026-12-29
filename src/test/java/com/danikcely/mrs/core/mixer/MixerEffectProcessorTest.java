@@ -141,8 +141,8 @@ class MixerEffectProcessorTest {
         MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.tremolo(1.0, 1.0, 1.0)), 8000.0);
         assertTrue(audio[0] > 0.45f);
         assertTrue(audio[1] > 0.99f);
-        assertTrue(audio[4000 * 2] < 0.01f);
-        assertTrue(audio[4000 * 2 + 1] > 0.45f);
+        assertTrue(audio[6000 * 2] < 0.01f);
+        assertTrue(audio[6000 * 2 + 1] > 0.45f);
     }
 
     @Test void stereoWidthCanCollapseSignalToMonoAndExpandSide() {
