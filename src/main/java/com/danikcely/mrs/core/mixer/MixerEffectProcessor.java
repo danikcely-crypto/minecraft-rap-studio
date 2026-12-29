@@ -28,6 +28,7 @@ public final class MixerEffectProcessor {
                 case LIMITER -> processLimiter(stereo, effect, sampleRate);
                 case DC_BLOCKER -> processDcBlocker(stereo, effect, sampleRate);
                 case COMPRESSOR -> processCompressor(stereo, effect, sampleRate);
+                case GATE -> processGate(stereo, effect, sampleRate);
             }
         }
     }
@@ -135,6 +136,35 @@ public final class MixerEffectProcessor {
             int offset = frame * 2;
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
+        }
+    }
+
+    /** Stereo-linked expander/gate with hysteresis and smoothed gain transitions. */
+    private static void processGate(float[] samples, MixerEffect effect, double sampleRate) {
+        double threshold = Math.pow(10.0, effect.gateThresholdDb() / 20.0);
+        double closeThreshold = threshold * Math.pow(10.0, -effect.gateHysteresisDb() / 20.0);
+        double floor = Math.pow(10.0, -60.0 / 20.0);
+        double attack = Math.exp(-1.0 / (sampleRate * effect.gateAttackMs() * 0.001));
+        double release = Math.exp(-1.0 / (sampleRate * effect.gateReleaseMs() * 0.001));
+        double envelope = 0.0, gain = floor;
+        boolean open = false;
+        double wet = effect.wet();
+        for (int i = 0; i < samples.length; i += 2) {
+            double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
+            double detector = Math.max(Math.abs(left), Math.abs(right));
+            double detectorCoefficient = detector > envelope ? attack : release;
+            envelope = detectorCoefficient * envelope + (1.0 - detectorCoefficient) * detector;
+            if (open) {
+                if (envelope < closeThreshold) open = false;
+            } else if (envelope >= threshold) {
+                open = true;
+            }
+            double targetGain = open ? 1.0 : floor;
+            double gainCoefficient = targetGain > gain ? attack : release;
+            gain = targetGain + gainCoefficient * (gain - targetGain);
+            samples[i] = finite(left * (1.0 - wet) + left * gain * wet);
+            samples[i + 1] = finite(right * (1.0 - wet) + right * gain * wet);
         }
     }
 

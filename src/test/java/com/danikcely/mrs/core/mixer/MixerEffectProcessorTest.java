@@ -92,6 +92,40 @@ class MixerEffectProcessorTest {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.compressor(-12.0, 4.0, 0.0, 1.0));
     }
 
+
+    @Test void gateUsesStereoLinkedDetectionHysteresisAndSmoothRelease() {
+        int frames = 4096;
+        float[] audio = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            audio[frame * 2] = 0.001f;
+            audio[frame * 2 + 1] = 0.0005f;
+        }
+        for (int frame = 1024; frame < 2048; frame++) {
+            audio[frame * 2] = 0.5f;
+            audio[frame * 2 + 1] = 0.25f;
+        }
+        MixerEffect gate = MixerEffect.gate(-30.0, 6.0, 0.1, 20.0, 1.0);
+        MixerEffectProcessor.processStereo(audio, List.of(gate), 8000.0);
+        assertTrue(Math.abs(audio[500 * 2]) < 0.00001f, "Below-threshold noise should be attenuated");
+        assertTrue(audio[1500 * 2] > 0.49f, "A loud signal should open the gate");
+        assertEquals(audio[1500 * 2] / audio[1500 * 2 + 1], 2.0f, 0.0001f,
+                "The linked detector must preserve left/right balance");
+        assertTrue(Math.abs(audio[3500 * 2]) < 0.00001f, "The gate should return to its floor after release");
+    }
+
+    @Test void gateSettingsRoundTripAndValidateTheirOwnRanges() {
+        MixerEffect gate = MixerEffect.gate(-38.0, 9.0, 12.0, 240.0, 0.8);
+        assertEquals(-38.0, gate.gateThresholdDb(), 0.0001);
+        assertEquals(9.0, gate.gateHysteresisDb(), 0.0001);
+        assertEquals(12.0, gate.gateAttackMs(), 0.0001);
+        assertEquals(240.0, gate.gateReleaseMs(), 0.0001);
+        assertEquals(-20.0, gate.withGateThresholdDb(-20.0).gateThresholdDb(), 0.0001);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.gate(-81.0, 6.0, 5.0, 120.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.gate(-42.0, 25.0, 5.0, 120.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.gate(-42.0, 6.0, 0.0, 120.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.gate(-42.0, 6.0, 5.0, 2001.0, 1.0));
+    }
+
     private static double energy(float[] samples, int firstFrame, int endFrame) {
         double sum = 0.0;
         for (int frame = firstFrame; frame < endFrame; frame++)
@@ -110,7 +144,7 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);

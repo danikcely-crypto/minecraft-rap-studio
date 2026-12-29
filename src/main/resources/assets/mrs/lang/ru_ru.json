@@ -256,5 +256,6 @@
   "ui.mrs.playlist.status.comp_region_removed": "Удалён последний регион компа (%s–%s тиков)",
   "ui.mrs.playlist.status.comp_compacted": "Объединено соседних регионов: %s; осталось: %s",
   "ui.mrs.playlist.help.comp": "ВОКАЛЬНЫЙ КОМП: 1/2 — ГРАНИЦЫ • A — ДОБАВИТЬ РЕГИОН • CTRL+BACKSPACE — УБРАТЬ ПОСЛЕДНИЙ • ALT+SHIFT+BACKSPACE — ОЧИСТИТЬ • ALT+J — ОБЪЕДИНИТЬ СОСЕДНИЕ • C — СОБРАТЬ",
-  "ui.mrs.mixer.effect.compressor": "Компрессор"
+  "ui.mrs.mixer.effect.compressor": "Компрессор",
+  "ui.mrs.mixer.effect.gate": "Шумовой гейт"
 }

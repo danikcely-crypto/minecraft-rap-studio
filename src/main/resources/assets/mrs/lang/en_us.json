@@ -256,5 +256,6 @@
   "ui.mrs.playlist.status.comp_region_removed": "Removed last comp region (%s–%s ticks)",
   "ui.mrs.playlist.status.comp_compacted": "Merged %s adjacent region(s); %s regions remain",
   "ui.mrs.playlist.help.comp": "VOCAL COMP: 1/2 SET RANGE • A QUEUE REGION • CTRL+BACKSPACE UNDO QUEUE • ALT+SHIFT+BACKSPACE CLEAR QUEUE • ALT+J MERGE TOUCHING REGIONS • C BUILD COMP",
-  "ui.mrs.mixer.effect.compressor": "Compressor"
+  "ui.mrs.mixer.effect.compressor": "Compressor",
+  "ui.mrs.mixer.effect.gate": "Noise gate"
 }

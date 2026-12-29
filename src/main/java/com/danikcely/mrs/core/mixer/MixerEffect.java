@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -74,6 +74,67 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
             throw new IllegalArgumentException("Compressor release must be between 1 and 1000 ms.");
         return new MixerEffect(UUID.randomUUID(), Type.COMPRESSOR, true, wet, 1000.0, thresholdDb,
                 releaseMs, (ratio - 1.0) / 19.0, 0.5);
+    }
+
+    /**
+     * Gate settings are packed into legacy fields so existing .mcrap files remain compatible:
+     * roomSize = threshold (-80..0 dB), feedback = hysteresis (0..24 dB),
+     * frequencyHz = log-mapped attack (0.1..200 ms), delayMs = release (1..2000 ms).
+     * The gate floor is fixed at -60 dB.
+     */
+    public static MixerEffect gate(double thresholdDb, double hysteresisDb, double attackMs, double releaseMs, double wet) {
+        validateGateSettings(thresholdDb, hysteresisDb, attackMs, releaseMs);
+        return new MixerEffect(UUID.randomUUID(), Type.GATE, true, wet,
+                encodeGateAttackMs(attackMs), 0.0, releaseMs, hysteresisDb / 24.0 * 0.95,
+                (thresholdDb + 80.0) / 80.0);
+    }
+
+    private static void validateGateSettings(double thresholdDb, double hysteresisDb, double attackMs, double releaseMs) {
+        if (!Double.isFinite(thresholdDb) || thresholdDb < -80.0 || thresholdDb > 0.0)
+            throw new IllegalArgumentException("Gate threshold must be between -80 and 0 dBFS.");
+        if (!Double.isFinite(hysteresisDb) || hysteresisDb < 0.0 || hysteresisDb > 24.0)
+            throw new IllegalArgumentException("Gate hysteresis must be between 0 and 24 dB.");
+        if (!Double.isFinite(attackMs) || attackMs < 0.1 || attackMs > 200.0)
+            throw new IllegalArgumentException("Gate attack must be between 0.1 and 200 ms.");
+        if (!Double.isFinite(releaseMs) || releaseMs < 1.0 || releaseMs > 2000.0)
+            throw new IllegalArgumentException("Gate release must be between 1 and 2000 ms.");
+    }
+
+    private static double encodeGateAttackMs(double attackMs) {
+        return 20.0 * Math.pow(1000.0, (attackMs - 0.1) / 199.9);
+    }
+
+    private void requireGate() {
+        if (type != Type.GATE) throw new IllegalStateException("Gate parameters are only available on a gate effect.");
+    }
+
+    public double gateThresholdDb() { requireGate(); return -80.0 + roomSize * 80.0; }
+    public double gateHysteresisDb() { requireGate(); return feedback / 0.95 * 24.0; }
+    public double gateAttackMs() { requireGate(); return 0.1 + Math.log(frequencyHz / 20.0) / Math.log(1000.0) * 199.9; }
+    public double gateReleaseMs() { requireGate(); return delayMs; }
+
+    public MixerEffect withGateThresholdDb(double value) {
+        requireGate();
+        validateGateSettings(value, gateHysteresisDb(), gateAttackMs(), delayMs);
+        return withRoomSize((value + 80.0) / 80.0);
+    }
+
+    public MixerEffect withGateHysteresisDb(double value) {
+        requireGate();
+        validateGateSettings(gateThresholdDb(), value, gateAttackMs(), delayMs);
+        return withFeedback(value / 24.0 * 0.95);
+    }
+
+    public MixerEffect withGateAttackMs(double value) {
+        requireGate();
+        validateGateSettings(gateThresholdDb(), gateHysteresisDb(), value, delayMs);
+        return withFrequencyHz(encodeGateAttackMs(value));
+    }
+
+    public MixerEffect withGateReleaseMs(double value) {
+        requireGate();
+        validateGateSettings(gateThresholdDb(), gateHysteresisDb(), gateAttackMs(), value);
+        return withDelayMs(value);
     }
 
     /** DC blocker: frequencyHz stores the high-pass cutoff. */
