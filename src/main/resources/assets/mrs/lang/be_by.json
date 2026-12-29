@@ -65,7 +65,7 @@
   "ui.mrs.mixer.effect.tremolo": "Трэмала",
   "ui.mrs.mixer.effect.stereo_width": "Стэрэашырыня",
   "ui.mrs.mixer.effect.auto_pan": "Аўтапанарама",
-  "ui.mrs.mixer.effect.limiter": "Пікавы лімітэр",
+  "ui.mrs.mixer.effect.limiter": "Лімітэр сапраўднага піка",
   "ui.mrs.mixer.effect.dc_blocker": "Выдаленне пастаяннай складовай",
   "ui.mrs.mixer.solo": "СОЛА",
   "ui.mrs.piano_roll.status_hint": "ЛКМ: дадаць/перамясціць ноту • ПКМ: выдаліць • Пацягні край ноты: змяніць даўжыню",

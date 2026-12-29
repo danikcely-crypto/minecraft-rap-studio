@@ -287,7 +287,7 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         return new MixerEffect(UUID.randomUUID(), Type.DC_BLOCKER, true, wet, cutoffHz, 0.0, 250.0, 0.25, 0.5);
     }
 
-    /** Sample-peak limiter: gainDb stores the output ceiling and delayMs stores release time. */
+    /** 4x-interpolated stereo-linked true-peak limiter with 1 ms offline look-ahead; gainDb stores the ceiling and delayMs stores release time. */
     public static MixerEffect limiter(double ceilingDb, double releaseMs, double wet) {
         if (!Double.isFinite(ceilingDb) || ceilingDb < -24.0 || ceilingDb > 0.0)
             throw new IllegalArgumentException("Limiter ceiling must be between -24 and 0 dBFS.");

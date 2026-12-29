@@ -65,7 +65,7 @@
   "ui.mrs.mixer.effect.tremolo": "Тремоло",
   "ui.mrs.mixer.effect.stereo_width": "Стереоширина",
   "ui.mrs.mixer.effect.auto_pan": "Автопанорама",
-  "ui.mrs.mixer.effect.limiter": "Пиковый лимитер",
+  "ui.mrs.mixer.effect.limiter": "Лимитер истинного пика",
   "ui.mrs.mixer.effect.dc_blocker": "Удаление постоянной составляющей",
   "ui.mrs.mixer.solo": "СОЛО",
   "ui.mrs.piano_roll.status_hint": "ЛКМ: добавить/переместить ноту • ПКМ: удалить • Потяни край ноты: изменить длину",

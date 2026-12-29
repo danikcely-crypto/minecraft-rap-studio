@@ -78,7 +78,7 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.TREMOLO, "TRM", 164, y);
             drawEffectChip(g, channel, MixerEffect.Type.STEREO_WIDTH, "WID", 200, y);
             drawEffectChip(g, channel, MixerEffect.Type.AUTO_PAN, "PAN", 236, y);
-            drawEffectChip(g, channel, MixerEffect.Type.LIMITER, "LIM", 272, y);
+            drawEffectChip(g, channel, MixerEffect.Type.LIMITER, "TPL", 272, y);
             drawEffectChip(g, channel, MixerEffect.Type.DC_BLOCKER, "DCK", 308, y);
             drawEffectChip(g, channel, MixerEffect.Type.COMPRESSOR, "CMP", 344, y);
             drawEffectChip(g, channel, MixerEffect.Type.GATE, "GAT", 380, y);
@@ -275,7 +275,7 @@ public final class MixerScreen extends Screen {
             case CHORUS, TREMOLO -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
             case STEREO_WIDTH -> String.format(" width %.2f", effect.roomSize() * 2.0);
             case AUTO_PAN -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
-            case LIMITER -> String.format(" ceiling %.1fdB release %.0fms", effect.gainDb(), effect.delayMs());
+            case LIMITER -> String.format(" TP ceiling %.1fdB release %.0fms", effect.gainDb(), effect.delayMs());
             case DC_BLOCKER -> String.format(" cutoff %.1fHz", effect.frequencyHz());
             case COMPRESSOR -> String.format(" threshold %.1fdB ratio %.1f:1 release %.0fms", effect.gainDb(), 1.0 + effect.feedback() * 19.0, effect.delayMs());
             case GATE -> String.format(" threshold %.1fdB hyst %.1fdB attack %.1fms release %.0fms", effect.gateThresholdDb(), effect.gateHysteresisDb(), effect.gateAttackMs(), effect.gateReleaseMs());
