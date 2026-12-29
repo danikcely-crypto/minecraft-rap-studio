@@ -524,7 +524,8 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
         List<PlaylistClip> selected = clips.stream().filter(clip -> clipIds.contains(clip.id()))
                 .sorted(Comparator.comparingLong(PlaylistClip::startTick)).toList();
         if (selected.size() < 2) return this;
-        long centerTwice = Math.addExact(selected.getFirst().startTick(), selected.getLast().endTick());
+        long centerTwice = Math.addExact(selected.getFirst().startTick(),
+                selected.stream().mapToLong(PlaylistClip::endTick).max().orElseThrow());
         var starts = new java.util.HashMap<UUID, Long>();
         for (PlaylistClip clip : selected) {
             long start = Math.floorDiv(Math.subtractExact(centerTwice, clip.lengthTicks()), 2);

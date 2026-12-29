@@ -765,15 +765,19 @@ class PlaylistTest {
         assertEquals(3, lane.clips().size());
     }
 
-    @Test void alignCentersRejectsMissingIdsAndNegativeTimelinePositions() {
+    @Test void alignCentersUsesOuterBoundsAndRejectsMissingIds() {
         var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 1000, 1, false);
-        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1500, 100, 1, false);
-        var lane = new Playlist(UUID.randomUUID(), "Negative center", List.of(first, second));
-        assertThrows(IllegalArgumentException.class,
-                () -> lane.alignCenters(java.util.Set.of(first.id(), second.id())));
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 500, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Center bounds", List.of(first, second));
+        var aligned = lane.alignCenters(java.util.Set.of(first.id(), second.id()));
+        var a = aligned.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var b = aligned.clips().stream().filter(c -> c.id().equals(second.id())).findFirst().orElseThrow();
+        assertEquals(500, a.startTick() + a.lengthTicks() / 2);
+        assertEquals(500, b.startTick() + b.lengthTicks() / 2);
         assertThrows(IllegalArgumentException.class,
                 () -> lane.alignCenters(java.util.Set.of(first.id(), UUID.randomUUID())));
     }
+
     @Test void packLeftAndRightPreserveClipPropertiesAndOuterAnchors() {
         var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 0.7, true, 20, 10, 15);
         var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1.2, false, 30, 5, 25);
