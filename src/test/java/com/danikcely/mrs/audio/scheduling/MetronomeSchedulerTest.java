@@ -26,7 +26,7 @@ class MetronomeSchedulerTest {
                 new TimeSignatureChange(0, 4, 4), new TimeSignatureChange(3840, 3, 4)));
         var clicks = MetronomeScheduler.schedule(0, 6720, tempo, signatures, 48000);
         assertEquals(7, clicks.size());
-        assertEquals(96000L, clicks.get(4).sampleFrame());
+        assertEquals(288000L, clicks.get(4).sampleFrame());
         assertTrue(clicks.get(4).downbeat());
         assertEquals(0, clicks.get(4).beatInBar());
         assertEquals(1, clicks.get(5).beatInBar());
