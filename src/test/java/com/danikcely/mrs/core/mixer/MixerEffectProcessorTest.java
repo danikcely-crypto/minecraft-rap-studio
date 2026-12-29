@@ -69,6 +69,8 @@ class MixerEffectProcessorTest {
         assertEquals(0.55, changed.feedback());
         assertEquals(0.7, changed.wet());
         assertThrows(IllegalArgumentException.class, () -> original.withFeedback(1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.tremolo(4.0, 0.5, 0.5)
+                .withFrequencyHz(20.1));
     }
     @Test void rejectsInvalidSampleRateAndOddStereoBuffers() {
         assertThrows(IllegalArgumentException.class,
@@ -94,7 +96,8 @@ class MixerEffectProcessorTest {
         float[] original = {0.2f, -0.3f, 0.4f, -0.5f, 0.6f, -0.7f};
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
-                MixerEffect.reverb(0.7, 0))) {
+                MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);
