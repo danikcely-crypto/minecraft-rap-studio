@@ -1,0 +1,50 @@
+package com.danikcely.mrs.audio;
+
+import com.danikcely.mrs.audio.api.AudioRenderSource;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class StereoEffectRackTest {
+    @Test
+    void appliesStagesInInsertionOrderAndPreservesSourceCompletion() {
+        float[] input = {0.25f, 0.5f, -0.25f, -0.5f};
+        AudioRenderSource source = new AudioRenderSource() {
+            @Override public void render(float[] output, int frames) {
+                System.arraycopy(input, 0, output, 0, frames * 2);
+            }
+            @Override public boolean isFinished() { return true; }
+        };
+        StereoEffectRack rack = new StereoEffectRack(source);
+        StereoWidthAudioRenderSource width = rack.addStereoWidth();
+        width.setWidth(0.0f);
+        StereoBitCrusherAudioRenderSource crusher = rack.addBitCrusher();
+        crusher.setMix(0.0f);
+
+        float[] output = new float[4];
+        rack.render(output, 2);
+
+        assertEquals(2, rack.stageCount());
+        assertEquals(0.375f, output[0], 1.0e-6f);
+        assertEquals(0.375f, output[1], 1.0e-6f);
+        assertEquals(-0.375f, output[2], 1.0e-6f);
+        assertEquals(-0.375f, output[3], 1.0e-6f);
+        assertTrue(rack.isFinished());
+    }
+
+    @Test
+    void emptyRackPassesAudioThrough() {
+        StereoEffectRack rack = new StereoEffectRack((output, frames) -> {
+            output[0] = 0.2f;
+            output[1] = -0.4f;
+        });
+        float[] output = new float[2];
+        rack.render(output, 1);
+        assertArrayEquals(new float[]{0.2f, -0.4f}, output);
+        assertEquals(0, rack.stageCount());
+    }
+
+    @Test
+    void validatesSource() {
+        assertThrows(NullPointerException.class, () -> new StereoEffectRack(null));
+    }
+}
