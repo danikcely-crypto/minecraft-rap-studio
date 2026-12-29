@@ -353,6 +353,18 @@ class MixerGraphProcessorTest {
         assertTrue(java.util.Arrays.stream(toDoubles(output, 0)).anyMatch(value -> value < 0.5));
     }
 
+    @Test void dcBlockerRunsOnTheMasterBusInTheMixerGraph() {
+        UUID masterId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.dcBlocker(20.0, 1.0));
+        float[] input = new float[44100 * 2];
+        java.util.Arrays.fill(input, 0.25f);
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master), masterId),
+                Map.of(masterId, input), 44100.0);
+        assertTrue(Math.abs(output[output.length - 2]) < 0.0001f);
+        assertTrue(Math.abs(output[output.length - 1]) < 0.0001f);
+    }
+
     @Test void masterLimiterRunsInTheMixerGraphBeforeMasterOutput() {
         UUID masterId = UUID.randomUUID();
         MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
