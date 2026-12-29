@@ -32,8 +32,11 @@ public final class MetronomeScheduler {
         if (startTick == endTick) return List.of();
 
         List<Click> clicks = new ArrayList<>();
-        long tick = 0;
-        int beatInBar = 0;
+        long barStart = signatures.barStartTickAt(startTick);
+        var initialSignature = signatures.signatureAt(startTick);
+        long initialBeatTicks = com.danikcely.mrs.core.time.MusicalTime.ticksPerBeat(initialSignature.denominator());
+        long tick = Math.addExact(barStart,
+                ((startTick - barStart) / initialBeatTicks) * initialBeatTicks);
         while (tick < endTick) {
             var signature = signatures.signatureAt(tick);
             long beatTicks = com.danikcely.mrs.core.time.MusicalTime.ticksPerBeat(signature.denominator());
@@ -41,7 +44,10 @@ public final class MetronomeScheduler {
             beatInBar = (int) ((tick - barStart) / beatTicks);
             if (tick >= startTick) {
                 double seconds = tempo.secondsBetween(0, tick);
-                long frame = Math.round(seconds * sampleRate);
+                double framePosition = seconds * sampleRate;
+                if (!Double.isFinite(framePosition) || framePosition > Long.MAX_VALUE)
+                    throw new IllegalArgumentException("Metronome timeline exceeds supported sample-frame range.");
+                long frame = Math.round(framePosition);
                 clicks.add(new Click(tick, frame, beatInBar, beatInBar == 0));
             }
 
