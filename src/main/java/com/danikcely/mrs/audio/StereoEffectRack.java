@@ -23,7 +23,7 @@ public final class StereoEffectRack implements AudioRenderSource {
         return stage;
     }
 
-    public StereoAutoPanAudioRenderSource addAutoPan(int sampleRate) {
+    public StereoTremoloAudioRenderSource addTremolo(int sampleRate) {\n        StereoTremoloAudioRenderSource stage = new StereoTremoloAudioRenderSource(chain, sampleRate);\n        chain = stage;\n        stageCount++;\n        return stage;\n    }\n\n    public StereoAutoPanAudioRenderSource addAutoPan(int sampleRate) {
         StereoAutoPanAudioRenderSource stage = new StereoAutoPanAudioRenderSource(chain, sampleRate);
         chain = stage;
         stageCount++;
