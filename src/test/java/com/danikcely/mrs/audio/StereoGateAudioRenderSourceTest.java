@@ -36,7 +36,7 @@ class StereoGateAudioRenderSourceTest {
                 }
             }
         };
-        var gate = new StereoGateAudioRenderSource(varying, 48000);
+        var gate = new StereoGateAudioRenderSource(varying, 8000);
         gate.setThresholdDb(-18.0f);
         gate.setHysteresisDb(12.0f);
         gate.setAttackMs(0.1f);
