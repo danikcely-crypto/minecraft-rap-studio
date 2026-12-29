@@ -71,6 +71,9 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.EQ, "EQ", 28, y);
             drawEffectChip(g, channel, MixerEffect.Type.DELAY, "DLY", 56, y);
             drawEffectChip(g, channel, MixerEffect.Type.REVERB, "REV", 92, y);
+            drawEffectChip(g, channel, MixerEffect.Type.CHORUS, "CHO", 128, y);
+            drawEffectChip(g, channel, MixerEffect.Type.TREMOLO, "TRM", 164, y);
+            drawEffectChip(g, channel, MixerEffect.Type.STEREO_WIDTH, "WID", 200, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -133,6 +136,9 @@ public final class MixerScreen extends Screen {
             if (x >= 28 && x < 54) selectOrAddEffect(channel, MixerEffect.Type.EQ);
             else if (x >= 56 && x < 90) selectOrAddEffect(channel, MixerEffect.Type.DELAY);
             else if (x >= 92 && x < 124) selectOrAddEffect(channel, MixerEffect.Type.REVERB);
+            else if (x >= 128 && x < 160) selectOrAddEffect(channel, MixerEffect.Type.CHORUS);
+            else if (x >= 164 && x < 196) selectOrAddEffect(channel, MixerEffect.Type.TREMOLO);
+            else if (x >= 200 && x < 232) selectOrAddEffect(channel, MixerEffect.Type.STEREO_WIDTH);
             return true;
         }
 
@@ -199,6 +205,9 @@ public final class MixerScreen extends Screen {
                 case EQ -> MixerEffect.eq(1200.0, 3.0, 0.65);
                 case DELAY -> MixerEffect.delay(250.0, 0.35, 0.25);
                 case REVERB -> MixerEffect.reverb(0.55, 0.22);
+                case CHORUS -> MixerEffect.chorus(0.8, 0.65, 0.3);
+                case TREMOLO -> MixerEffect.tremolo(4.0, 0.5, 0.7);
+                case STEREO_WIDTH -> MixerEffect.stereoWidth(0.5, 1.0);
             };
             apply(mixer().replaceChannel(channel.withEffect(effect)));
             status = describeEffect(effect);
@@ -229,6 +238,8 @@ public final class MixerScreen extends Screen {
             case EQ -> String.format(" %.0fHz %+.1fdB", effect.frequencyHz(), effect.gainDb());
             case DELAY -> String.format(" %.0fms fb %.2f", effect.delayMs(), effect.feedback());
             case REVERB -> String.format(" room %.2f", effect.roomSize());
+            case CHORUS, TREMOLO -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
+            case STEREO_WIDTH -> String.format(" width %.2f", effect.roomSize() * 2.0);
         };
         return effect.type().name() + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
                 + (effect.enabled() ? " ON" : " BYPASSED");
@@ -245,12 +256,15 @@ public final class MixerScreen extends Screen {
                 case EQ -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "frequency adjusted");
                 case DELAY -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(2000.0, value.delayMs() + direction * 10.0))), "time adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "room size adjusted");
+                case CHORUS, TREMOLO -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(0.05, Math.min(12.0, value.frequencyHz() + direction * 0.1))), "rate adjusted");
+                case STEREO_WIDTH -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "width adjusted");
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
                 case EQ -> { double gain = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction)); updateSelectedEffect(value -> value.withGainDb(gain), "gain " + String.format("%+.0f dB", gain)); }
                 case DELAY -> updateSelectedEffect(value -> value.withFeedback(Math.max(0.0, Math.min(0.95, value.feedback() + direction * 0.05))), "feedback adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withWet(Math.max(0.0, Math.min(1.0, value.wet() + direction * 0.05))), "wet adjusted");
+                case CHORUS, TREMOLO, STEREO_WIDTH -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "depth/width adjusted");
             }
         }
     }

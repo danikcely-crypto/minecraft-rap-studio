@@ -21,6 +21,9 @@ public final class MixerEffectProcessor {
                 case EQ -> processEq(stereo, effect, sampleRate);
                 case DELAY -> processDelay(stereo, effect, sampleRate);
                 case REVERB -> processReverb(stereo, effect, sampleRate);
+                case CHORUS -> processChorus(stereo, effect, sampleRate);
+                case TREMOLO -> processTremolo(stereo, effect, sampleRate);
+                case STEREO_WIDTH -> processStereoWidth(stereo, effect);
             }
         }
     }
@@ -104,6 +107,60 @@ public final class MixerEffectProcessor {
             samples[offset] = finite(left * (1.0 - wet) + wetLeft * wet);
             samples[offset + 1] = finite(right * (1.0 - wet) + wetRight * wet);
         }
+    }
+
+    private static void processTremolo(float[] samples, MixerEffect effect, double sampleRate) {
+        double rate = effect.frequencyHz(), depth = effect.roomSize(), wet = effect.wet();
+        for (int frame = 0; frame < samples.length / 2; frame++) {
+            double phase = 2.0 * Math.PI * rate * frame / sampleRate;
+            double leftGain = 1.0 - depth * 0.5 * (1.0 - Math.sin(phase));
+            double rightGain = 1.0 - depth * 0.5 * (1.0 - Math.sin(phase + Math.PI * 0.5));
+            int offset = frame * 2;
+            samples[offset] = finite(samples[offset] * (1.0 - wet + wet * leftGain));
+            samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * rightGain));
+        }
+    }
+
+    private static void processStereoWidth(float[] samples, MixerEffect effect) {
+        double width = effect.roomSize() * 2.0, wet = effect.wet();
+        for (int i = 0; i < samples.length; i += 2) {
+            double left = samples[i], right = samples[i + 1];
+            double mid = (left + right) * 0.5;
+            double side = (left - right) * 0.5 * width;
+            samples[i] = finite(left * (1.0 - wet) + (mid + side) * wet);
+            samples[i + 1] = finite(right * (1.0 - wet) + (mid - side) * wet);
+        }
+    }
+
+    private static void processChorus(float[] samples, MixerEffect effect, double sampleRate) {
+        int frames = samples.length / 2;
+        if (frames == 0) return;
+        int capacity = Math.max(2, (int) Math.ceil(sampleRate * 0.032));
+        float[] leftDelay = new float[capacity], rightDelay = new float[capacity];
+        double rate = effect.frequencyHz(), depth = effect.roomSize(), wet = effect.wet();
+        int cursor = 0;
+        for (int frame = 0; frame < frames; frame++) {
+            int offset = frame * 2;
+            float inputLeft = samples[offset], inputRight = samples[offset + 1];
+            double phase = 2.0 * Math.PI * rate * frame / sampleRate;
+            double leftFrames = Math.max(1.0, (12.0 + 8.0 * depth * Math.sin(phase)) * sampleRate / 1000.0);
+            double rightFrames = Math.max(1.0, (12.0 + 8.0 * depth * Math.sin(phase + Math.PI * 0.5)) * sampleRate / 1000.0);
+            float delayedLeft = interpolate(leftDelay, cursor, leftFrames);
+            float delayedRight = interpolate(rightDelay, cursor, rightFrames);
+            leftDelay[cursor] = inputLeft;
+            rightDelay[cursor] = inputRight;
+            samples[offset] = finite(inputLeft * (1.0 - wet) + delayedLeft * wet);
+            samples[offset + 1] = finite(inputRight * (1.0 - wet) + delayedRight * wet);
+            if (++cursor == capacity) cursor = 0;
+        }
+    }
+
+    private static float interpolate(float[] delay, int writeIndex, double delayFrames) {
+        double read = writeIndex - delayFrames;
+        while (read < 0.0) read += delay.length;
+        int first = (int) read, second = first + 1 == delay.length ? 0 : first + 1;
+        double fraction = read - first;
+        return (float) (delay[first] * (1.0 - fraction) + delay[second] * fraction);
     }
 
     private static float finite(double value) {

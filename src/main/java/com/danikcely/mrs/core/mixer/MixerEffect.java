@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -24,6 +24,21 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
             throw new IllegalArgumentException("Delay feedback must be between 0 and 0.95.");
         if (!Double.isFinite(roomSize) || roomSize < 0.0 || roomSize > 1.0)
             throw new IllegalArgumentException("Reverb room size must be between 0 and 1.");
+    }
+
+    /** Chorus: modulation rate in Hz and depth in roomSize (0..1). */
+    public static MixerEffect chorus(double rateHz, double depth, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.CHORUS, true, wet, rateHz, 0.0, 18.0, 0.25, depth);
+    }
+
+    /** Tremolo: modulation rate in Hz and depth in roomSize (0..1). */
+    public static MixerEffect tremolo(double rateHz, double depth, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.TREMOLO, true, wet, rateHz, 0.0, 250.0, 0.25, depth);
+    }
+
+    /** Stereo width: roomSize is the normalized width amount (0..1 => 0..2). */
+    public static MixerEffect stereoWidth(double width, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.STEREO_WIDTH, true, wet, 1000.0, 0.0, 250.0, 0.25, width);
     }
 
     public static MixerEffect eq(double frequencyHz, double gainDb, double wet) {

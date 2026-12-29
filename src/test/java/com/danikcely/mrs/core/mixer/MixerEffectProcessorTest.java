@@ -133,4 +133,33 @@ class MixerEffectProcessorTest {
         assertEquals(0.25f, audio[80 * 2], 0.0001f);
     }
 
+
+    @Test void tremoloModulatesStereoSignalWithQuarterCycleOffset() {
+        int frames = 8000;
+        float[] audio = new float[frames * 2];
+        Arrays.fill(audio, 1.0f);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.tremolo(1.0, 1.0, 1.0)), 8000.0);
+        assertTrue(audio[0] > 0.45f);
+        assertTrue(audio[1] > 0.99f);
+        assertTrue(audio[4000 * 2] < 0.01f);
+        assertTrue(audio[4000 * 2 + 1] > 0.45f);
+    }
+
+    @Test void stereoWidthCanCollapseSignalToMonoAndExpandSide() {
+        float[] mono = {1.0f, -1.0f, 0.5f, 0.5f};
+        MixerEffectProcessor.processStereo(mono, List.of(MixerEffect.stereoWidth(0.0, 1.0)), 44100.0);
+        assertArrayEquals(new float[]{0.0f, 0.0f, 0.5f, 0.5f}, mono, 0.0001f);
+        float[] wide = {1.0f, -1.0f};
+        MixerEffectProcessor.processStereo(wide, List.of(MixerEffect.stereoWidth(1.0, 1.0)), 44100.0);
+        assertArrayEquals(new float[]{2.0f, -2.0f}, wide, 0.0001f);
+    }
+
+    @Test void chorusCreatesAModulatedWetSignal() {
+        float[] audio = new float[4096 * 2];
+        Arrays.fill(audio, 0.25f);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.chorus(0.8, 0.8, 0.8)), 8000.0);
+        assertTrue(Arrays.stream(toDoubles(audio, 0)).anyMatch(value -> value > 0.05));
+        assertTrue(Arrays.stream(toDoubles(audio, 0)).anyMatch(value -> value < 0.25));
+        assertTrue(Arrays.stream(toDoubles(audio, 1)).anyMatch(value -> value > 0.05));
+    }
 }
