@@ -808,6 +808,49 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 7) == 7 && selectedClips.size() > 0
+                && (key == 49 || key == 50 || key == 51)) {
+            double gain = key == 49 ? 0.5 : key == 50 ? 1.0 : 1.5;
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedGain(Set.copyOf(selectedClips), gain);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Set selected clip gain", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_gain", (int) (gain * 100)).getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 73 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedFadeIn(Set.copyOf(selectedClips), snapTicks);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Set selected clip fade-in", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_fade_in").getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 79 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedFadeOut(Set.copyOf(selectedClips), snapTicks);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Set selected clip fade-out", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_fade_out").getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && key == 259 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.clearSelectedFades(Set.copyOf(selectedClips));
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Clear selected clip fades", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable("ui.mrs.playlist.status.group_fades_cleared").getString();
+            return true;
+        }
+        if ((modifiers & 7) == 7 && (key == 77 || key == 85) && !selectedClips.isEmpty()) {
+            boolean muted = key == 77;
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            Playlist updated = lane.setSelectedMuted(Set.copyOf(selectedClips), muted);
+            if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand(muted ? "Mute selected clips" : "Unmute selected clips", state, before, before.replacePlaylist(updated)));
+            status = Component.translatable(muted ? "ui.mrs.playlist.status.group_muted" : "ui.mrs.playlist.status.group_unmuted").getString();
+            return true;
+        }
         if ((modifiers & 6) == 6 && key == 86 && !selectedClips.isEmpty()) {
             DawDocument before = state.get();
             Playlist lane = before.playlist(playlistId);

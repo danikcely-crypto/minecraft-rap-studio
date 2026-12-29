@@ -233,5 +233,11 @@
   "ui.mrs.playlist.status.reversed": "Reversed selected clip arrangement order",
   "ui.mrs.playlist.status.toggled_mute": "Toggled mute for selected clips",
   "ui.mrs.playlist.status.normalized_gain": "Normalized selected clip gain",
-  "ui.mrs.playlist.status.moved_to_cursor": "Moved selected clips to edit cursor"
+  "ui.mrs.playlist.status.moved_to_cursor": "Moved selected clips to edit cursor",
+  "ui.mrs.playlist.status.group_gain": "Set selected clip gain to %s%%",
+  "ui.mrs.playlist.status.group_fade_in": "Applied snap-sized fade-in to selected clips",
+  "ui.mrs.playlist.status.group_fade_out": "Applied snap-sized fade-out to selected clips",
+  "ui.mrs.playlist.status.group_fades_cleared": "Cleared fades on selected clips",
+  "ui.mrs.playlist.status.group_muted": "Muted selected clips",
+  "ui.mrs.playlist.status.group_unmuted": "Unmuted selected clips"
 }

@@ -233,5 +233,11 @@
   "ui.mrs.playlist.status.reversed": "Порядок клипов на таймлайне обращён",
   "ui.mrs.playlist.status.toggled_mute": "Mute выбранных клипов переключён",
   "ui.mrs.playlist.status.normalized_gain": "Громкость выбранных клипов нормализована",
-  "ui.mrs.playlist.status.moved_to_cursor": "Выбранные клипы перемещены к курсору"
+  "ui.mrs.playlist.status.moved_to_cursor": "Выбранные клипы перемещены к курсору",
+  "ui.mrs.playlist.status.group_gain": "Громкость выбранных клипов: %s%%",
+  "ui.mrs.playlist.status.group_fade_in": "Установлен fade-in выбранных клипов по размеру сетки",
+  "ui.mrs.playlist.status.group_fade_out": "Установлен fade-out выбранных клипов по размеру сетки",
+  "ui.mrs.playlist.status.group_fades_cleared": "Fade выбранных клипов сброшены",
+  "ui.mrs.playlist.status.group_muted": "Выбранные клипы заглушены",
+  "ui.mrs.playlist.status.group_unmuted": "Звук выбранных клипов включён"
 }

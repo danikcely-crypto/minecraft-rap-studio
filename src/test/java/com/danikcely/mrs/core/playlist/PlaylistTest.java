@@ -848,5 +848,55 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class,
                 () -> lane.moveSelectionToTick(java.util.Set.of(a.id(), UUID.randomUUID()), 10));
     }
+    @Test void selectedGainPresetsSetAbsoluteGainAndPreserveClipState() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 300, 0.4, true, 20, 10, 20);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1.7, false, 40, 0, 0);
+        var lane = new Playlist(UUID.randomUUID(), "Gain", List.of(a,b));
+        var result = lane.setSelectedGain(java.util.Set.of(a.id(),b.id()), 1.5);
+        assertEquals(1.5, result.clips().get(0).gain(), 1e-9);
+        assertEquals(1.5, result.clips().get(1).gain(), 1e-9);
+        assertEquals(a.muted(), result.clips().get(0).muted());
+        assertEquals(a.fadeInTicks(), result.clips().get(0).fadeInTicks());
+        assertEquals(a.fadeOutTicks(), result.clips().get(0).fadeOutTicks());
+        assertSame(lane, lane.setSelectedGain(java.util.Set.of(), 1.0));
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedGain(java.util.Set.of(a.id()), 4.1));
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedGain(java.util.Set.of(UUID.randomUUID()), 1.0));
+    }
+
+    @Test void selectedFadeSettersClampOpposingFadeAndClearBoth() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 1, false, 0, 30, 30);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 200, 80, 1, false, 0, 10, 10);
+        var lane = new Playlist(UUID.randomUUID(), "Fades", List.of(a,b));
+        var fadeIn = lane.setSelectedFadeIn(java.util.Set.of(a.id(),b.id()), 75);
+        assertEquals(75, fadeIn.clips().get(0).fadeInTicks());
+        assertEquals(25, fadeIn.clips().get(0).fadeOutTicks());
+        assertEquals(75, fadeIn.clips().get(1).fadeInTicks());
+        assertEquals(5, fadeIn.clips().get(1).fadeOutTicks());
+        var fadeOut = fadeIn.setSelectedFadeOut(java.util.Set.of(a.id(),b.id()), 80);
+        assertEquals(20, fadeOut.clips().get(0).fadeInTicks());
+        assertEquals(80, fadeOut.clips().get(0).fadeOutTicks());
+        assertEquals(0, fadeOut.clips().get(1).fadeInTicks());
+        assertEquals(80, fadeOut.clips().get(1).fadeOutTicks());
+        var cleared = fadeOut.clearSelectedFades(java.util.Set.of(a.id(),b.id()));
+        assertEquals(0, cleared.clips().get(0).fadeInTicks());
+        assertEquals(0, cleared.clips().get(0).fadeOutTicks());
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedFadeIn(java.util.Set.of(a.id()), -1));
+        assertThrows(IllegalArgumentException.class, () -> lane.setSelectedFadeOut(java.util.Set.of(a.id(), UUID.randomUUID()), 10));
+    }
+
+    @Test void selectedMuteCanBeForcedOnOrOffWithoutChangingOtherClips() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 100, 1, false);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 1, true);
+        var other = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 200, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Mute group", List.of(a,b,other));
+        var muted = lane.setSelectedMuted(java.util.Set.of(a.id(),b.id()), true);
+        assertTrue(muted.clips().get(0).muted());
+        assertTrue(muted.clips().get(1).muted());
+        assertFalse(muted.clips().get(2).muted());
+        var unmuted = muted.setSelectedMuted(java.util.Set.of(a.id(),b.id()), false);
+        assertFalse(unmuted.clips().get(0).muted());
+        assertFalse(unmuted.clips().get(1).muted());
+        assertSame(lane, lane.setSelectedMuted(java.util.Set.of(), true));
+    }
 
 }

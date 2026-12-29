@@ -387,6 +387,76 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Sets the same absolute gain on every selected clip. */
+    public Playlist setSelectedGain(Set<UUID> clipIds, double gain) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (!Double.isFinite(gain) || gain < 0 || gain > 4)
+            throw new IllegalArgumentException("Clip gain must be finite and between 0 and 4.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> clipIds.contains(clip.id())
+                ? new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                gain, clip.muted(), clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks())
+                : clip).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Applies a fixed fade-in duration to selected clips, clamping the existing fade-out if needed. */
+    public Playlist setSelectedFadeIn(Set<UUID> clipIds, long ticks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (ticks < 0) throw new IllegalArgumentException("Fade duration cannot be negative.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long fadeIn = Math.min(ticks, clip.lengthTicks());
+            long fadeOut = Math.min(clip.fadeOutTicks(), clip.lengthTicks() - fadeIn);
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Applies a fixed fade-out duration to selected clips, clamping the existing fade-in if needed. */
+    public Playlist setSelectedFadeOut(Set<UUID> clipIds, long ticks) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (ticks < 0) throw new IllegalArgumentException("Fade duration cannot be negative.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> {
+            if (!clipIds.contains(clip.id())) return clip;
+            long fadeOut = Math.min(ticks, clip.lengthTicks());
+            long fadeIn = Math.min(clip.fadeInTicks(), clip.lengthTicks() - fadeOut);
+            return new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                    clip.gain(), clip.muted(), clip.sourceOffsetTicks(), fadeIn, fadeOut);
+        }).toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Clears both fade ramps from every selected clip. */
+    public Playlist clearSelectedFades(Set<UUID> clipIds) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> clipIds.contains(clip.id())
+                ? new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                clip.gain(), clip.muted(), clip.sourceOffsetTicks(), 0, 0) : clip)
+                .toList(), instrumentId, mixerChannelId);
+    }
+
+    /** Sets the mute state for every selected clip without affecting other clips. */
+    public Playlist setSelectedMuted(Set<UUID> clipIds, boolean muted) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        return new Playlist(id, name, clips.stream().map(clip -> clipIds.contains(clip.id())
+                ? new PlaylistClip(clip.id(), clip.sourceId(), clip.startTick(), clip.lengthTicks(),
+                clip.gain(), muted, clip.sourceOffsetTicks(), clip.fadeInTicks(), clip.fadeOutTicks())
+                : clip).toList(), instrumentId, mixerChannelId);
+    }
+
     /** Moves the selected group so its earliest clip begins at targetStartTick. */
     public Playlist moveSelectionToTick(Set<UUID> clipIds, long targetStartTick) {
         Objects.requireNonNull(clipIds, "clipIds");

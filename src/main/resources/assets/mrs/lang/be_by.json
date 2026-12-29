@@ -233,5 +233,11 @@
   "ui.mrs.playlist.status.reversed": "Парадак кліпаў на таймлайне адварочаны",
   "ui.mrs.playlist.status.toggled_mute": "Mute выбраных кліпаў пераключаны",
   "ui.mrs.playlist.status.normalized_gain": "Гучнасць выбраных кліпаў нармалізаваная",
-  "ui.mrs.playlist.status.moved_to_cursor": "Выбраныя кліпы перамешчаныя да курсора"
+  "ui.mrs.playlist.status.moved_to_cursor": "Выбраныя кліпы перамешчаныя да курсора",
+  "ui.mrs.playlist.status.group_gain": "Гучнасць выбраных кліпаў: %s%%",
+  "ui.mrs.playlist.status.group_fade_in": "Усталяваны fade-in выбраных кліпаў па памеры сеткі",
+  "ui.mrs.playlist.status.group_fade_out": "Усталяваны fade-out выбраных кліпаў па памеры сеткі",
+  "ui.mrs.playlist.status.group_fades_cleared": "Fade выбраных кліпаў скінутыя",
+  "ui.mrs.playlist.status.group_muted": "Выбраныя кліпы заглушаныя",
+  "ui.mrs.playlist.status.group_unmuted": "Гук выбраных кліпаў уключаны"
 }
