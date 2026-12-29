@@ -241,7 +241,8 @@ public final class MixerScreen extends Screen {
             case CHORUS, TREMOLO -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
             case STEREO_WIDTH -> String.format(" width %.2f", effect.roomSize() * 2.0);
         };
-        return effect.type().name() + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
+        return Component.translatable("ui.mrs.mixer.effect." + effect.type().name().toLowerCase(java.util.Locale.ROOT)).getString()
+                + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
                 + (effect.enabled() ? " ON" : " BYPASSED");
     }
     private void adjustSelectedEffect(int key) {
