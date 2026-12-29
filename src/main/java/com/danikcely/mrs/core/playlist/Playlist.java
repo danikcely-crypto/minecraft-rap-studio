@@ -387,6 +387,28 @@ public record Playlist(UUID id, String name, List<PlaylistClip> clips, UUID inst
     }
 
 
+    /** Moves the selected group so its earliest clip begins at targetStartTick. */
+    public Playlist moveSelectionToTick(Set<UUID> clipIds, long targetStartTick) {
+        Objects.requireNonNull(clipIds, "clipIds");
+        if (targetStartTick < 0) throw new IllegalArgumentException("Target start cannot be negative.");
+        if (clipIds.isEmpty()) return this;
+        if (!clips.stream().map(PlaylistClip::id).collect(java.util.stream.Collectors.toSet()).containsAll(clipIds))
+            throw new IllegalArgumentException("One or more selected clips were not found.");
+        long currentStart = clips.stream().filter(c -> clipIds.contains(c.id()))
+                .mapToLong(PlaylistClip::startTick).min().orElseThrow();
+        long delta = Math.subtractExact(targetStartTick, currentStart);
+        if (delta == 0) return this;
+        var starts = new java.util.HashMap<UUID, Long>();
+        for (PlaylistClip clip : clips) {
+            if (clipIds.contains(clip.id())) {
+                long next = Math.addExact(clip.startTick(), delta);
+                if (next < 0) throw new IllegalArgumentException("Group move would move a clip before timeline zero.");
+                starts.put(clip.id(), next);
+            }
+        }
+        return moveSelectedTo(starts);
+    }
+
     /** Packs selected clips from left to right, preserving their current timeline order and all media settings. */
     public Playlist packLeft(Set<UUID> clipIds) {
         Objects.requireNonNull(clipIds, "clipIds");

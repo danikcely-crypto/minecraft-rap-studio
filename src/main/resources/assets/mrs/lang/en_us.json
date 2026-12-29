@@ -232,5 +232,6 @@
   "ui.mrs.playlist.status.packed_right": "Packed selected clips right",
   "ui.mrs.playlist.status.reversed": "Reversed selected clip arrangement order",
   "ui.mrs.playlist.status.toggled_mute": "Toggled mute for selected clips",
-  "ui.mrs.playlist.status.normalized_gain": "Normalized selected clip gain"
+  "ui.mrs.playlist.status.normalized_gain": "Normalized selected clip gain",
+  "ui.mrs.playlist.status.moved_to_cursor": "Moved selected clips to edit cursor"
 }

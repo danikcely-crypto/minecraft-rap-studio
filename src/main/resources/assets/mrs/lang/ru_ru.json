@@ -232,5 +232,6 @@
   "ui.mrs.playlist.status.packed_right": "Выбранные клипы собраны вправо",
   "ui.mrs.playlist.status.reversed": "Порядок клипов на таймлайне обращён",
   "ui.mrs.playlist.status.toggled_mute": "Mute выбранных клипов переключён",
-  "ui.mrs.playlist.status.normalized_gain": "Громкость выбранных клипов нормализована"
+  "ui.mrs.playlist.status.normalized_gain": "Громкость выбранных клипов нормализована",
+  "ui.mrs.playlist.status.moved_to_cursor": "Выбранные клипы перемещены к курсору"
 }

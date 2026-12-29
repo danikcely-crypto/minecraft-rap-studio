@@ -827,5 +827,26 @@ class PlaylistTest {
         assertEquals(0.25, normalized.clips().get(2).gain(), 1e-9);
         assertThrows(IllegalArgumentException.class, () -> lane.normalizeSelectedGain(java.util.Set.of(a.id()), 5.0));
     }
+    @Test void moveSelectionToTickKeepsGroupOffsetsAndClipProperties() {
+        var a = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 100, 100, 0.7, true, 20, 10, 15);
+        var b = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 400, 200, 1.2, false, 30, 5, 25);
+        var untouched = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 900, 100, 1, false);
+        var lane = new Playlist(UUID.randomUUID(), "Move group", List.of(a,b,untouched));
+        var moved = lane.moveSelectionToTick(java.util.Set.of(a.id(),b.id()), 1000);
+        var movedA = moved.clips().stream().filter(c -> c.id().equals(a.id())).findFirst().orElseThrow();
+        var movedB = moved.clips().stream().filter(c -> c.id().equals(b.id())).findFirst().orElseThrow();
+        assertEquals(1000, movedA.startTick());
+        assertEquals(1300, movedB.startTick());
+        assertEquals(a.sourceOffsetTicks(), movedA.sourceOffsetTicks());
+        assertEquals(a.fadeInTicks(), movedA.fadeInTicks());
+        assertEquals(a.fadeOutTicks(), movedA.fadeOutTicks());
+        assertEquals(a.gain(), movedA.gain());
+        assertEquals(a.muted(), movedA.muted());
+        assertEquals(untouched, moved.clips().stream().filter(c -> c.id().equals(untouched.id())).findFirst().orElseThrow());
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.moveSelectionToTick(java.util.Set.of(a.id()), -1));
+        assertThrows(IllegalArgumentException.class,
+                () -> lane.moveSelectionToTick(java.util.Set.of(a.id(), UUID.randomUUID()), 10));
+    }
 
 }

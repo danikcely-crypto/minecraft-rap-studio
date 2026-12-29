@@ -808,6 +808,18 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 6) == 6 && key == 86 && !selectedClips.isEmpty()) {
+            DawDocument before = state.get();
+            Playlist lane = before.playlist(playlistId);
+            try {
+                Playlist updated = lane.moveSelectionToTick(Set.copyOf(selectedClips), editCursorTick);
+                if (!lane.equals(updated)) history.execute(new DawDocumentEditCommand("Move selected clips to edit cursor", state, before, before.replacePlaylist(updated)));
+                status = Component.translatable("ui.mrs.playlist.status.moved_to_cursor").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Move to cursor rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 7) == 7 && key == 80 && selectedClips.size() > 1) {
             DawDocument before = state.get();
             Playlist lane = before.playlist(playlistId);
