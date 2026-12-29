@@ -36,7 +36,7 @@ class MixerEffectPresetsTest {
         assertEquals(5, second.effects().size());
     }
 
-    @Test void vocalPresetPreservesExistingEffectsAndTheirUserSettings() {
+    @Test void vocalPresetPreservesExistingEffectsAndTheirUserSettingsAndRelativeOrder() {
         MixerEffect customEq = MixerEffect.eq(420.0, -8.0, 0.65);
         MixerEffect delay = MixerEffect.delay(320.0, 0.2, 0.15);
         MixerChannel channel = new MixerChannel(UUID.randomUUID(), "Adlibs", 0.8, -0.2,
@@ -44,11 +44,16 @@ class MixerEffectPresetsTest {
 
         MixerChannel updated = MixerEffectPresets.addVocalChain(channel);
 
-        assertEquals(delay, updated.effects().get(0));
-        assertEquals(customEq, updated.effects().get(1));
         assertEquals(6, updated.effects().size());
+        assertTrue(updated.effects().indexOf(delay) < updated.effects().indexOf(customEq),
+                "Existing effects must retain their relative order");
+        assertEquals(delay, updated.effects().stream()
+                .filter(effect -> effect.type() == MixerEffect.Type.DELAY).findFirst().orElseThrow());
         assertEquals(customEq, updated.effects().stream()
                 .filter(effect -> effect.type() == MixerEffect.Type.EQ).findFirst().orElseThrow());
+        assertEquals(List.of(MixerEffect.Type.DELAY, MixerEffect.Type.GATE, MixerEffect.Type.EQ,
+                        MixerEffect.Type.COMPRESSOR, MixerEffect.Type.DE_ESSER, MixerEffect.Type.SATURATION),
+                updated.effects().stream().map(MixerEffect::type).toList());
         assertTrue(updated.muted());
         assertEquals(channel.volume(), updated.volume());
         assertEquals(channel.pan(), updated.pan());

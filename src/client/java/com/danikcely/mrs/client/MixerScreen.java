@@ -332,13 +332,19 @@ public final class MixerScreen extends Screen {
                 double output = Math.max(-24.0, Math.min(24.0, effect.saturationOutputDb() + stepDirection));
                 updateSelectedEffect(value -> value.withSaturationOutputDb(output), "output " + String.format("%+.0fdB", output));
             } else if (effect.type() == MixerEffect.Type.BIT_CRUSHER) {
-                double output = Math.max(-24.0, Math.min(24.0, effect.gainDb() + direction));
+                double output = Math.max(-24.0, Math.min(24.0, effect.gainDb() + stepDirection));
                 updateSelectedEffect(value -> value.withBitCrusherOutputDb(output), "output " + String.format("%+.0fdB", output));
+            } else if (effect.type() == MixerEffect.Type.DE_ESSER) {
+                double threshold = Math.max(-48.0, Math.min(0.0, effect.deEsserThresholdDb() + stepDirection));
+                updateSelectedEffect(value -> value.withDeEsserThresholdDb(threshold), "threshold " + String.format("%.0fdB", threshold));
             }
         } else if (key == 74 || key == 75) {
             if (effect.type() == MixerEffect.Type.GATE) {
                 double hysteresis = Math.max(0.0, Math.min(24.0, effect.gateHysteresisDb() + (key == 75 ? 1.0 : -1.0)));
                 updateSelectedEffect(value -> value.withGateHysteresisDb(hysteresis), "hysteresis " + String.format("%.0fdB", hysteresis));
+            } else if (effect.type() == MixerEffect.Type.DE_ESSER) {
+                double release = Math.max(5.0, Math.min(500.0, effect.deEsserReleaseMs() + (key == 75 ? 10.0 : -10.0)));
+                updateSelectedEffect(value -> value.withDeEsserReleaseMs(release), "release " + String.format("%.0fms", release));
             }
         }
     }

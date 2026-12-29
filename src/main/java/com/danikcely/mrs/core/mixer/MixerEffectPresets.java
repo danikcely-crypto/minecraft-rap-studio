@@ -1,5 +1,6 @@
 package com.danikcely.mrs.core.mixer;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,19 +16,56 @@ public final class MixerEffectPresets {
      */
     public static MixerChannel addVocalChain(MixerChannel channel) {
         Objects.requireNonNull(channel, "channel");
-        MixerChannel updated = channel;
-        if (!hasType(updated, MixerEffect.Type.GATE))
-            updated = updated.withEffect(MixerEffect.gate(-48.0, 4.0, 3.0, 180.0, 1.0));
-        if (!hasType(updated, MixerEffect.Type.EQ))
-            updated = updated.withEffect(MixerEffect.eq(240.0, -2.0, 1.0));
-        if (!hasType(updated, MixerEffect.Type.COMPRESSOR))
-            updated = updated.withEffect(MixerEffect.compressor(-18.0, 3.2, 110.0, 1.0));
-        if (!hasType(updated, MixerEffect.Type.DE_ESSER))
-            updated = updated.withEffect(MixerEffect.deEsser(6500.0, -30.0, 9.0, 90.0, 1.0));
-        if (!hasType(updated, MixerEffect.Type.SATURATION))
-            updated = updated.withEffect(MixerEffect.saturation(3.0, 0.0, -1.0, 0.2));
-        return updated;
+        java.util.ArrayList<MixerEffect> ordered = new java.util.ArrayList<>(channel.effects());
+        List<StarterEffect> starter = List.of(
+                new StarterEffect(MixerEffect.Type.GATE, MixerEffect.gate(-48.0, 4.0, 3.0, 180.0, 1.0)),
+                new StarterEffect(MixerEffect.Type.EQ, MixerEffect.eq(240.0, -2.0, 1.0)),
+                new StarterEffect(MixerEffect.Type.COMPRESSOR, MixerEffect.compressor(-18.0, 3.2, 110.0, 1.0)),
+                new StarterEffect(MixerEffect.Type.DE_ESSER, MixerEffect.deEsser(6500.0, -30.0, 9.0, 90.0, 1.0)),
+                new StarterEffect(MixerEffect.Type.SATURATION, MixerEffect.saturation(3.0, 0.0, -1.0, 0.2))
+        );
+
+        boolean changed = false;
+        for (int starterIndex = 0; starterIndex < starter.size(); starterIndex++) {
+            StarterEffect candidate = starter.get(starterIndex);
+            if (hasType(ordered, candidate.type())) continue;
+
+            int insertionIndex = -1;
+            int lastEarlierStage = -1;
+            for (int i = 0; i < ordered.size(); i++) {
+                int existingRank = rank(ordered.get(i).type());
+                if (existingRank > starterIndex) {
+                    insertionIndex = i;
+                    break;
+                }
+                if (existingRank >= 0 && existingRank < starterIndex) lastEarlierStage = i;
+            }
+            if (insertionIndex < 0) {
+                insertionIndex = lastEarlierStage >= 0 ? lastEarlierStage + 1 : 0;
+            }
+            ordered.add(insertionIndex, candidate.effect());
+            changed = true;
+        }
+
+        return changed ? channel.withEffects(ordered) : channel;
     }
+
+    private static boolean hasType(List<MixerEffect> effects, MixerEffect.Type type) {
+        return effects.stream().anyMatch(effect -> effect.type() == type);
+    }
+
+    private static int rank(MixerEffect.Type type) {
+        return switch (type) {
+            case GATE -> 0;
+            case EQ -> 1;
+            case COMPRESSOR -> 2;
+            case DE_ESSER -> 3;
+            case SATURATION -> 4;
+            default -> -1;
+        };
+    }
+
+    private record StarterEffect(MixerEffect.Type type, MixerEffect effect) {}
 
     private static boolean hasType(MixerChannel channel, MixerEffect.Type type) {
         return channel.effects().stream().anyMatch(effect -> effect.type() == type);
