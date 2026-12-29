@@ -47,4 +47,31 @@ class StereoEffectRackTest {
     void validatesSource() {
         assertThrows(NullPointerException.class, () -> new StereoEffectRack(null));
     }
+
+    @Test
+    void addsTremoloAsAnOrderedRackStage() {
+        AudioRenderSource source = new AudioRenderSource() {
+            @Override public void render(float[] output, int frames) {
+                java.util.Arrays.fill(output, 0, frames * 2, 1.0f);
+            }
+            @Override public boolean isFinished() { return false; }
+        };
+        StereoEffectRack rack = new StereoEffectRack(source);
+        StereoTremoloAudioRenderSource tremolo = rack.addTremolo(8000);
+        tremolo.setRateHz(4.0f);
+        tremolo.setDepth(1.0f);
+
+        float[] output = new float[800 * 2];
+        rack.render(output, 800);
+
+        assertEquals(1, rack.stageCount());
+        assertTrue(java.util.Arrays.stream(toDouble(output)).anyMatch(value -> value < 0.01));
+        assertTrue(java.util.Arrays.stream(toDouble(output)).anyMatch(value -> value > 0.99));
+    }
+
+    private static double[] toDouble(float[] values) {
+        double[] converted = new double[values.length];
+        for (int i = 0; i < values.length; i++) converted[i] = values[i];
+        return converted;
+    }
 }
