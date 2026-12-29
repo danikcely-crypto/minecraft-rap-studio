@@ -172,8 +172,8 @@ class MixerEffectProcessorTest {
         float[] audio = new float[8000 * 2];
         Arrays.fill(audio, 1.0f);
         MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.autoPan(1.0, 1.0, 1.0)), 8000.0);
-        assertTrue(audio[0] > 0.99f);
-        assertTrue(audio[1] > 0.99f);
+        assertEquals(0.5f, audio[0], 0.0001f);
+        assertEquals(0.5f, audio[1], 0.0001f);
         assertTrue(audio[2000 * 2] < 0.01f);
         assertTrue(audio[2000 * 2 + 1] > 0.99f);
         assertTrue(audio[6000 * 2] > 0.99f);

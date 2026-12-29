@@ -261,7 +261,7 @@ public final class MixerScreen extends Screen {
                 case EQ -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.25 : 0.8)))), "frequency adjusted");
                 case DELAY -> updateSelectedEffect(value -> value.withDelayMs(Math.max(1.0, Math.min(2000.0, value.delayMs() + direction * 10.0))), "time adjusted");
                 case REVERB -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "room size adjusted");
-                case CHORUS, TREMOLO -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(0.05, Math.min(12.0, value.frequencyHz() + direction * 0.1))), "rate adjusted");
+                case CHORUS, TREMOLO, AUTO_PAN -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(0.05, Math.min(12.0, value.frequencyHz() + direction * 0.1))), "rate adjusted");
                 case STEREO_WIDTH, AUTO_PAN -> updateSelectedEffect(value -> value.withRoomSize(Math.max(0.0, Math.min(1.0, value.roomSize() + direction * 0.05))), "width/depth adjusted");
             }
         } else if (key == 44 || key == 46) {
