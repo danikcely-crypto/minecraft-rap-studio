@@ -31,6 +31,7 @@ public final class MixerEffectProcessor {
                 case GATE -> processGate(stereo, effect, sampleRate);
                 case SATURATION -> processSaturation(stereo, effect);
                 case BIT_CRUSHER -> processBitCrusher(stereo, effect);
+                case DE_ESSER -> processDeEsser(stereo, effect, sampleRate);
             }
         }
     }
@@ -312,6 +313,51 @@ public final class MixerEffectProcessor {
         int first = (int) read, second = first + 1 == delay.length ? 0 : first + 1;
         double fraction = read - first;
         return (float) (delay[first] * (1.0 - fraction) + delay[second] * fraction);
+    }
+
+    /**
+     * Stereo-linked split-band de-esser. Two cascaded low-pass poles isolate the sibilant band;
+     * only that band is attenuated, leaving the vocal body and stereo balance intact.
+     */
+    private static void processDeEsser(float[] samples, MixerEffect effect, double sampleRate) {
+        double cutoff = Math.min(effect.frequencyHz(), sampleRate * 0.4);
+        double lowPassAlpha = 1.0 - Math.exp(-2.0 * Math.PI * cutoff / sampleRate);
+        double threshold = Math.pow(10.0, effect.deEsserThresholdDb() / 20.0);
+        double release = Math.exp(-1.0 / (sampleRate * effect.deEsserReleaseMs() * 0.001));
+        double envelopeAttack = Math.exp(-1.0 / (sampleRate * 0.0005));
+        double gainAttack = Math.exp(-1.0 / (sampleRate * 0.001));
+        double maximumReduction = effect.deEsserReductionDb();
+        double wet = effect.wet(), dry = 1.0 - wet;
+        double low1Left = 0.0, low2Left = 0.0;
+        double low1Right = 0.0, low2Right = 0.0;
+        double envelope = 0.0, gain = 1.0;
+
+        for (int i = 0; i < samples.length; i += 2) {
+            double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
+
+            low1Left += lowPassAlpha * (left - low1Left);
+            low2Left += lowPassAlpha * (low1Left - low2Left);
+            low1Right += lowPassAlpha * (right - low1Right);
+            low2Right += lowPassAlpha * (low1Right - low2Right);
+            double highLeft = left - low2Left;
+            double highRight = right - low2Right;
+
+            double detector = Math.max(Math.abs(highLeft), Math.abs(highRight));
+            double envelopeCoefficient = detector > envelope ? envelopeAttack : release;
+            envelope = envelopeCoefficient * envelope + (1.0 - envelopeCoefficient) * detector;
+            double levelDb = envelope <= 1.0e-9 ? -180.0 : 20.0 * Math.log10(envelope);
+            double aboveThreshold = levelDb - effect.deEsserThresholdDb();
+            double reductionDb = maximumReduction * Math.max(0.0, Math.min(1.0, aboveThreshold / 12.0));
+            double targetGain = Math.pow(10.0, -reductionDb / 20.0);
+            double gainCoefficient = targetGain < gain ? gainAttack : release;
+            gain = targetGain + gainCoefficient * (gain - targetGain);
+
+            double processedLeft = low2Left + highLeft * gain;
+            double processedRight = low2Right + highRight * gain;
+            samples[i] = finite(left * dry + processedLeft * wet);
+            samples[i + 1] = finite(right * dry + processedRight * wet);
+        }
     }
 
     private static float finite(double value) {

@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER, DE_ESSER }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -218,6 +218,62 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
         if (!Double.isFinite(value) || value < -24.0 || value > 24.0)
             throw new IllegalArgumentException("Bit-crusher output trim must be between -24 and 24 dB.");
         return withGainDb(value);
+    }
+
+    /**
+     * Vocal de-esser: frequencyHz is the high-frequency split point (2.5–12 kHz),
+     * gainDb is maximum attenuation (0–24 dB), feedback maps threshold (-48–0 dBFS),
+     * and delayMs stores release (5–500 ms).
+     */
+    public static MixerEffect deEsser(double frequencyHz, double thresholdDb, double reductionDb,
+                                      double releaseMs, double wet) {
+        validateDeEsserSettings(frequencyHz, thresholdDb, reductionDb, releaseMs);
+        return new MixerEffect(UUID.randomUUID(), Type.DE_ESSER, true, wet, frequencyHz,
+                reductionDb, releaseMs, (thresholdDb + 48.0) / 48.0 * 0.95, 0.5);
+    }
+
+    private static void validateDeEsserSettings(double frequencyHz, double thresholdDb,
+                                                double reductionDb, double releaseMs) {
+        if (!Double.isFinite(frequencyHz) || frequencyHz < 2500.0 || frequencyHz > 12000.0)
+            throw new IllegalArgumentException("De-esser frequency must be between 2500 and 12000 Hz.");
+        if (!Double.isFinite(thresholdDb) || thresholdDb < -48.0 || thresholdDb > 0.0)
+            throw new IllegalArgumentException("De-esser threshold must be between -48 and 0 dBFS.");
+        if (!Double.isFinite(reductionDb) || reductionDb < 0.0 || reductionDb > 24.0)
+            throw new IllegalArgumentException("De-esser reduction must be between 0 and 24 dB.");
+        if (!Double.isFinite(releaseMs) || releaseMs < 5.0 || releaseMs > 500.0)
+            throw new IllegalArgumentException("De-esser release must be between 5 and 500 ms.");
+    }
+
+    private void requireDeEsser() {
+        if (type != Type.DE_ESSER) throw new IllegalStateException("Parameters require a de-esser effect.");
+    }
+
+    public double deEsserThresholdDb() { requireDeEsser(); return -48.0 + feedback / 0.95 * 48.0; }
+    public double deEsserReductionDb() { requireDeEsser(); return gainDb; }
+    public double deEsserReleaseMs() { requireDeEsser(); return delayMs; }
+
+    public MixerEffect withDeEsserFrequencyHz(double value) {
+        requireDeEsser();
+        validateDeEsserSettings(value, deEsserThresholdDb(), gainDb, delayMs);
+        return withFrequencyHz(value);
+    }
+
+    public MixerEffect withDeEsserThresholdDb(double value) {
+        requireDeEsser();
+        validateDeEsserSettings(frequencyHz, value, gainDb, delayMs);
+        return withFeedback((value + 48.0) / 48.0 * 0.95);
+    }
+
+    public MixerEffect withDeEsserReductionDb(double value) {
+        requireDeEsser();
+        validateDeEsserSettings(frequencyHz, deEsserThresholdDb(), value, delayMs);
+        return withGainDb(value);
+    }
+
+    public MixerEffect withDeEsserReleaseMs(double value) {
+        requireDeEsser();
+        validateDeEsserSettings(frequencyHz, deEsserThresholdDb(), gainDb, value);
+        return withDelayMs(value);
     }
 
     /** DC blocker: frequencyHz stores the high-pass cutoff. */

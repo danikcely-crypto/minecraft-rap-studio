@@ -81,6 +81,7 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.GATE, "GAT", 380, y);
             drawEffectChip(g, channel, MixerEffect.Type.BIT_CRUSHER, "BIT", 416, y);
             drawEffectChip(g, channel, MixerEffect.Type.SATURATION, "SAT", 452, y);
+            drawEffectChip(g, channel, MixerEffect.Type.DE_ESSER, "DSR", 488, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -153,6 +154,7 @@ public final class MixerScreen extends Screen {
             else if (x >= 380 && x < 412) selectOrAddEffect(channel, MixerEffect.Type.GATE);
             else if (x >= 416 && x < 448) selectOrAddEffect(channel, MixerEffect.Type.BIT_CRUSHER);
             else if (x >= 452 && x < 484) selectOrAddEffect(channel, MixerEffect.Type.SATURATION);
+            else if (x >= 488 && x < 520) selectOrAddEffect(channel, MixerEffect.Type.DE_ESSER);
             return true;
         }
 
@@ -229,6 +231,7 @@ public final class MixerScreen extends Screen {
                 case GATE -> MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 1.0);
                 case BIT_CRUSHER -> MixerEffect.bitCrusher(12, 2, 0.0, 1.0);
                 case SATURATION -> MixerEffect.saturation(6.0, 0.0, 0.0, 1.0);
+                case DE_ESSER -> MixerEffect.deEsser(6500.0, -30.0, 12.0, 80.0, 1.0);
             };
             apply(mixer().replaceChannel(channel.withEffect(effect)));
             status = describeEffect(effect);
@@ -268,6 +271,7 @@ public final class MixerScreen extends Screen {
             case GATE -> String.format(" threshold %.1fdB hyst %.1fdB attack %.1fms release %.0fms", effect.gateThresholdDb(), effect.gateHysteresisDb(), effect.gateAttackMs(), effect.gateReleaseMs());
             case BIT_CRUSHER -> String.format(" %dbit hold x%d output %+.1fdB", effect.bitCrusherBitDepth(), effect.bitCrusherDownsampleFactor(), effect.gainDb());
             case SATURATION -> String.format(" drive %.1fdB bias %+.2f output %+.1fdB", effect.saturationDriveDb(), effect.saturationBias(), effect.saturationOutputDb());
+            case DE_ESSER -> String.format(" freq %.0fHz threshold %.1fdB reduction %.1fdB release %.0fms", effect.frequencyHz(), effect.deEsserThresholdDb(), effect.deEsserReductionDb(), effect.deEsserReleaseMs());
         };
         return Component.translatable("ui.mrs.mixer.effect." + effect.type().name().toLowerCase(java.util.Locale.ROOT)).getString()
                 + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
@@ -293,6 +297,7 @@ public final class MixerScreen extends Screen {
                 case GATE -> updateSelectedEffect(value -> value.withGateAttackMs(Math.max(0.1, Math.min(200.0, value.gateAttackMs() + direction))), "attack adjusted");
                 case BIT_CRUSHER -> updateSelectedEffect(value -> value.withBitCrusherBitDepth(Math.max(4, Math.min(24, value.bitCrusherBitDepth() + (int) direction))), "bit depth adjusted");
                 case SATURATION -> updateSelectedEffect(value -> value.withSaturationDriveDb(Math.max(0.0, Math.min(24.0, value.saturationDriveDb() + direction))), "drive adjusted");
+                case DE_ESSER -> updateSelectedEffect(value -> value.withDeEsserFrequencyHz(Math.max(2500.0, Math.min(12000.0, value.frequencyHz() + direction * 100.0))), "split frequency adjusted");
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
@@ -306,6 +311,7 @@ public final class MixerScreen extends Screen {
                 case GATE -> updateSelectedEffect(value -> value.withGateThresholdDb(Math.max(-80.0, Math.min(0.0, value.gateThresholdDb() + direction))), "threshold adjusted");
                 case BIT_CRUSHER -> updateSelectedEffect(value -> value.withBitCrusherDownsampleFactor(Math.max(1, Math.min(64, value.bitCrusherDownsampleFactor() + (int) direction))), "hold factor adjusted");
                 case SATURATION -> updateSelectedEffect(value -> value.withSaturationBias(Math.max(-0.5, Math.min(0.5, value.saturationBias() + direction * 0.05))), "bias adjusted");
+                case DE_ESSER -> updateSelectedEffect(value -> value.withDeEsserReductionDb(Math.max(0.0, Math.min(24.0, value.deEsserReductionDb() + direction))), "reduction adjusted");
             }
         } else if (key == 59 || key == 222) {
             double stepDirection = key == 222 ? 1.0 : -1.0;

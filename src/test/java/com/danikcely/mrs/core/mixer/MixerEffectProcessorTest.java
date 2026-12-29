@@ -174,6 +174,67 @@ class MixerEffectProcessorTest {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.saturation(6.0, 0.6, 0.0, 1.0));
     }
 
+    @Test void deEsserReducesSibilantBandButLeavesLowVocalBodyAlone() {
+        int sampleRate = 44100;
+        int frames = sampleRate;
+        float[] sibilance = new float[frames * 2];
+        float[] lowBody = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            double high = 0.5 * Math.sin(2.0 * Math.PI * 8000.0 * frame / sampleRate);
+            double low = 0.5 * Math.sin(2.0 * Math.PI * 200.0 * frame / sampleRate);
+            sibilance[frame * 2] = sibilance[frame * 2 + 1] = (float) high;
+            lowBody[frame * 2] = lowBody[frame * 2 + 1] = (float) low;
+        }
+        float[] originalHigh = sibilance.clone();
+        float[] originalLow = lowBody.clone();
+        MixerEffect deEsser = MixerEffect.deEsser(6500.0, -24.0, 18.0, 80.0, 1.0);
+        MixerEffectProcessor.processStereo(sibilance, List.of(deEsser), sampleRate);
+        MixerEffectProcessor.processStereo(lowBody, List.of(deEsser), sampleRate);
+
+        double beforeHigh = energy(originalHigh, frames / 2, frames);
+        double afterHigh = energy(sibilance, frames / 2, frames);
+        double beforeLow = energy(originalLow, frames / 2, frames);
+        double afterLow = energy(lowBody, frames / 2, frames);
+        assertTrue(afterHigh < beforeHigh * 0.7,
+                "Sibilant energy should be dynamically reduced above the threshold");
+        assertTrue(afterLow > beforeLow * 0.98,
+                "Low vocal fundamentals should remain effectively unchanged");
+        assertEquals(sibilance[frames * 2 - 2], sibilance[frames * 2 - 1], 0.000001f);
+    }
+
+    @Test void deEsserUsesStereoLinkedGainAndHonorsWetDry() {
+        int frames = 22050;
+        float[] stereo = new float[frames * 2];
+        float[] original = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float sample = (float) (0.5 * Math.sin(2.0 * Math.PI * 7500.0 * frame / 44100.0));
+            stereo[frame * 2] = original[frame * 2] = sample;
+            stereo[frame * 2 + 1] = original[frame * 2 + 1] = sample * 0.5f;
+        }
+        MixerEffectProcessor.processStereo(stereo,
+                List.of(MixerEffect.deEsser(6000.0, -30.0, 18.0, 80.0, 1.0)), 44100.0);
+        assertEquals(stereo[frames * 2 - 2] / stereo[frames * 2 - 1], 2.0f, 0.0001f,
+                "The shared detector must not shift the stereo image");
+
+        float[] untouched = original.clone();
+        MixerEffectProcessor.processStereo(untouched,
+                List.of(MixerEffect.deEsser(6000.0, -30.0, 18.0, 80.0, 0.0)), 44100.0);
+        assertArrayEquals(original, untouched, 0.000001f);
+    }
+
+    @Test void deEsserSettingsRoundTripAndRejectUnsafeRanges() {
+        MixerEffect effect = MixerEffect.deEsser(7200.0, -32.0, 9.0, 140.0, 0.8);
+        assertEquals(7200.0, effect.frequencyHz(), 0.0001);
+        assertEquals(-32.0, effect.deEsserThresholdDb(), 0.0001);
+        assertEquals(9.0, effect.deEsserReductionDb(), 0.0001);
+        assertEquals(140.0, effect.deEsserReleaseMs(), 0.0001);
+        assertEquals(8200.0, effect.withDeEsserFrequencyHz(8200.0).frequencyHz(), 0.0001);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.deEsser(2000.0, -30.0, 12.0, 80.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.deEsser(6500.0, -50.0, 12.0, 80.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.deEsser(6500.0, -30.0, 25.0, 80.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.deEsser(6500.0, -30.0, 12.0, 501.0, 1.0));
+    }
+
     private static double energy(float[] samples, int firstFrame, int endFrame) {
         double sum = 0.0;
         for (int frame = firstFrame; frame < endFrame; frame++)
@@ -192,7 +253,7 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0), MixerEffect.saturation(12.0, 0.0, 0.0, 0), MixerEffect.bitCrusher(8, 4, 0.0, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0), MixerEffect.saturation(12.0, 0.0, 0.0, 0), MixerEffect.bitCrusher(8, 4, 0.0, 0), MixerEffect.deEsser(6500.0, -30.0, 12.0, 80.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);
