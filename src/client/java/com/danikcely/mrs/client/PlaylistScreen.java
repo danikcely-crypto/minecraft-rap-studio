@@ -808,6 +808,21 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 3) == 3 && key == 259 && !selectedClips.isEmpty()) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            try {
+                Playlist afterLane = beforeLane.rippleDelete(Set.copyOf(selectedClips));
+                DawDocument before = state.get();
+                DawDocument after = before.replacePlaylist(afterLane);
+                history.execute(new DawDocumentEditCommand("Ripple delete selected Playlist clips", state, before, after));
+                selectedClips.clear();
+                activeClip = null;
+                status = "Ripple-deleted selected clips and closed timeline gaps";
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Ripple delete rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 2) != 0 && key == 74 && selectedClips.size() == 2) {
             Playlist beforeLane = state.get().playlist(playlistId);
             try {
