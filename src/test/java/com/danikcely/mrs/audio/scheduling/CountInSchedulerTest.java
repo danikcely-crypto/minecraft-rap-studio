@@ -15,7 +15,7 @@ class CountInSchedulerTest {
         assertEquals(4, plan.clicks().size());
         assertTrue(plan.clicks().getFirst().downbeat());
         assertEquals(72000, plan.clicks().getLast().sampleFrame());
-        assertEquals(24000, plan.countInFrames());
+        assertEquals(96000, plan.countInFrames());
     }
 
     @Test void clampsCountInAtTimelineZero() {
