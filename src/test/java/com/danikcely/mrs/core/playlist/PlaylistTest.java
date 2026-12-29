@@ -41,6 +41,45 @@ class PlaylistTest {
         assertThrows(IllegalArgumentException.class, () -> lane.adjustAllGain(-1.0));
     }
 
+    @Test void alignStartsMovesSelectedClipsToEarliestStartAndPreservesProperties() {
+        var first = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960,
+                0.75, true, 120, 80, 160);
+        var second = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 1440, 480,
+                1.25, false, 40, 20, 30);
+        var untouched = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 2400, 240,
+                0.5, false);
+        var lane = new Playlist(UUID.randomUUID(), "Align", List.of(first, second, untouched),
+                UUID.randomUUID(), UUID.randomUUID());
+
+        var aligned = lane.alignStarts(java.util.Set.of(first.id(), second.id()));
+        var alignedFirst = aligned.clips().stream().filter(c -> c.id().equals(first.id())).findFirst().orElseThrow();
+        var alignedSecond = aligned.clips().stream().filter(c -> c.id().equals(second.id())).findFirst().orElseThrow();
+        var retained = aligned.clips().stream().filter(c -> c.id().equals(untouched.id())).findFirst().orElseThrow();
+
+        assertEquals(480, alignedFirst.startTick());
+        assertEquals(480, alignedSecond.startTick());
+        assertEquals(first.lengthTicks(), alignedFirst.lengthTicks());
+        assertEquals(second.lengthTicks(), alignedSecond.lengthTicks());
+        assertEquals(first.sourceOffsetTicks(), alignedFirst.sourceOffsetTicks());
+        assertEquals(second.sourceOffsetTicks(), alignedSecond.sourceOffsetTicks());
+        assertEquals(first.gain(), alignedFirst.gain());
+        assertEquals(second.muted(), alignedSecond.muted());
+        assertEquals(first.fadeInTicks(), alignedFirst.fadeInTicks());
+        assertEquals(second.fadeOutTicks(), alignedSecond.fadeOutTicks());
+        assertSame(untouched, retained);
+        assertEquals(1440, second.startTick(), "Original lane remains immutable");
+        assertEquals(lane.instrumentId(), aligned.instrumentId());
+        assertEquals(lane.mixerChannelId(), aligned.mixerChannelId());
+    }
+
+    @Test void alignStartsValidatesIdsAndKeepsNoOpsImmutable() {
+        var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 480, 960, 1.0, false);
+        var lane = new Playlist(UUID.randomUUID(), "Align", List.of(clip));
+        assertSame(lane, lane.alignStarts(java.util.Set.of()));
+        assertSame(lane, lane.alignStarts(java.util.Set.of(clip.id())));
+        assertThrows(IllegalArgumentException.class, () -> lane.alignStarts(java.util.Set.of(UUID.randomUUID())));
+    }
+
     @Test void addAndMoveClip() {
         var clip = new PlaylistClip(UUID.randomUUID(), UUID.randomUUID(), 0, 960, 1.0, false);
         var playlist = new Playlist(UUID.randomUUID(), "Main", List.of()).add(clip);
