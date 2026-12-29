@@ -19,6 +19,7 @@ public final class MixerEffectProcessor {
             if (!effect.enabled() || effect.wet() == 0.0) continue;
             switch (effect.type()) {
                 case EQ -> processEq(stereo, effect, sampleRate);
+                case HIGH_PASS -> processHighPass(stereo, effect, sampleRate);
                 case DELAY -> processDelay(stereo, effect, sampleRate);
                 case REVERB -> processReverb(stereo, effect, sampleRate);
                 case CHORUS -> processChorus(stereo, effect, sampleRate);
@@ -32,6 +33,35 @@ public final class MixerEffectProcessor {
                 case SATURATION -> processSaturation(stereo, effect);
                 case BIT_CRUSHER -> processBitCrusher(stereo, effect);
                 case DE_ESSER -> processDeEsser(stereo, effect, sampleRate);
+            }
+        }
+    }
+
+    /** Two-pole Butterworth high-pass with wet/dry blend and independent channel state. */
+    private static void processHighPass(float[] samples, MixerEffect effect, double sampleRate) {
+        double cutoff = Math.min(effect.frequencyHz(), sampleRate * 0.45);
+        double omega = 2.0 * Math.PI * cutoff / sampleRate;
+        double cosine = Math.cos(omega);
+        double sine = Math.sin(omega);
+        double alpha = sine / (2.0 * (1.0 / Math.sqrt(2.0)));
+        double b0 = (1.0 + cosine) * 0.5;
+        double b1 = -(1.0 + cosine);
+        double b2 = b0;
+        double a0 = 1.0 + alpha;
+        double a1 = -2.0 * cosine;
+        double a2 = 1.0 - alpha;
+        b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+
+        double[] x1 = new double[2], x2 = new double[2], y1 = new double[2], y2 = new double[2];
+        double wet = effect.wet();
+        for (int i = 0; i < samples.length; i += 2) {
+            for (int channel = 0; channel < 2; channel++) {
+                double input = Double.isFinite(samples[i + channel]) ? samples[i + channel] : 0.0;
+                double filtered = b0 * input + b1 * x1[channel] + b2 * x2[channel]
+                        - a1 * y1[channel] - a2 * y2[channel];
+                x2[channel] = x1[channel]; x1[channel] = input;
+                y2[channel] = y1[channel]; y1[channel] = finite(filtered);
+                samples[i + channel] = finite(input * (1.0 - wet) + filtered * wet);
             }
         }
     }

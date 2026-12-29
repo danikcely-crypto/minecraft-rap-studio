@@ -248,10 +248,52 @@ class MixerEffectProcessorTest {
         return result;
     }
 
+    @Test void highPassRemovesSubsonicRumbleAndPreservesVocalBody() {
+        int sampleRate = 44100;
+        int frames = sampleRate;
+        float[] lowRumble = new float[frames * 2];
+        float[] vocalBody = new float[frames * 2];
+        float[] stereoProbe = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float low = (float) (0.6 * Math.sin(2.0 * Math.PI * 30.0 * frame / sampleRate));
+            float high = (float) (0.4 * Math.sin(2.0 * Math.PI * 1000.0 * frame / sampleRate));
+            lowRumble[frame * 2] = lowRumble[frame * 2 + 1] = low;
+            vocalBody[frame * 2] = vocalBody[frame * 2 + 1] = high;
+            stereoProbe[frame * 2] = high;
+            stereoProbe[frame * 2 + 1] = high * 0.5f;
+        }
+        float[] originalLow = lowRumble.clone();
+        float[] originalHigh = vocalBody.clone();
+        MixerEffect highPass = MixerEffect.highPass(80.0, 1.0);
+        MixerEffectProcessor.processStereo(lowRumble, List.of(highPass), sampleRate);
+        MixerEffectProcessor.processStereo(vocalBody, List.of(highPass), sampleRate);
+        MixerEffectProcessor.processStereo(stereoProbe, List.of(highPass), sampleRate);
+
+        double beforeLow = energy(originalLow, frames / 2, frames);
+        double afterLow = energy(lowRumble, frames / 2, frames);
+        double beforeHigh = energy(originalHigh, frames / 2, frames);
+        double afterHigh = energy(vocalBody, frames / 2, frames);
+        assertTrue(afterLow < beforeLow * 0.05, "A vocal high-pass should remove subsonic rumble");
+        assertTrue(afterHigh > beforeHigh * 0.95, "A moderate cutoff should preserve the vocal body");
+        int probe = frames - 16;
+        assertEquals(stereoProbe[probe * 2] / stereoProbe[probe * 2 + 1], 2.0f, 0.0001f,
+                "The filter must preserve the stereo image");
+    }
+
+    @Test void highPassHonorsWetDryAndValidatesCutoff() {
+        float[] audio = {0.25f, -0.5f, 0.75f, -1.0f};
+        float[] original = audio.clone();
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.highPass(120.0, 0.0)), 44100.0);
+        assertArrayEquals(original, audio, 0.000001f);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.highPass(Double.NaN, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.highPass(10.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.highPass(21000.0, 1.0));
+    }
+
     @Test void zeroWetAmountIsTransparentForEveryEffectType() {
         float[] original = {0.2f, -0.3f, 0.4f, -0.5f, 0.6f, -0.7f};
         for (MixerEffect effect : List.of(
-                MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
+                MixerEffect.eq(1000, 12, 0), MixerEffect.highPass(85.0, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
                 MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0), MixerEffect.compressor(-12.0, 4.0, 120.0, 0), MixerEffect.gate(-42.0, 6.0, 5.0, 120.0, 0), MixerEffect.saturation(12.0, 0.0, 0.0, 0), MixerEffect.bitCrusher(8, 4, 0.0, 0), MixerEffect.deEsser(6500.0, -30.0, 12.0, 80.0, 0))) {
             float[] audio = original.clone();

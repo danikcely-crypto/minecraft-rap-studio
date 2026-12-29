@@ -5,7 +5,7 @@ import java.util.Objects;
 
 /**
  * Idempotent starter chains for common recording workflows.
- * Existing user effects are never replaced or reordered.
+ * Existing user effects are never replaced or reordered relative to one another.
  */
 public final class MixerEffectPresets {
     private MixerEffectPresets() {}
@@ -19,6 +19,7 @@ public final class MixerEffectPresets {
         java.util.ArrayList<MixerEffect> ordered = new java.util.ArrayList<>(channel.effects());
         List<StarterEffect> starter = List.of(
                 new StarterEffect(MixerEffect.Type.GATE, MixerEffect.gate(-48.0, 4.0, 3.0, 180.0, 1.0)),
+                new StarterEffect(MixerEffect.Type.HIGH_PASS, MixerEffect.highPass(85.0, 1.0)),
                 new StarterEffect(MixerEffect.Type.EQ, MixerEffect.eq(240.0, -2.0, 1.0)),
                 new StarterEffect(MixerEffect.Type.COMPRESSOR, MixerEffect.compressor(-18.0, 3.2, 110.0, 1.0)),
                 new StarterEffect(MixerEffect.Type.DE_ESSER, MixerEffect.deEsser(6500.0, -30.0, 9.0, 90.0, 1.0)),
@@ -57,10 +58,11 @@ public final class MixerEffectPresets {
     private static int rank(MixerEffect.Type type) {
         return switch (type) {
             case GATE -> 0;
-            case EQ -> 1;
-            case COMPRESSOR -> 2;
-            case DE_ESSER -> 3;
-            case SATURATION -> 4;
+            case HIGH_PASS -> 1;
+            case EQ -> 2;
+            case COMPRESSOR -> 3;
+            case DE_ESSER -> 4;
+            case SATURATION -> 5;
             default -> -1;
         };
     }

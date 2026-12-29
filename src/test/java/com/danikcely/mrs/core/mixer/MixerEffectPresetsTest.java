@@ -13,15 +13,16 @@ class MixerEffectPresetsTest {
                 false, false, List.of());
         MixerChannel vocal = MixerEffectPresets.addVocalChain(empty);
 
-        assertEquals(List.of(MixerEffect.Type.GATE, MixerEffect.Type.EQ,
+        assertEquals(List.of(MixerEffect.Type.GATE, MixerEffect.Type.HIGH_PASS, MixerEffect.Type.EQ,
                         MixerEffect.Type.COMPRESSOR, MixerEffect.Type.DE_ESSER,
                         MixerEffect.Type.SATURATION),
                 vocal.effects().stream().map(MixerEffect::type).toList());
         assertEquals(-48.0, vocal.effects().get(0).gateThresholdDb(), 0.0001);
-        assertEquals(240.0, vocal.effects().get(1).frequencyHz(), 0.0001);
-        assertEquals(-18.0, vocal.effects().get(2).gainDb(), 0.0001);
-        assertEquals(6500.0, vocal.effects().get(3).frequencyHz(), 0.0001);
-        assertEquals(3.0, vocal.effects().get(4).saturationDriveDb(), 0.0001);
+        assertEquals(85.0, vocal.effects().get(1).frequencyHz(), 0.0001);
+        assertEquals(240.0, vocal.effects().get(2).frequencyHz(), 0.0001);
+        assertEquals(-18.0, vocal.effects().get(3).gainDb(), 0.0001);
+        assertEquals(6500.0, vocal.effects().get(4).frequencyHz(), 0.0001);
+        assertEquals(3.0, vocal.effects().get(5).saturationDriveDb(), 0.0001);
         assertEquals(empty.id(), vocal.id());
         assertEquals(empty.name(), vocal.name());
     }
@@ -33,7 +34,7 @@ class MixerEffectPresetsTest {
         MixerChannel second = MixerEffectPresets.addVocalChain(first);
 
         assertSame(first, second, "Applying the same starter chain twice should be a no-op");
-        assertEquals(5, second.effects().size());
+        assertEquals(6, second.effects().size());
     }
 
     @Test void vocalPresetPreservesExistingEffectsAndTheirUserSettingsAndRelativeOrder() {
@@ -44,14 +45,14 @@ class MixerEffectPresetsTest {
 
         MixerChannel updated = MixerEffectPresets.addVocalChain(channel);
 
-        assertEquals(6, updated.effects().size());
+        assertEquals(7, updated.effects().size());
         assertTrue(updated.effects().indexOf(delay) < updated.effects().indexOf(customEq),
                 "Existing effects must retain their relative order");
         assertEquals(delay, updated.effects().stream()
                 .filter(effect -> effect.type() == MixerEffect.Type.DELAY).findFirst().orElseThrow());
         assertEquals(customEq, updated.effects().stream()
                 .filter(effect -> effect.type() == MixerEffect.Type.EQ).findFirst().orElseThrow());
-        assertEquals(List.of(MixerEffect.Type.DELAY, MixerEffect.Type.GATE, MixerEffect.Type.EQ,
+        assertEquals(List.of(MixerEffect.Type.DELAY, MixerEffect.Type.GATE, MixerEffect.Type.HIGH_PASS, MixerEffect.Type.EQ,
                         MixerEffect.Type.COMPRESSOR, MixerEffect.Type.DE_ESSER, MixerEffect.Type.SATURATION),
                 updated.effects().stream().map(MixerEffect::type).toList());
         assertTrue(updated.muted());

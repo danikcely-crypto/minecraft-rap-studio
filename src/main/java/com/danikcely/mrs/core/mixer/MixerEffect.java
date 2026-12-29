@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER, DE_ESSER }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER, COMPRESSOR, GATE, SATURATION, BIT_CRUSHER, DE_ESSER, HIGH_PASS }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -47,6 +47,12 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     /** Stereo width: roomSize is the normalized width amount (0..1 => 0..2). */
     public static MixerEffect stereoWidth(double width, double wet) {
         return new MixerEffect(UUID.randomUUID(), Type.STEREO_WIDTH, true, wet, 1000.0, 0.0, 250.0, 0.25, width);
+    }
+
+    /** Two-pole Butterworth high-pass filter. frequencyHz stores the cutoff. */
+    public static MixerEffect highPass(double cutoffHz, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.HIGH_PASS, true, wet,
+                cutoffHz, 0.0, 250.0, 0.25, 0.5);
     }
 
     public static MixerEffect eq(double frequencyHz, double gainDb, double wet) {

@@ -85,6 +85,7 @@ public final class MixerScreen extends Screen {
             drawEffectChip(g, channel, MixerEffect.Type.BIT_CRUSHER, "BIT", 416, y);
             drawEffectChip(g, channel, MixerEffect.Type.SATURATION, "SAT", 452, y);
             drawEffectChip(g, channel, MixerEffect.Type.DE_ESSER, "DSR", 488, y);
+            drawEffectChip(g, channel, MixerEffect.Type.HIGH_PASS, "HPF", 524, y);
             g.text(font, String.format("VOL  %3.0f%%", channel.volume() * 100), LABEL_WIDTH, y + 8,
                     0xFFB8BBC5, false);
             int volumeX = LABEL_WIDTH;
@@ -162,6 +163,7 @@ public final class MixerScreen extends Screen {
             else if (x >= 416 && x < 448) selectOrAddEffect(channel, MixerEffect.Type.BIT_CRUSHER);
             else if (x >= 452 && x < 484) selectOrAddEffect(channel, MixerEffect.Type.SATURATION);
             else if (x >= 488 && x < 520) selectOrAddEffect(channel, MixerEffect.Type.DE_ESSER);
+            else if (x >= 524 && x < 556) selectOrAddEffect(channel, MixerEffect.Type.HIGH_PASS);
             return true;
         }
 
@@ -239,6 +241,7 @@ public final class MixerScreen extends Screen {
                 case BIT_CRUSHER -> MixerEffect.bitCrusher(12, 2, 0.0, 1.0);
                 case SATURATION -> MixerEffect.saturation(6.0, 0.0, 0.0, 1.0);
                 case DE_ESSER -> MixerEffect.deEsser(6500.0, -30.0, 12.0, 80.0, 1.0);
+                case HIGH_PASS -> MixerEffect.highPass(100.0, 1.0);
             };
             apply(mixer().replaceChannel(channel.withEffect(effect)));
             status = describeEffect(effect);
@@ -279,6 +282,7 @@ public final class MixerScreen extends Screen {
             case BIT_CRUSHER -> String.format(" %dbit hold x%d output %+.1fdB", effect.bitCrusherBitDepth(), effect.bitCrusherDownsampleFactor(), effect.gainDb());
             case SATURATION -> String.format(" drive %.1fdB bias %+.2f output %+.1fdB", effect.saturationDriveDb(), effect.saturationBias(), effect.saturationOutputDb());
             case DE_ESSER -> String.format(" freq %.0fHz threshold %.1fdB reduction %.1fdB release %.0fms", effect.frequencyHz(), effect.deEsserThresholdDb(), effect.deEsserReductionDb(), effect.deEsserReleaseMs());
+            case HIGH_PASS -> String.format(" cutoff %.0fHz", effect.frequencyHz());
         };
         return Component.translatable("ui.mrs.mixer.effect." + effect.type().name().toLowerCase(java.util.Locale.ROOT)).getString()
                 + parameters + " wet " + Math.round(effect.wet() * 100) + "%"
@@ -305,6 +309,7 @@ public final class MixerScreen extends Screen {
                 case BIT_CRUSHER -> updateSelectedEffect(value -> value.withBitCrusherBitDepth(Math.max(4, Math.min(24, value.bitCrusherBitDepth() + (int) direction))), "bit depth adjusted");
                 case SATURATION -> updateSelectedEffect(value -> value.withSaturationDriveDb(Math.max(0.0, Math.min(24.0, value.saturationDriveDb() + direction))), "drive adjusted");
                 case DE_ESSER -> updateSelectedEffect(value -> value.withDeEsserFrequencyHz(Math.max(2500.0, Math.min(12000.0, value.frequencyHz() + direction * 100.0))), "split frequency adjusted");
+                case HIGH_PASS -> updateSelectedEffect(value -> value.withFrequencyHz(Math.max(20.0, Math.min(20000.0, value.frequencyHz() * (direction > 0 ? 1.2 : 1.0 / 1.2)))), "cutoff adjusted");
             }
         } else if (key == 44 || key == 46) {
             switch (effect.type()) {
