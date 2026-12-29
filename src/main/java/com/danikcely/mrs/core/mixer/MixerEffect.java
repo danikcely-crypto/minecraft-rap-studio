@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER, DC_BLOCKER }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -62,6 +62,11 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     public static MixerEffect reverb(double roomSize, double wet) {
         return new MixerEffect(UUID.randomUUID(), Type.REVERB, true, wet,
                 1000.0, 0.0, 250.0, 0.25, roomSize);
+    }
+
+    /** DC blocker: frequencyHz stores the high-pass cutoff. */
+    public static MixerEffect dcBlocker(double cutoffHz, double wet) {
+        return new MixerEffect(UUID.randomUUID(), Type.DC_BLOCKER, true, wet, cutoffHz, 0.0, 250.0, 0.25, 0.5);
     }
 
     /** Sample-peak limiter: gainDb stores the output ceiling and delayMs stores release time. */

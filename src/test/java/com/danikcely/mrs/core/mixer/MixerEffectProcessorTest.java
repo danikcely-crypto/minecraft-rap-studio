@@ -97,11 +97,20 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0), MixerEffect.dcBlocker(20.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);
         }
+    }
+
+    @Test void dcBlockerRemovesSteadyDcOffsetWithoutBreakingStereoFrames() {
+        float[] audio = new float[44100 * 2];
+        java.util.Arrays.fill(audio, 0.4f);
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.dcBlocker(20.0, 1.0)), 44100.0);
+        assertTrue(Math.abs(audio[0]) > 0.39f, "The blocker starts from a zero-state transient");
+        assertTrue(Math.abs(audio[audio.length - 2]) < 0.0001f, "A constant DC offset should decay toward zero");
+        assertEquals(audio[audio.length - 2], audio[audio.length - 1], 0.000001f);
     }
 
     @Test void limiterKeepsStereoPeakBelowConfiguredCeiling() {

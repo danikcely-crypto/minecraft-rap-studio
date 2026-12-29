@@ -26,6 +26,7 @@ public final class MixerEffectProcessor {
                 case STEREO_WIDTH -> processStereoWidth(stereo, effect);
                 case AUTO_PAN -> processAutoPan(stereo, effect, sampleRate);
                 case LIMITER -> processLimiter(stereo, effect, sampleRate);
+                case DC_BLOCKER -> processDcBlocker(stereo, effect, sampleRate);
             }
         }
     }
@@ -133,6 +134,25 @@ public final class MixerEffectProcessor {
             int offset = frame * 2;
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
+        }
+    }
+
+    /** One-pole DC blocker with independent channel state. */
+    private static void processDcBlocker(float[] samples, MixerEffect effect, double sampleRate) {
+        double cutoff = Math.min(effect.frequencyHz(), sampleRate * 0.45);
+        double pole = Math.exp(-2.0 * Math.PI * cutoff / sampleRate);
+        double wet = effect.wet();
+        double previousInputLeft = 0.0, previousInputRight = 0.0;
+        double previousOutputLeft = 0.0, previousOutputRight = 0.0;
+        for (int i = 0; i < samples.length; i += 2) {
+            double inputLeft = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double inputRight = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
+            double filteredLeft = inputLeft - previousInputLeft + pole * previousOutputLeft;
+            double filteredRight = inputRight - previousInputRight + pole * previousOutputRight;
+            previousInputLeft = inputLeft; previousInputRight = inputRight;
+            previousOutputLeft = finite(filteredLeft); previousOutputRight = finite(filteredRight);
+            samples[i] = finite(inputLeft * (1.0 - wet) + filteredLeft * wet);
+            samples[i + 1] = finite(inputRight * (1.0 - wet) + filteredRight * wet);
         }
     }
 
