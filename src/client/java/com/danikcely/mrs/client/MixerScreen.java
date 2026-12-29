@@ -337,9 +337,6 @@ public final class MixerScreen extends Screen {
             if (effect.type() == MixerEffect.Type.COMPRESSOR) {
                 double ratio = Math.max(1.0, Math.min(20.0, 1.0 + effect.feedback() * 19.0 + stepDirection));
                 updateSelectedEffect(value -> value.withFeedback((ratio - 1.0) / 19.0), "ratio " + String.format("%.1f:1", ratio));
-            } else if (effect.type() == MixerEffect.Type.LOW_SHELF || effect.type() == MixerEffect.Type.HIGH_SHELF) {
-                double slope = Math.max(0.25, Math.min(1.0, effect.shelfSlope() * (qDirection > 0 ? 1.1 : 1.0 / 1.1)));
-                updateSelectedEffect(value -> value.withShelfSlope(slope), "slope " + String.format("%.2f", slope));
             } else if (effect.type() == MixerEffect.Type.GATE) {
                 double release = Math.max(1.0, Math.min(2000.0, effect.gateReleaseMs() + stepDirection * 10.0));
                 updateSelectedEffect(value -> value.withGateReleaseMs(release), "release " + String.format("%.0fms", release));
@@ -358,6 +355,9 @@ public final class MixerScreen extends Screen {
             if (effect.type() == MixerEffect.Type.EQ) {
                 double q = Math.max(0.25, Math.min(2.0, effect.eqQ() * (qDirection > 0 ? 1.15 : 1.0 / 1.15)));
                 updateSelectedEffect(value -> value.withEqQ(q), "Q " + String.format("%.2f", q));
+            } else if (effect.type() == MixerEffect.Type.LOW_SHELF || effect.type() == MixerEffect.Type.HIGH_SHELF) {
+                double slope = Math.max(0.25, Math.min(1.0, effect.shelfSlope() * (qDirection > 0 ? 1.1 : 1.0 / 1.1)));
+                updateSelectedEffect(value -> value.withShelfSlope(slope), "slope " + String.format("%.2f", slope));
             } else if (effect.type() == MixerEffect.Type.GATE) {
                 double hysteresis = Math.max(0.0, Math.min(24.0, effect.gateHysteresisDb() + qDirection));
                 updateSelectedEffect(value -> value.withGateHysteresisDb(hysteresis), "hysteresis " + String.format("%.0fdB", hysteresis));
