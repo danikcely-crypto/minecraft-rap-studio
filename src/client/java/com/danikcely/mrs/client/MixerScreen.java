@@ -269,7 +269,7 @@ public final class MixerScreen extends Screen {
     }
     private String describeEffect(MixerEffect effect) {
         String parameters = switch (effect.type()) {
-            case EQ -> String.format(" %.0fHz %+.1fdB", effect.frequencyHz(), effect.gainDb());
+            case EQ -> String.format(" %.0fHz %+.1fdB Q %.2f", effect.frequencyHz(), effect.gainDb(), effect.eqQ());
             case DELAY -> String.format(" %.0fms fb %.2f", effect.delayMs(), effect.feedback());
             case REVERB -> String.format(" room %.2f", effect.roomSize());
             case CHORUS, TREMOLO -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
@@ -344,11 +344,15 @@ public final class MixerScreen extends Screen {
                 updateSelectedEffect(value -> value.withDeEsserThresholdDb(threshold), "threshold " + String.format("%.0fdB", threshold));
             }
         } else if (key == 74 || key == 75) {
-            if (effect.type() == MixerEffect.Type.GATE) {
-                double hysteresis = Math.max(0.0, Math.min(24.0, effect.gateHysteresisDb() + (key == 75 ? 1.0 : -1.0)));
+            double qDirection = key == 75 ? 1.0 : -1.0;
+            if (effect.type() == MixerEffect.Type.EQ) {
+                double q = Math.max(0.25, Math.min(2.0, effect.eqQ() * (qDirection > 0 ? 1.15 : 1.0 / 1.15)));
+                updateSelectedEffect(value -> value.withEqQ(q), "Q " + String.format("%.2f", q));
+            } else if (effect.type() == MixerEffect.Type.GATE) {
+                double hysteresis = Math.max(0.0, Math.min(24.0, effect.gateHysteresisDb() + qDirection));
                 updateSelectedEffect(value -> value.withGateHysteresisDb(hysteresis), "hysteresis " + String.format("%.0fdB", hysteresis));
             } else if (effect.type() == MixerEffect.Type.DE_ESSER) {
-                double release = Math.max(5.0, Math.min(500.0, effect.deEsserReleaseMs() + (key == 75 ? 10.0 : -10.0)));
+                double release = Math.max(5.0, Math.min(500.0, effect.deEsserReleaseMs() + qDirection * 10.0));
                 updateSelectedEffect(value -> value.withDeEsserReleaseMs(release), "release " + String.format("%.0fms", release));
             }
         }

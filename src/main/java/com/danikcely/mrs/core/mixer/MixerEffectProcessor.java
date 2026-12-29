@@ -72,7 +72,7 @@ public final class MixerEffectProcessor {
         double omega = 2.0 * Math.PI * safeFrequency / sampleRate;
         double sin = Math.sin(omega);
         double cos = Math.cos(omega);
-        double alpha = sin / (2.0 * 0.7071067811865476);
+        double alpha = sin / (2.0 * effect.eqQ());
         double b0 = 1.0 + alpha * a;
         double b1 = -2.0 * cos;
         double b2 = 1.0 - alpha * a;

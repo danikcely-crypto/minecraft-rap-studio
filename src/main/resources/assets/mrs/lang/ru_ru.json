@@ -34,7 +34,7 @@
   "ui.mrs.mixer.title": "MRS Микшер",
   "ui.mrs.mixer.breadcrumb": "MRS  /  МИКШЕР",
   "ui.mrs.mixer.add_channel": "+ ДОРОЖКА",
-  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ • V VOCAL CHAIN",
+  "ui.mrs.mixer.help": "КАНАЛ: КЛИК ПО ИМЕНИ • VOL/PAN: КЛИК ПО ШКАЛЕ • ЭФФЕКТ: КЛИК ПО ЧИПУ • +/- WET • [ ] P1 • , . P2 • ; ' P3 • J/K Q ЭКВАЛАЙЗЕРА / HYST / RELEASE ДЕ-ЭССЕРА • B BYPASS • X УДАЛИТЬ • V VOCAL CHAIN",
   "ui.mrs.mixer.send_count": "SEND %s",
   "ui.mrs.mixer.mute": "ЗАГЛУШИТЬ",
   "ui.mrs.mixer.muted": "ЗАГЛУШЕН",

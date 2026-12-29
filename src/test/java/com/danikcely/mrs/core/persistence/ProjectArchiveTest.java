@@ -42,7 +42,7 @@ class ProjectArchiveTest {
         var original = DawDocument.empty("Mixer Beat");
         var channel = new MixerChannel(UUID.randomUUID(), "Lead", 0.75, -0.3,
                 false, true, List.of())
-                .withEffect(MixerEffect.eq(1800.0, 3.0, 0.8))
+                .withEffect(MixerEffect.eq(1800.0, 3.0, 1.35, 0.8))
                 .withEffect(MixerEffect.delay(240.0, 0.35, 0.2));
         original = original.withMixerState(original.mixerState().addChannel(channel));
         var lane = new Playlist(UUID.randomUUID(), "Lead", List.of()).withMixerChannel(channel.id());
@@ -52,6 +52,7 @@ class ProjectArchiveTest {
         var loaded = ProjectArchive.load(archive);
         assertEquals(original.mixerState(), loaded.mixerState());
         assertEquals(channel, loaded.mixerState().channel(channel.id()));
+        assertEquals(1.35, loaded.mixerState().channel(channel.id()).effects().get(0).eqQ(), 0.000001);
         assertEquals(channel.id(), loaded.playlist(lane.id()).mixerChannelId());
     }
 

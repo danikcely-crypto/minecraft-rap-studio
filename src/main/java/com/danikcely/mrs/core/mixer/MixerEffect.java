@@ -55,9 +55,44 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                 cutoffHz, 0.0, 250.0, 0.25, 0.5);
     }
 
+    /** Parametric peaking EQ. The legacy 3-argument factory keeps its original Q of 0.707. */
     public static MixerEffect eq(double frequencyHz, double gainDb, double wet) {
+        return eq(frequencyHz, gainDb, 0.7071067811865476, wet);
+    }
+
+    /**
+     * Parametric peaking EQ with a user-selectable resonance. Q is stored in the
+     * existing roomSize field using a logarithmic 0.25..2.0 mapping, so .mcrap
+     * archives retain the setting without a schema/version migration.
+     */
+    public static MixerEffect eq(double frequencyHz, double gainDb, double q, double wet) {
+        validateEqQ(q);
         return new MixerEffect(UUID.randomUUID(), Type.EQ, true, wet,
-                frequencyHz, gainDb, 250.0, 0.25, 0.5);
+                frequencyHz, gainDb, 250.0, 0.25, encodeEqQ(q));
+    }
+
+    private static void validateEqQ(double q) {
+        if (!Double.isFinite(q) || q < 0.25 || q > 2.0)
+            throw new IllegalArgumentException("EQ Q must be between 0.25 and 2.0.");
+    }
+
+    private static double encodeEqQ(double q) {
+        return Math.log(q / 0.25) / Math.log(8.0);
+    }
+
+    private void requireEq() {
+        if (type != Type.EQ) throw new IllegalStateException("Q is only available on a parametric EQ effect.");
+    }
+
+    public double eqQ() {
+        requireEq();
+        return 0.25 * Math.pow(8.0, roomSize);
+    }
+
+    public MixerEffect withEqQ(double value) {
+        requireEq();
+        validateEqQ(value);
+        return withRoomSize(encodeEqQ(value));
     }
 
     public static MixerEffect delay(double delayMs, double feedback, double wet) {

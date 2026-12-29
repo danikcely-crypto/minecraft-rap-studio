@@ -49,6 +49,41 @@ class MixerEffectProcessorTest {
         assertTrue(after > before * 1.5, "A +6 dB peaking EQ should boost a centered sine wave");
     }
 
+    @Test void parametricEqQSettingsRoundTripAndValidateTheirOwnRange() {
+        MixerEffect legacy = MixerEffect.eq(1200.0, 3.0, 0.8);
+        assertEquals(0.7071067811865476, legacy.eqQ(), 0.000001,
+                "The original EQ factory keeps its Butterworth-style default Q");
+
+        MixerEffect effect = MixerEffect.eq(2400.0, -4.0, 1.35, 0.7);
+        assertEquals(1.35, effect.eqQ(), 0.000001);
+        MixerEffect changed = effect.withEqQ(0.5);
+        assertEquals(0.5, changed.eqQ(), 0.000001);
+        assertEquals(effect.id(), changed.id(), "Editing Q must preserve effect identity");
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.eq(1000.0, 0.0, 0.2, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.eq(1000.0, 0.0, 2.1, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> effect.withEqQ(Double.NaN));
+    }
+
+    @Test void parametricEqQControlsTheWidthOfTheBoostedBand() {
+        int sampleRate = 44100;
+        int frames = sampleRate;
+        float[] broad = new float[frames * 2];
+        float[] narrow = new float[frames * 2];
+        for (int frame = 0; frame < frames; frame++) {
+            float sample = (float) Math.sin(2.0 * Math.PI * 1800.0 * frame / sampleRate);
+            broad[frame * 2] = broad[frame * 2 + 1] = sample;
+            narrow[frame * 2] = narrow[frame * 2 + 1] = sample;
+        }
+
+        MixerEffectProcessor.processStereo(broad, List.of(MixerEffect.eq(1000.0, 12.0, 0.25, 1.0)), sampleRate);
+        MixerEffectProcessor.processStereo(narrow, List.of(MixerEffect.eq(1000.0, 12.0, 2.0, 1.0)), sampleRate);
+
+        double broadEnergy = energy(broad, frames / 4, frames);
+        double narrowEnergy = energy(narrow, frames / 4, frames);
+        assertTrue(broadEnergy > narrowEnergy * 1.5,
+                "A low-Q EQ should affect a wider range around its center frequency");
+    }
+
     @Test void effectParametersAreValidatedAndWetAmountCanBeEdited() {
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.delay(0.0, 0.2, 0.5));
         assertThrows(IllegalArgumentException.class, () -> MixerEffect.reverb(1.2, 0.5));
