@@ -331,4 +331,31 @@ class MixerGraphProcessorTest {
                 "The source dry path remains while the muted return path is removed");
     }
 
+
+    @Test void newModulationAndWidthEffectsRunThroughInsertAndMasterBuses() {
+        UUID masterId = UUID.randomUUID();
+        UUID insertId = UUID.randomUUID();
+        MixerChannel master = new MixerChannel(masterId, "Master", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.stereoWidth(0.0, 1.0));
+        MixerChannel insert = new MixerChannel(insertId, "Insert", 1, 0, false, false, List.of())
+                .withEffect(MixerEffect.tremolo(2.0, 0.8, 1.0))
+                .withEffect(MixerEffect.chorus(0.8, 0.5, 0.2));
+        float[] input = new float[8000 * 2];
+        java.util.Arrays.fill(input, 0.5f);
+
+        float[] output = MixerGraphProcessor.mix(new MixerState(List.of(master, insert), masterId),
+                Map.of(insertId, input), 8000.0);
+
+        for (float sample : output) assertTrue(Float.isFinite(sample));
+        for (int frame = 0; frame < output.length / 2; frame++)
+            assertEquals(output[frame * 2], output[frame * 2 + 1], 0.0001f,
+                    "Master width at zero collapses the processed signal to mono");
+        assertTrue(java.util.Arrays.stream(toDoubles(output, 0)).anyMatch(value -> value < 0.5));
+    }
+
+    private static double[] toDoubles(float[] samples, int channel) {
+        double[] result = new double[samples.length / 2];
+        for (int frame = 0; frame < result.length; frame++) result[frame] = samples[frame * 2 + channel];
+        return result;
+    }
 }
