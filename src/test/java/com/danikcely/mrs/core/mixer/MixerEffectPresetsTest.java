@@ -1,0 +1,56 @@
+package com.danikcely.mrs.core.mixer;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MixerEffectPresetsTest {
+    @Test void addsVocalChainInSignalFlowOrderWithConservativeStartingValues() {
+        MixerChannel empty = new MixerChannel(UUID.randomUUID(), "Lead Vocal", 1.0, 0.0,
+                false, false, List.of());
+        MixerChannel vocal = MixerEffectPresets.addVocalChain(empty);
+
+        assertEquals(List.of(MixerEffect.Type.GATE, MixerEffect.Type.EQ,
+                        MixerEffect.Type.COMPRESSOR, MixerEffect.Type.DE_ESSER,
+                        MixerEffect.Type.SATURATION),
+                vocal.effects().stream().map(MixerEffect::type).toList());
+        assertEquals(-48.0, vocal.effects().get(0).gateThresholdDb(), 0.0001);
+        assertEquals(240.0, vocal.effects().get(1).frequencyHz(), 0.0001);
+        assertEquals(-18.0, vocal.effects().get(2).gainDb(), 0.0001);
+        assertEquals(6500.0, vocal.effects().get(3).frequencyHz(), 0.0001);
+        assertEquals(3.0, vocal.effects().get(4).saturationDriveDb(), 0.0001);
+        assertEquals(empty.id(), vocal.id());
+        assertEquals(empty.name(), vocal.name());
+    }
+
+    @Test void vocalPresetIsIdempotentAndDoesNotDuplicateEffects() {
+        MixerChannel empty = new MixerChannel(UUID.randomUUID(), "Double", 1.0, 0.0,
+                false, false, List.of());
+        MixerChannel first = MixerEffectPresets.addVocalChain(empty);
+        MixerChannel second = MixerEffectPresets.addVocalChain(first);
+
+        assertSame(first, second, "Applying the same starter chain twice should be a no-op");
+        assertEquals(5, second.effects().size());
+    }
+
+    @Test void vocalPresetPreservesExistingEffectsAndTheirUserSettings() {
+        MixerEffect customEq = MixerEffect.eq(420.0, -8.0, 0.65);
+        MixerEffect delay = MixerEffect.delay(320.0, 0.2, 0.15);
+        MixerChannel channel = new MixerChannel(UUID.randomUUID(), "Adlibs", 0.8, -0.2,
+                true, false, List.of()).withEffects(List.of(delay, customEq));
+
+        MixerChannel updated = MixerEffectPresets.addVocalChain(channel);
+
+        assertEquals(delay, updated.effects().get(0));
+        assertEquals(customEq, updated.effects().get(1));
+        assertEquals(7, updated.effects().size());
+        assertEquals(customEq, updated.effects().stream()
+                .filter(effect -> effect.type() == MixerEffect.Type.EQ).findFirst().orElseThrow());
+        assertTrue(updated.muted());
+        assertEquals(channel.volume(), updated.volume());
+        assertEquals(channel.pan(), updated.pan());
+    }
+}
