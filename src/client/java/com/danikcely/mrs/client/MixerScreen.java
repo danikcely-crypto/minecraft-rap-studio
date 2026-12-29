@@ -277,7 +277,7 @@ public final class MixerScreen extends Screen {
             case AUTO_PAN -> String.format(" %.1fHz depth %.2f", effect.frequencyHz(), effect.roomSize());
             case LIMITER -> String.format(" TP ceiling %.1fdB release %.0fms", effect.gainDb(), effect.delayMs());
             case DC_BLOCKER -> String.format(" cutoff %.1fHz", effect.frequencyHz());
-            case COMPRESSOR -> String.format(" threshold %.1fdB ratio %.1f:1 release %.0fms", effect.gainDb(), 1.0 + effect.feedback() * 19.0, effect.delayMs());
+            case COMPRESSOR -> String.format(" threshold %.1fdB ratio %.1f:1 attack %.1fms release %.0fms", effect.gainDb(), 1.0 + effect.feedback() * 19.0, effect.compressorAttackMs(), effect.delayMs());
             case GATE -> String.format(" threshold %.1fdB hyst %.1fdB attack %.1fms release %.0fms", effect.gateThresholdDb(), effect.gateHysteresisDb(), effect.gateAttackMs(), effect.gateReleaseMs());
             case BIT_CRUSHER -> String.format(" %dbit hold x%d output %+.1fdB", effect.bitCrusherBitDepth(), effect.bitCrusherDownsampleFactor(), effect.gainDb());
             case SATURATION -> String.format(" drive %.1fdB bias %+.2f output %+.1fdB", effect.saturationDriveDb(), effect.saturationBias(), effect.saturationOutputDb());
@@ -354,6 +354,11 @@ public final class MixerScreen extends Screen {
             } else if (effect.type() == MixerEffect.Type.DE_ESSER) {
                 double release = Math.max(5.0, Math.min(500.0, effect.deEsserReleaseMs() + qDirection * 10.0));
                 updateSelectedEffect(value -> value.withDeEsserReleaseMs(release), "release " + String.format("%.0fms", release));
+            } else if (effect.type() == MixerEffect.Type.COMPRESSOR) {
+                double attack = Math.max(0.1, Math.min(1000.0,
+                        effect.compressorAttackMs() * (qDirection > 0 ? 1.2 : 1.0 / 1.2)));
+                updateSelectedEffect(value -> value.withCompressorAttackMs(attack),
+                        "attack " + String.format("%.1fms", attack));
             }
         }
     }

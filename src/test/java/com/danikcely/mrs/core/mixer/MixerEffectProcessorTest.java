@@ -128,6 +128,35 @@ class MixerEffectProcessorTest {
     }
 
 
+    @Test void compressorAttackShapesTransientGainReductionAndPreservesLegacyDefault() {
+        MixerEffect legacy = MixerEffect.compressor(-12.0, 4.0, 100.0, 1.0);
+        assertEquals(10.0, legacy.compressorAttackMs(), 0.0001,
+                "The old compressor factory must retain its 10 ms attack");
+
+        MixerEffect fast = MixerEffect.compressor(-12.0, 4.0, 0.1, 100.0, 1.0);
+        MixerEffect slow = MixerEffect.compressor(-12.0, 4.0, 100.0, 100.0, 1.0);
+        assertEquals(0.1, fast.compressorAttackMs(), 0.0001);
+        assertEquals(100.0, slow.compressorAttackMs(), 0.0001);
+        assertEquals(fast.id(), fast.withCompressorAttackMs(25.0).id());
+        assertThrows(IllegalArgumentException.class,
+                () -> MixerEffect.compressor(-12.0, 4.0, 0.0, 100.0, 1.0));
+        assertThrows(IllegalArgumentException.class,
+                () -> MixerEffect.compressor(-12.0, 4.0, 1001.0, 100.0, 1.0));
+
+        float[] fastAudio = new float[44100 * 2];
+        float[] slowAudio = new float[44100 * 2];
+        Arrays.fill(fastAudio, 0.8f);
+        Arrays.fill(slowAudio, 0.8f);
+        MixerEffectProcessor.processStereo(fastAudio, List.of(fast), 44100.0);
+        MixerEffectProcessor.processStereo(slowAudio, List.of(slow), 44100.0);
+
+        int earlyFrame = 441; // 10 ms
+        assertTrue(fastAudio[earlyFrame * 2] < slowAudio[earlyFrame * 2] * 0.7f,
+                "A fast attack should clamp the transient earlier than a slow attack");
+        assertTrue(slowAudio[fastAudio.length - 2] < 0.5f,
+                "The slow attack should still converge to steady-state compression");
+    }
+
     @Test void gateUsesStereoLinkedDetectionHysteresisAndSmoothRelease() {
         int frames = 4096;
         float[] audio = new float[frames * 2];

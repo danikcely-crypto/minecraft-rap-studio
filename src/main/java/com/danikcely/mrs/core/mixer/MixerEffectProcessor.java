@@ -250,16 +250,19 @@ public final class MixerEffectProcessor {
     private static void processCompressor(float[] samples, MixerEffect effect, double sampleRate) {
         double threshold = Math.pow(10.0, effect.gainDb() / 20.0);
         double ratio = 1.0 + effect.feedback() * 19.0;
+        double attack = Math.exp(-1.0 / (sampleRate * effect.compressorAttackMs() * 0.001));
         double release = Math.exp(-1.0 / (sampleRate * effect.delayMs() * 0.001));
         double envelope = 0.0, gain = 1.0, wet = effect.wet();
         for (int i = 0; i < samples.length; i += 2) {
             double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
             double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
             double peak = Math.max(Math.abs(left), Math.abs(right));
-            envelope = peak >= envelope ? peak : envelope * release;
+            double envelopeCoefficient = peak >= envelope ? attack : release;
+            envelope = envelopeCoefficient * envelope + (1.0 - envelopeCoefficient) * peak;
             double target = envelope > threshold
                     ? Math.pow(threshold / Math.max(envelope, 1.0e-12), 1.0 - 1.0 / ratio) : 1.0;
-            gain = target < gain ? target : target + (gain - target) * release;
+            double gainCoefficient = target < gain ? attack : release;
+            gain = target + (gain - target) * gainCoefficient;
             samples[i] = finite(left * (1.0 - wet + wet * gain));
             samples[i + 1] = finite(right * (1.0 - wet + wet * gain));
         }

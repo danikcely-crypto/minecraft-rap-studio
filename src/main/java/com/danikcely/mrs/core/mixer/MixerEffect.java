@@ -105,16 +105,60 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                 1000.0, 0.0, 250.0, 0.25, roomSize);
     }
 
-    /** Compressor: gainDb is threshold (-24..0 dBFS), feedback encodes ratio (1..20), delayMs is release (1..1000 ms). */
+    /** Compressor with the legacy 10 ms attack; gainDb is threshold and feedback encodes ratio. */
     public static MixerEffect compressor(double thresholdDb, double ratio, double releaseMs, double wet) {
+        return compressor(thresholdDb, ratio, 10.0, releaseMs, wet);
+    }
+
+    /**
+     * Compressor with adjustable attack and release. Attack is packed into the
+     * existing roomSize field using a logarithmic 0.1..1000 ms mapping; 0.5
+     * remains the original 10 ms default for old project archives.
+     */
+    public static MixerEffect compressor(double thresholdDb, double ratio, double attackMs,
+                                         double releaseMs, double wet) {
+        validateCompressorThresholdAndRatio(thresholdDb, ratio);
+        validateCompressorAttack(attackMs);
+        validateCompressorRelease(releaseMs);
+        return new MixerEffect(UUID.randomUUID(), Type.COMPRESSOR, true, wet, 1000.0, thresholdDb,
+                releaseMs, (ratio - 1.0) / 19.0, encodeCompressorAttack(attackMs));
+    }
+
+    private static void validateCompressorThresholdAndRatio(double thresholdDb, double ratio) {
         if (!Double.isFinite(thresholdDb) || thresholdDb < -24.0 || thresholdDb > 0.0)
             throw new IllegalArgumentException("Compressor threshold must be between -24 and 0 dBFS.");
         if (!Double.isFinite(ratio) || ratio < 1.0 || ratio > 20.0)
             throw new IllegalArgumentException("Compressor ratio must be between 1:1 and 20:1.");
+    }
+
+    private static void validateCompressorAttack(double attackMs) {
+        if (!Double.isFinite(attackMs) || attackMs < 0.1 || attackMs > 1000.0)
+            throw new IllegalArgumentException("Compressor attack must be between 0.1 and 1000 ms.");
+    }
+
+    private static void validateCompressorRelease(double releaseMs) {
         if (!Double.isFinite(releaseMs) || releaseMs < 1.0 || releaseMs > 1000.0)
             throw new IllegalArgumentException("Compressor release must be between 1 and 1000 ms.");
-        return new MixerEffect(UUID.randomUUID(), Type.COMPRESSOR, true, wet, 1000.0, thresholdDb,
-                releaseMs, (ratio - 1.0) / 19.0, 0.5);
+    }
+
+    private static double encodeCompressorAttack(double attackMs) {
+        return Math.log(attackMs / 0.1) / Math.log(10000.0);
+    }
+
+    private void requireCompressor() {
+        if (type != Type.COMPRESSOR)
+            throw new IllegalStateException("Attack is only available on a compressor effect.");
+    }
+
+    public double compressorAttackMs() {
+        requireCompressor();
+        return 0.1 * Math.pow(10000.0, roomSize);
+    }
+
+    public MixerEffect withCompressorAttackMs(double value) {
+        requireCompressor();
+        validateCompressorAttack(value);
+        return withRoomSize(encodeCompressorAttack(value));
     }
 
     /**
