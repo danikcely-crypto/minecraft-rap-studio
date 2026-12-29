@@ -97,11 +97,20 @@ class MixerEffectProcessorTest {
         for (MixerEffect effect : List.of(
                 MixerEffect.eq(1000, 12, 0), MixerEffect.delay(30, 0.5, 0),
                 MixerEffect.reverb(0.7, 0), MixerEffect.chorus(0.8, 0.6, 0),
-                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0))) {
+                MixerEffect.tremolo(4.0, 0.8, 0), MixerEffect.stereoWidth(0.9, 0), MixerEffect.autoPan(0.8, 0.7, 0), MixerEffect.limiter(-1.0, 80.0, 0))) {
             float[] audio = original.clone();
             MixerEffectProcessor.processStereo(audio, List.of(effect), 44100);
             assertArrayEquals(original, audio, 0.000001f);
         }
+    }
+
+    @Test void limiterKeepsStereoPeakBelowConfiguredCeiling() {
+        float[] audio = {1.5f, -1.0f, 0.75f, -0.5f, 1.2f, -1.4f, 0.2f, -0.3f};
+        MixerEffectProcessor.processStereo(audio, List.of(MixerEffect.limiter(-6.0, 80.0, 1.0)), 44100.0);
+        double ceiling = Math.pow(10.0, -6.0 / 20.0);
+        for (float sample : audio) assertTrue(Math.abs(sample) <= ceiling + 0.00001);
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(1.0, 80.0, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> MixerEffect.limiter(-1.0, 0.0, 1.0));
     }
 
     @Test void emptyEffectChainDoesNotChangeStereoAudio() {

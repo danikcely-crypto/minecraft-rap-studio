@@ -7,7 +7,7 @@ import java.util.UUID;
 public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
                           double frequencyHz, double gainDb, double delayMs,
                           double feedback, double roomSize) {
-    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN }
+    public enum Type { EQ, DELAY, REVERB, CHORUS, TREMOLO, STEREO_WIDTH, AUTO_PAN, LIMITER }
 
     public MixerEffect {
         Objects.requireNonNull(id, "id");
@@ -62,6 +62,15 @@ public record MixerEffect(UUID id, Type type, boolean enabled, double wet,
     public static MixerEffect reverb(double roomSize, double wet) {
         return new MixerEffect(UUID.randomUUID(), Type.REVERB, true, wet,
                 1000.0, 0.0, 250.0, 0.25, roomSize);
+    }
+
+    /** Sample-peak limiter: gainDb stores the output ceiling and delayMs stores release time. */
+    public static MixerEffect limiter(double ceilingDb, double releaseMs, double wet) {
+        if (!Double.isFinite(ceilingDb) || ceilingDb < -24.0 || ceilingDb > 0.0)
+            throw new IllegalArgumentException("Limiter ceiling must be between -24 and 0 dBFS.");
+        if (!Double.isFinite(releaseMs) || releaseMs < 1.0 || releaseMs > 1000.0)
+            throw new IllegalArgumentException("Limiter release must be between 1 and 1000 ms.");
+        return new MixerEffect(UUID.randomUUID(), Type.LIMITER, true, wet, 1000.0, ceilingDb, releaseMs, 0.0, 0.5);
     }
 
     public MixerEffect withEnabled(boolean value) {

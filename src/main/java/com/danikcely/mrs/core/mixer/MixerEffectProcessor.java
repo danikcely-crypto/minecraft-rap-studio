@@ -25,6 +25,7 @@ public final class MixerEffectProcessor {
                 case TREMOLO -> processTremolo(stereo, effect, sampleRate);
                 case STEREO_WIDTH -> processStereoWidth(stereo, effect);
                 case AUTO_PAN -> processAutoPan(stereo, effect, sampleRate);
+                case LIMITER -> processLimiter(stereo, effect, sampleRate);
             }
         }
     }
@@ -132,6 +133,25 @@ public final class MixerEffectProcessor {
             int offset = frame * 2;
             samples[offset] = finite(samples[offset] * (1.0 - wet + wet * processedLeft));
             samples[offset + 1] = finite(samples[offset + 1] * (1.0 - wet + wet * processedRight));
+        }
+    }
+
+    /** Stereo-linked sample-peak limiter with immediate attack and smoothed release. */
+    private static void processLimiter(float[] samples, MixerEffect effect, double sampleRate) {
+        double ceiling = Math.pow(10.0, effect.gainDb() / 20.0);
+        double release = Math.exp(-1.0 / (sampleRate * effect.delayMs() * 0.001));
+        double gain = 1.0, wet = effect.wet();
+        for (int i = 0; i < samples.length; i += 2) {
+            double left = Double.isFinite(samples[i]) ? samples[i] : 0.0;
+            double right = Double.isFinite(samples[i + 1]) ? samples[i + 1] : 0.0;
+            double peak = Math.max(Math.abs(left), Math.abs(right));
+            double target = peak > ceiling ? ceiling / peak : 1.0;
+            gain = target < gain ? target : 1.0 - (1.0 - gain) * release;
+            double outL = left * gain, outR = right * gain;
+            double outPeak = Math.max(Math.abs(outL), Math.abs(outR));
+            if (outPeak > ceiling) { double safety = ceiling / outPeak; gain *= safety; outL *= safety; outR *= safety; }
+            samples[i] = finite(left * (1.0 - wet) + outL * wet);
+            samples[i + 1] = finite(right * (1.0 - wet) + outR * wet);
         }
     }
 
