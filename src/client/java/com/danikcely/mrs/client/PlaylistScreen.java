@@ -858,7 +858,7 @@ public final class PlaylistScreen extends Screen {
             status = Component.translatable("ui.mrs.playlist.status.group_fade_in").getString();
             return true;
         }
-        if ((modifiers & 7) == 7 && key == 79 && !selectedClips.isEmpty()) {
+        if ((modifiers & 7) == 7 && key == 76 && !selectedClips.isEmpty()) {
             DawDocument before = state.get();
             Playlist lane = before.playlist(playlistId);
             Playlist updated = lane.setSelectedFadeOut(Set.copyOf(selectedClips), snapTicks);
