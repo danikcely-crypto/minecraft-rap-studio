@@ -5,6 +5,7 @@ import com.danikcely.mrs.core.history.DawDocumentEditCommand;
 import com.danikcely.mrs.core.history.DawDocumentState;
 import com.danikcely.mrs.core.mixer.MixerChannel;
 import com.danikcely.mrs.core.mixer.MixerEffect;
+import com.danikcely.mrs.core.mixer.MixerEffectPresets;
 import com.danikcely.mrs.core.mixer.MixerState;
 import com.danikcely.mrs.core.mixer.MixerSend;
 import com.danikcely.mrs.core.project.DawDocument;
@@ -51,6 +52,8 @@ public final class MixerScreen extends Screen {
         g.text(font, Component.translatable("ui.mrs.mixer.breadcrumb"), 16, 15, 0xFFFF963F, true);
         g.fill(18, 52, 132, 84, 0xFFB85D22);
         g.text(font, Component.translatable("ui.mrs.mixer.add_channel"), 27, 65, 0xFFFFFFFF, true);
+        g.fill(274, 52, 418, 84, 0xFF70401E);
+        g.text(font, Component.translatable("ui.mrs.mixer.vocal_chain"), 284, 65, 0xFFFFFFFF, true);
         g.text(font, Component.translatable("ui.mrs.mixer.master_inserts", mixer().channels().size() - 1),
                 146, 65, 0xFFE0E2E8, true);
         g.text(font, Component.translatable("ui.mrs.common.undo_redo"), Math.max(18, width - 210), 65, 0xFF9297A3, false);
@@ -116,6 +119,10 @@ public final class MixerScreen extends Screen {
         double y = event.y();
         if (y >= 52 && y <= 84 && x >= 18 && x <= 124) {
             addChannel();
+            return true;
+        }
+        if (y >= 52 && y <= 84 && x >= 274 && x <= 418) {
+            addVocalChain();
             return true;
         }
         if (y < TOP) return super.mouseClicked(event, doubleClick);
@@ -423,6 +430,32 @@ public final class MixerScreen extends Screen {
         status = Component.translatable("ui.mrs.mixer.status.send_removed").getString();
         selectedSendTargetId = null;
     }
+    private void addVocalChain() {
+        if (selectedChannelId == null) {
+            status = Component.translatable("ui.mrs.mixer.status.vocal_chain_select").getString();
+            return;
+        }
+        MixerChannel selected = mixer().channels().stream()
+                .filter(channel -> channel.id().equals(selectedChannelId)).findFirst().orElse(null);
+        if (selected == null) {
+            selectedChannelId = null;
+            status = Component.translatable("ui.mrs.mixer.status.vocal_chain_select").getString();
+            return;
+        }
+        if (selected.id().equals(mixer().masterChannelId())) {
+            status = Component.translatable("ui.mrs.mixer.status.vocal_chain_insert_only").getString();
+            return;
+        }
+        MixerChannel updated = MixerEffectPresets.addVocalChain(selected);
+        int added = updated.effects().size() - selected.effects().size();
+        if (added == 0) {
+            status = Component.translatable("ui.mrs.mixer.status.vocal_chain_exists").getString();
+            return;
+        }
+        apply(mixer().replaceChannel(updated));
+        status = Component.translatable("ui.mrs.mixer.status.vocal_chain_added", added).getString();
+    }
+
     private void addChannel() {
         int number = mixer().channels().size();
         UUID id = UUID.randomUUID();
@@ -443,6 +476,7 @@ public final class MixerScreen extends Screen {
         if (key == 90 && (modifiers & 2) != 0) { history.undo(); status = Component.translatable("ui.mrs.common.undo").getString(); return true; }
         if (key == 89 && (modifiers & 2) != 0) { history.redo(); status = Component.translatable("ui.mrs.common.redo").getString(); return true; }
         if (key == 65) { addChannel(); return true; }
+        if (key == 86) { addVocalChain(); return true; }
         if (key == 66) { toggleSelectedEffectEnabled(); return true; }
         if (key == 88) { removeSelectedEffect(); return true; }
         if (key == 83) { toggleSelectedSendMode(); return true; }
