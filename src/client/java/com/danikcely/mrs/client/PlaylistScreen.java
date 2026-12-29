@@ -808,6 +808,21 @@ public final class PlaylistScreen extends Screen {
             }
             return true;
         }
+        if ((modifiers & 6) == 6 && key == 268 && !selectedClips.isEmpty()) {
+            Playlist beforeLane = state.get().playlist(playlistId);
+            try {
+                Playlist afterLane = beforeLane.alignStarts(Set.copyOf(selectedClips));
+                if (afterLane != beforeLane) {
+                    DawDocument before = state.get();
+                    DawDocument after = before.replacePlaylist(afterLane);
+                    history.execute(new DawDocumentEditCommand("Align selected Playlist clips", state, before, after));
+                }
+                status = Component.translatable("ui.mrs.playlist.status.aligned_starts").getString();
+            } catch (IllegalArgumentException | ArithmeticException exception) {
+                status = "Align clips rejected: " + exception.getMessage();
+            }
+            return true;
+        }
         if ((modifiers & 3) == 3 && key == 259 && !selectedClips.isEmpty()) {
             Playlist beforeLane = state.get().playlist(playlistId);
             try {
